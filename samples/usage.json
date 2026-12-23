@@ -1,0 +1,33 @@
+{
+  "runs": [
+    {
+      "at": "2026-12-23T10:00:00+07:00",
+      "date": "2026-12-23",
+      "tokens": 1200,
+      "usage": 1200,
+      "five_hour_percent": 8,
+      "week_percent": 3
+    },
+    {
+      "at": "2026-12-23T11:00:00+07:00",
+      "date": "2026-12-23",
+      "usage": "usage not read"
+    },
+    {
+      "at": "2026-12-23T12:00:00+07:00",
+      "date": "2026-12-23",
+      "tokens": 1500,
+      "usage": 1500,
+      "five_hour_percent": 11,
+      "week_percent": 4
+    },
+    {
+      "at": "2026-12-23T13:00:00+07:00",
+      "date": "2026-12-23",
+      "tokens": 900,
+      "usage": 900,
+      "five_hour_percent": 12,
+      "week_percent": 4
+    }
+  ]
+}

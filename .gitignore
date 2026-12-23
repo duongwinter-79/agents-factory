@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+
+# Runtime factory data — samples live under samples/
+logs/*.jsonl
+drafts/*
+!drafts/.gitkeep
+queue/*
+!queue/.gitkeep
+reports/daily/*
+!reports/daily/.gitkeep
+state/usage.json

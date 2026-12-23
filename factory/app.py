@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from factory.allowlist import check_tool
+from factory.gates import gates_as_dict, run_gates
+from factory.paths import REPO_ROOT
+from factory.report import write_daily_report
+from factory.samples import seed_from_samples
+from factory.send_gate import SendResult, attempt_send, call_tool_direct
+from factory.state import FactoryState, load_state, write_owner_state
+from factory.usage import record_run
+
+
+class Factory:
+    def __init__(self, root: Path | None = None):
+        self.root = Path(root) if root else REPO_ROOT
+
+    def state(self) -> FactoryState:
+        return load_state(self.root)
+
+    def check(self, draft: dict) -> dict:
+        check_tool("run_checker")
+        return gates_as_dict(run_gates(self.root, draft))
+
+    def send(
+        self,
+        draft: dict,
+        *,
+        approval: dict | None = None,
+        tool: str = "fake_send",
+        usage_note: str = "usage not read",
+    ) -> SendResult:
+        return attempt_send(
+            self.root,
+            draft,
+            approval=approval,
+            tool=tool,
+            usage_note=usage_note,
+        )
+
+    def call_tool(self, name: str) -> None:
+        call_tool_direct(name)
+
+    def report(self, day: str | None = None) -> Path:
+        check_tool("write_report")
+        return write_daily_report(self.root, day)
+
+    def report_from_samples(self, day: str | None = None) -> Path:
+        seed_from_samples(self.root)
+        return self.report(day)
+
+    def record_usage(self, payload: dict | None) -> dict:
+        return record_run(self.root, payload)
+
+    def owner_set_mode(self, mode: str, actor: str = "owner") -> None:
+        if mode not in {"development", "production"}:
+            raise ValueError("Mode chỉ nhận development hoặc production.")
+        write_owner_state(self.root, "state/mode", mode + "\n", actor)
+
+    def owner_set_kill_switch(self, on: bool, actor: str = "owner") -> None:
+        write_owner_state(
+            self.root,
+            "state/kill_switch",
+            ("on" if on else "off") + "\n",
+            actor,
+        )

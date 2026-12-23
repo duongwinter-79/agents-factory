@@ -1,0 +1,4 @@
+{
+  "auto_types": ["faq_hours", "faq_price", "faq_address"],
+  "public_posts_require_owner": true
+}

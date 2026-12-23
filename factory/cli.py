@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from factory.app import Factory
+from factory.paths import REPO_ROOT
+
+
+def _load_json(path: str) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Nhà máy agent local")
+    parser.add_argument("--root", default=str(REPO_ROOT))
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("status", help="In mode và kill switch")
+    report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
+    report.add_argument("--from-samples", action="store_true")
+    report.add_argument("--date")
+
+    check = sub.add_parser("check", help="Chạy cổng A1–A7")
+    check.add_argument("draft")
+
+    send = sub.add_parser("send", help="Gửi giả qua send gate")
+    send.add_argument("draft")
+    send.add_argument("--approve", help="File approve của chủ")
+
+    args = parser.parse_args(argv)
+    factory = Factory(Path(args.root))
+
+    if args.cmd == "status":
+        state = factory.state()
+        print(f"mode={state.mode}")
+        print(f"kill_switch={'on' if state.kill_switch_on else 'off'}")
+        print(f"token_cap={state.limits.token_cap}")
+        print(f"auto_reply_daily_cap={state.limits.auto_reply_daily_cap}")
+        return 0
+
+    if args.cmd == "report":
+        path = (
+            factory.report_from_samples(args.date)
+            if args.from_samples
+            else factory.report(args.date)
+        )
+        print(path)
+        return 0
+
+    if args.cmd == "check":
+        draft = _load_json(args.draft)
+        print(json.dumps(factory.check(draft), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "send":
+        draft = _load_json(args.draft)
+        approval = _load_json(args.approve) if args.approve else None
+        result = factory.send(draft, approval=approval)
+        print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
+        return 0 if result.allowed else 2
+
+    return 1

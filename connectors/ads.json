@@ -1,0 +1,6 @@
+{
+  "status": "not_connected",
+  "platform": "meta",
+  "ingest": "csv_first",
+  "budget_changes": false
+}

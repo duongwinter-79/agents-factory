@@ -1,0 +1,9 @@
+{
+  "id": "fb-complaint-002",
+  "kind": "complaint",
+  "channel": "facebook_messenger",
+  "status": "waiting_owner",
+  "lane": "owner",
+  "queued_at": "2026-12-23T09:30:00+07:00",
+  "thread_id": "thread-complaint-2"
+}
