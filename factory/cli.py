@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("status", help="In mode và kill switch")
+    sub.add_parser("doctor", help="Kiểm tra máy, Claude Code, MCP; không in secret")
     report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
     report.add_argument("--from-samples", action="store_true")
     report.add_argument("--date")
@@ -53,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
+
+    if args.cmd == "doctor":
+        print(factory.doctor_report())
+        return 0
 
     if args.cmd == "status":
         state = factory.state()

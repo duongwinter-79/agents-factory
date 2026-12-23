@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.ads import analyze_and_write, refuse_ads_change
+from factory.doctor import render_doctor, run_doctor
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.facebook_send import supervised_post, supervised_reply
@@ -118,3 +119,9 @@ class Factory:
 
     def demote_on_gate_error(self) -> bool:
         return demote_if_gate_error(self.root)
+
+    def doctor(self) -> dict:
+        return run_doctor(self.root)
+
+    def doctor_report(self) -> str:
+        return render_doctor(self.doctor())
