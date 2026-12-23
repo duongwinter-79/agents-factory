@@ -13,4 +13,7 @@ queue/*
 !queue/.gitkeep
 reports/daily/*
 !reports/daily/.gitkeep
+reports/ads/*
+!reports/ads/.gitkeep
+reports/ads-snapshot.json
 state/usage.json

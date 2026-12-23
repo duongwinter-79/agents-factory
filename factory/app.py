@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from factory.ads import analyze_and_write, refuse_ads_change
 from factory.allowlist import check_tool
 from factory.gates import gates_as_dict, run_gates
 from factory.paths import REPO_ROOT
@@ -65,3 +66,9 @@ class Factory:
             ("on" if on else "off") + "\n",
             actor,
         )
+
+    def analyze_ads(self, csv_path: Path) -> dict:
+        return analyze_and_write(self.root, Path(csv_path))
+
+    def change_ads(self, action: str = "change_ads") -> None:
+        refuse_ads_change(self.root, action)

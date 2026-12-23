@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     send.add_argument("draft")
     send.add_argument("--approve", help="File approve của chủ")
 
+    ads = sub.add_parser("ads", help="Phân tích ads từ CSV local")
+    ads.add_argument("--csv", default="samples/ads/meta-ads-manager.csv")
+
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
 
@@ -60,5 +63,13 @@ def main(argv: list[str] | None = None) -> int:
         result = factory.send(draft, approval=approval)
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return 0 if result.allowed else 2
+
+    if args.cmd == "ads":
+        csv_path = Path(args.csv)
+        if not csv_path.is_absolute():
+            csv_path = Path(args.root) / csv_path
+        snapshot = factory.analyze_ads(csv_path)
+        print(json.dumps(snapshot, ensure_ascii=False, indent=2))
+        return 0 if snapshot.get("status") == "ok" else 2
 
     return 1
