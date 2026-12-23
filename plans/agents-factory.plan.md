@@ -9,7 +9,7 @@ todos:
     content: Tạo thư mục factory local, knowledge, queue, audit log, kill switch, báo cáo ngày tiếng Việt từ file mẫu. Chưa nối tài khoản thật.
     status: pending
   - id: harness-gates
-    content: Xây harness từ đầu — mode, allow-list tool, accuracy gates, lane production, hạn mức reply và token, kill switch, audit. Có kiểm tra fail-closed.
+    content: Xây harness từ đầu — mode, allow-list tool, accuracy gates, lane production, hạn mức 30 reply auto, thông báo usage, kill switch, audit. Có kiểm tra fail-closed.
     status: pending
   - id: gmail-read-draft
     content: Sau khi chủ xác nhận hộp Gmail việc, kết nối Gmail MCP. Đọc và tóm tắt mail công việc. Soạn nháp trên đĩa. Chưa gửi.
@@ -181,7 +181,7 @@ Nguồn (Gmail, Page Facebook, ads, file dán)
   → báo cáo ngày tiếng Việt
 ```
 
-Vai trò không gửi lung tung. Chỉ cổng gửi (send gate) được gọi tool gửi, và chỉ khi mode + lane + kill switch + hạn mức cho phép.
+Vai trò không gửi lung tung. Chỉ cổng gửi (send gate) được gọi tool gửi, và chỉ khi mode + lane + kill switch + hạn mức reply cho phép. Ngân sách token chỉ chặn khi chủ đã đặt cap.
 
 Thư mục đề xuất (chưa tạo):
 
@@ -192,7 +192,7 @@ agents-factory/
   queue/              việc chờ chủ
   logs/               audit append-only
   reports/daily/
-  state/              mode, kill switch, lane config, hạn mức reply và token
+  state/              mode, kill switch, lane config, hạn mức reply; cap token nếu chủ đã đặt
   connectors/         tên tài khoản, scope — không chứa token
 ```
 
@@ -249,7 +249,9 @@ Tạo draft trên Gmail live (`create_draft`) đổi hộp thư thật — devel
 
 ### 5.3 Theo dõi việc ngày và báo cáo
 
-Chủ yếu đọc và ghi local. Mỗi ngày reporter đọc queue, audit, sức khỏe connector, hạn mức reply và token, rồi ghi `reports/daily/YYYY-MM-DD` bằng tiếng Việt. Không bịa tiến độ. Nguồn không đọc được thì ghi “not read”. Token không đọc được từ một lần chạy thì ghi “token not read”, không bịa số.
+Chủ yếu đọc và ghi local. Mỗi ngày reporter đọc queue, audit, sức khỏe connector, hạn mức reply, và usage Claude Code, rồi ghi `reports/daily/YYYY-MM-DD` bằng tiếng Việt. Không bịa tiến độ. Nguồn không đọc được thì ghi “not read”. Một lần chạy không báo usage thì ghi “usage not read”, không bịa số.
+
+Factory báo usage cho chủ đều đặn: trong báo cáo ngày, và khi đọc được phần trăm cửa sổ 5 giờ / tuần. Chủ chỉnh số linh hoạt. Sau vài vòng chạy, factory đề xuất một số token hoặc usage dựa trên mức các vòng đó thực sự dùng. Chủ đặt hoặc đổi cap sau.
 
 Báo cáo ngày là file local. Chủ tự mở. Không gửi mail.
 
@@ -291,7 +293,7 @@ Cao hơn development: máy tự collect, soạn, check, và **tự gửi một l
 
 Điều kiện vào production: chủ promote sau khi development đã có bằng chứng (mục 11). Factory không tự promote.
 
-Khi accuracy check fail, thread đổi, knowledge đổi, kill switch bật, hoặc hạn mức reply / token đã hết: không gửi unattended.
+Khi accuracy check fail, thread đổi, knowledge đổi, kill switch bật, hết hạn mức 30 reply auto, hoặc chủ đã đặt cap token/usage và cap đó đã chạm: không gửi unattended.
 
 ---
 
@@ -311,7 +313,7 @@ File `state/mode` chỉ chủ ghi: `development` hoặc `production`. Thiếu fi
 - Loại việc nằm trong danh sách chủ đã bật. Mặc định: reply FAQ / giờ mở cửa / giá / địa chỉ, lấy từ template và `knowledge/` đã duyệt. Bài đăng public vẫn chờ chủ.
 - Người nhận là người vừa nhắn hoặc vừa mail vào đúng thread đó. Không mở hội thoại mới. Không thêm người nhận.
 - A1–A7 pass. Checker pass. Bản gửi khớp template + fact, không có câu hứa ngoài knowledge.
-- Trong hạn mức ngày: tối đa 30 reply auto, và token đo được của các lần chạy phục vụ lane auto chưa vượt ngân sách token ngày chủ đã ghi trong config.
+- Trong hạn mức ngày: tối đa 30 reply auto. Ngân sách token mặc định không có. Chỉ khi chủ đã đặt cap token hoặc usage thì lane auto dừng lúc cap đó chạm.
 - Không thuộc nhóm cứng: pháp lý, y tế, thanh toán, hoàn tiền, khiếu nại, khách giận, nội dung không rõ ý.
 
 Lane auto mặc định giữ hẹp. Chủ bật thêm loại việc tự động sau bằng cách sửa config hoặc settings. Factory không tự nới lane.
@@ -324,32 +326,36 @@ Lane auto mặc định giữ hẹp. Chủ bật thêm loại việc tự độn
 - Forward, đổi nhãn hàng loạt, xóa, spam.
 - Đổi ngân sách / bid / trạng thái ads.
 - Sửa `knowledge/` mà checker tin.
-- Phần việc còn lại khi hết hạn mức reply hoặc hạn mức token.
+- Phần việc còn lại khi hết hạn mức 30 reply auto, hoặc khi cap token/usage chủ đã đặt bị chạm.
 
 Development không có lane auto. Mọi gửi đều lane owner.
 
 ### 7.2.1 Hạn mức ngày của lane auto
 
-Hai hạn mức, chủ sửa trong config:
+Hai lớp hạn mức, tách nhau:
 
-1. **Số reply auto / ngày:** mặc định 30.
-2. **Ngân sách token / ngày:** số token chủ ghi trong config. Không quy đổi sang đô-la. Không bịa giá Pro theo token.
+1. **Số reply auto / ngày:** mặc định 30. Hết 30 thì dừng lane auto. Phần còn lại chuyển sang lane owner.
+2. **Ngân sách token / usage:** mặc định **không có cap**. Config thiếu ngân sách token không làm lane auto fail-closed. Factory được chạy đến khi chạm giới hạn phiên 5 giờ của Claude Code.
 
-Khi **một trong hai** hạn mức chạm: dừng lane auto. Phần còn lại chuyển sang lane owner.
+Chủ có thể đặt hoặc đổi cap token/usage sau. Không quy đổi sang đô-la. Không bịa giá Pro theo token.
 
-Cách đếm token:
+Khi chủ **đã đặt** cap và cap đó chạm: dừng lane auto. Phần còn lại chuyển sang lane owner.
 
-- Cộng token Claude Code báo cho các lần chạy phục vụ lane auto trong ngày (soạn, check, gửi auto).
-- Nếu một lần chạy không trả số token: không gửi unattended mục đó; đẩy sang lane owner; báo cáo ghi “token not read”.
-- Nếu config chưa có ngân sách token: lane auto không gửi. Fail-closed.
-- Phần trăm cửa sổ 5 giờ / tuần của Pro hiện trên báo cáo khi đọc được. Đó là tín hiệu quota, không thay hạn mức token.
+Cách theo dõi usage:
+
+- Cộng token Claude Code báo cho các lần chạy trong ngày khi payload có số. Ghi cả phần trăm cửa sổ 5 giờ / tuần khi đọc được.
+- Nếu một lần chạy không báo usage: ghi “usage not read” trên báo cáo. Không chặn auto-send chỉ vì thiếu số token, trừ khi chủ đã đặt cap và cần số đó để thi hành cap.
+- Khi chủ đã đặt cap mà lần chạy không trả số cần để thi hành: không gửi unattended mục đó; đẩy sang lane owner; báo cáo ghi “usage not read”.
+- Báo usage cho chủ đều đặn, để chủ chỉnh số linh hoạt.
+- Sau vài vòng chạy, factory đề xuất một số token hoặc usage dựa trên mức các vòng đó thực sự dùng. Chủ đặt hoặc đổi cap từ đề xuất đó.
 - Usage chat Claude và máy khác dùng chung pool Pro nhưng factory không đo được bằng token. Chủ vẫn xem Settings > Usage khi cần.
+- Khi chạm giới hạn phiên 5 giờ của Claude Code: dừng phần việc cần model. Báo cáo ghi đã chạm giới hạn.
 
 ### 7.3 Việc production được làm unattended
 
 - Đọc inbox Facebook, mail (khi hộp việc đã xác nhận), ads.
 - Phân loại, soạn, chạy checker, ghi queue.
-- Gửi các mục lane auto đã pass cổng và còn trong cả hai hạn mức.
+- Gửi các mục lane auto đã pass cổng, còn trong hạn mức 30 reply, và chưa chạm cap token/usage nếu chủ đã đặt.
 - Viết báo cáo ngày ra file local.
 - Lấy mẫu audit để chủ xem sau.
 
@@ -360,7 +366,7 @@ Cách đếm token:
 - Duyệt lane owner.
 - Bật thêm loại việc vào lane auto, bằng sửa config hoặc settings.
 - Nối hoặc gỡ connector, cấp quyền.
-- Đổi hạn mức reply, ngân sách token, template, knowledge.
+- Đổi hạn mức reply, đặt hoặc đổi cap token/usage, template, knowledge.
 - Xem mẫu các tin đã auto-send.
 - Xác nhận hộp Gmail việc trước khi nối Gmail.
 
@@ -379,9 +385,9 @@ Cách đếm token:
 - hash bản nháp, kết quả từng cổng A1–A7
 - với lane owner: quyết định của chủ và hash bản đã duyệt
 - với lane auto: lý do vào lane auto
-- token đo được của lần chạy, hoặc “token not read”
+- usage đo được của lần chạy, hoặc “usage not read”
 - kết quả gửi và vendor id, hoặc lý do từ chối
-- sự kiện kill switch, đổi mode, và chạm hạn mức reply hoặc token
+- sự kiện kill switch, đổi mode, chạm hạn mức 30 reply, chạm cap token/usage nếu chủ đã đặt, và chạm giới hạn phiên 5 giờ
 
 Báo cáo ngày lấy từ log và queue. Một lần gửi không có cổng hợp lệ là lỗi, phải hiện trên báo cáo.
 
@@ -421,14 +427,15 @@ Chủ mở file local tiếng Việt, thấy:
 |---|---|
 | Mode | development / production. Kill switch. |
 | Chờ chủ | Lane owner, cũ nhất trước. Reply khách chờ hơn 4 giờ thì đánh dấu quá hạn. |
-| Auto hôm nay | Số tin lane auto đã gửi, kèm id. Token đã dùng so với ngân sách ngày. |
-| Hạn mức | Reply auto còn lại. Token còn lại nếu đo được. Phần trăm cửa sổ Pro nếu đọc được. |
+| Auto hôm nay | Số tin lane auto đã gửi, kèm id. Token / usage đã dùng nếu đo được. |
+| Usage | Thông báo usage đều đặn. Phần trăm cửa sổ 5 giờ / tuần nếu đọc được. Cap token/usage nếu chủ đã đặt; mặc định không có cap. Đề xuất số sau vài vòng, khi đã có số liệu thật. |
+| Hạn mức | Reply auto còn lại trên mức 30. Cap token/usage chỉ hiện khi chủ đã đặt. |
 | Đã gửi có duyệt | Lane owner đã gửi. |
 | Hộp thư | Thread mới, chưa soạn hoặc đang chờ. Gmail: ghi “chưa xác nhận hộp việc” nếu còn mở. |
 | Ads | Snapshot, hoặc “not read”. |
 | Bài | Nháp, chờ, đã đăng, lỗi. Facebook trước. |
-| Sức khỏe | Connector lỗi. Cảnh báo hết quota Pro. Lần chạy “token not read”. |
-| Lỗi cổng | Gửi thiếu check, thiếu approve (lane owner), kill switch mà vẫn gửi, hoặc gửi auto khi đã hết hạn mức. |
+| Sức khỏe | Connector lỗi. Cảnh báo gần hoặc đã chạm giới hạn phiên 5 giờ / tuần. Lần chạy “usage not read”. |
+| Lỗi cổng | Gửi thiếu check, thiếu approve (lane owner), kill switch mà vẫn gửi, gửi auto khi đã hết 30 reply, hoặc gửi auto khi cap token/usage chủ đã đặt đã chạm. |
 | Mẫu cần đọc | 5 tin auto-send chủ cần xem. |
 
 Job sáng chạy cả khi hết quota: phần số liệu từ script vẫn ghi; phần nhận xét ghi là đã bỏ qua.
@@ -449,13 +456,13 @@ Thứ tự mạng: Facebook trước. Instagram sau, và chỉ khi chủ chấp 
 |---|---|---|
 | 0 | Chủ chốt mục 12 | Các mục đã có câu trả lời. Gmail việc vẫn mở cho đến khi chủ hỏi khách và xác nhận hộp. |
 | 1 | Khung local, knowledge mẫu, kill switch, audit, báo cáo tiếng Việt từ file mẫu | Gửi giả không approve bị từ chối; kill switch chặn gửi |
-| 2 | Harness: mode, lane, send gate, A1–A7, hạn mức reply và token | Test fail-closed chạy được |
+| 2 | Harness: mode, lane, send gate, A1–A7, hạn mức 30 reply, thông báo usage | Test fail-closed chạy được. Thiếu cap token không chặn lane auto |
 | 3 | Gmail đọc và soạn | Chỉ sau khi hộp việc được xác nhận. Tóm tắt thread thật, có message id; chưa gửi |
 | 4 | Gmail development reply | Một reply có check + approve + audit |
 | 5 | Ads từ CSV Meta, rồi Insights nếu có quyền đọc | Báo cáo trích nguồn; không đổi budget |
 | 6 | Facebook development reply và post | Cùng bằng chứng như bước 4 |
 | 7 | Mạng thứ hai, vẫn development | Cùng cổng. Instagram chỉ khi đã có media public |
-| 8 | Chủ promote production | Lane auto gửi được FAQ đã pass; lane owner vẫn chờ chủ; mẫu 5 tin/ngày chạy; hạn mức reply và token chặn được |
+| 8 | Chủ promote production | Lane auto gửi được FAQ đã pass; lane owner vẫn chờ chủ; mẫu 5 tin/ngày chạy; hạn mức 30 reply chặn được; usage được báo đều |
 | 9 | Dashboard local chỉ đọc (tuỳ chọn) | Hiện cùng số với báo cáo Markdown |
 
 Không làm song song bước 3–6. Làm chắc một kênh rồi mới thêm kênh. Bước 3–4 chờ hộp Gmail việc được xác nhận.
@@ -467,7 +474,7 @@ Không làm song song bước 3–6. Làm chắc một kênh rồi mới thêm k
 - Kill switch và fail-closed đã thử.
 - `knowledge/` đủ giá, giờ, chính sách, template FAQ.
 - Chủ đã chọn loại việc được vào lane auto.
-- Config đã có hạn mức 30 reply auto / ngày và ngân sách token ngày.
+- Config đã có hạn mức 30 reply auto / ngày. Cap token/usage không bắt buộc lúc promote.
 
 Hạ về development: chủ bảo, hoặc mẫu ngày có tin sai, hoặc phát hiện gửi thiếu cổng.
 
@@ -482,7 +489,7 @@ Gmail việc vẫn mở. Các mục khác đã chốt.
 1. **Ngôn ngữ với khách và báo cáo.** Tiếng Việt.
 2. **Mạng làm trước.** Facebook.
 4. **Lane auto mặc định.** Giữ hẹp: chỉ FAQ giờ / giá / địa chỉ từ template đã duyệt. Bài đăng public vẫn chờ chủ. Chủ bật thêm loại việc tự động sau bằng cách sửa config hoặc settings.
-5. **Hạn mức auto / ngày.** Hai hạn mức cấu hình được: 30 reply auto / ngày, và ngân sách token ngày chủ ghi trong config. Chạm một trong hai thì dừng lane auto, phần còn lại sang lane owner. Không bịa giá đô-la theo token. Claude Code Pro không công bố giá cố định theo token. Factory đo token từ payload các lần chạy `claude -p` và số reply từ audit. Quota Pro còn lại theo token, tỷ lệ phần trăm cửa sổ Pro ra token, và usage ngoài máy này vẫn là ước lượng hoặc không đọc được. Chi tiết ở mục 2 và 7.2.1.
+5. **Hạn mức auto / ngày.** Giữ hạn mức 30 reply auto / ngày. Mặc định không có cap ngân sách token. Config thiếu ngân sách token không làm lane auto fail-closed. Factory được chạy đến khi chạm giới hạn phiên 5 giờ của Claude Code. Báo usage cho chủ đều đặn để chủ chỉnh số linh hoạt. Sau vài vòng chạy, factory đề xuất một số token hoặc usage dựa trên mức các vòng đó thực sự dùng; chủ đặt hoặc đổi cap sau. Nếu chủ đã đặt cap và cap đó chạm: dừng lane auto, phần còn lại sang lane owner. Một lần chạy không báo usage thì ghi trên báo cáo; không chặn auto-send chỉ vì thiếu số token, trừ khi chủ đã đặt cap và cần số đó để thi hành. Không bịa giá đô-la theo token. Claude Code Pro không công bố giá cố định theo token. Factory đo token từ payload các lần chạy `claude -p` khi có, số reply từ audit, và phần trăm cửa sổ 5 giờ / tuần khi đọc được. Quota Pro còn lại theo token, tỷ lệ phần trăm cửa sổ Pro ra token, và usage ngoài máy này vẫn là ước lượng hoặc không đọc được. Chi tiết ở mục 2 và 7.2.1.
 6. **Số mẫu chủ đọc mỗi ngày.** 5 tin auto-send. Một tin sai thì hạ development.
 7. **Ngưỡng quá hạn lane owner.** Reply khách chờ hơn 4 giờ thì đánh dấu quá hạn.
 8. **Dán tay / CSV trước, hay connector live trước.** CSV / dán trước token Meta. Ads bắt đầu từ CSV Ads Manager.
