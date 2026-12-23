@@ -27,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     setup_facebook.add_argument("--page", required=True)
     setup_facebook.add_argument("--actor", default="owner")
     sub.add_parser("queue", help="Hiện việc đang chờ chủ")
+    sub.add_parser("usage", help="Thông báo usage 5 giờ / tuần và đề xuất cap")
     kill = sub.add_parser("kill-switch", help="Xem kill switch; chủ bật hoặc tắt")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
@@ -100,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "queue":
         print(factory.queue_report())
+        return 0
+
+    if args.cmd == "usage":
+        print(factory.usage_report())
         return 0
 
     if args.cmd == "kill-switch":

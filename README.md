@@ -29,4 +29,15 @@ python3 -m unittest discover -s tests -v
 
 Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
+## Skill Claude Code
+
+Trong phiên Claude Code tại repo này:
+
+- `/doctor` — kiểm tra máy, Claude Code, MCP; không in secret
+- `/setup` — cấu hình Gmail, Facebook, cách chạy; hỏi chủ nêu hộp Gmail
+- `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
+- `/approval-queue` — hàng chờ và yes/no một việc
+- `/kill-switch` — xem trạng thái; chỉ chủ tắt
+- `/usage` — cửa sổ 5 giờ / tuần và đề xuất cap
+
 Kế hoạch: `plans/agents-factory.plan.md`.

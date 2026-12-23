@@ -29,6 +29,7 @@ from factory.samples import seed_from_samples
 from factory.send_gate import SendResult, attempt_send, call_tool_direct
 from factory.state import FactoryState, load_state, write_owner_state
 from factory.usage import record_run
+from factory.usage_notice import render_usage_notice, write_usage_notice
 
 
 class Factory:
@@ -150,3 +151,7 @@ class Factory:
 
     def decide(self, item_id: str, *, approve: bool, actor: str = "owner") -> dict:
         return record_decision(self.root, item_id, approve=approve, actor=actor)
+
+    def usage_report(self) -> str:
+        write_usage_notice(self.root)
+        return render_usage_notice(self.root)
