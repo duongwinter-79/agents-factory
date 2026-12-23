@@ -2,13 +2,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from factory.ads import load_snapshot
 from factory.audit import count_auto_sends, events_on, read_events
 from factory.clock import today_iso
 from factory.connectors import load_connectors
-from factory.paths import REPORTS
+from factory.daily_sample import pick_daily_sample, write_daily_sample
+from factory.paths import DRAFTS, REPORTS
 from factory.queue import is_overdue, list_items
 from factory.state import load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
+from factory.usage_notice import write_usage_notice
 
 
 def _kill_label(on: bool) -> str:
@@ -130,8 +133,54 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for item in new_threads:
             lines.append(f"- {item.get('id')}: {item.get('status', 'chưa soạn')}")
 
-    lines += ["", "## Ads", "- not read"]
-    lines += ["", "## Bài", "- Facebook: chưa có nháp đăng trong lát cắt này."]
+    lines += ["", "## Ads"]
+    snapshot = load_snapshot(root)
+    if not snapshot or snapshot.get("status") != "ok":
+        lines.append("- not read")
+        lines.append("- Insights: chưa nối. Phân tích từ CSV khi có file mẫu.")
+    else:
+        lines.append(f"- Nguồn: {snapshot.get('source')}")
+        lines.append(
+            f"- Khoảng ngày: {snapshot.get('date_from') or 'not read'} → {snapshot.get('date_to') or 'not read'}"
+        )
+        lines.append(f"- Spend: {snapshot.get('spend')} {snapshot.get('currency')}")
+        lines.append(f"- Impressions: {snapshot.get('impressions')}")
+        lines.append(f"- Clicks: {snapshot.get('clicks')}")
+        ctr = snapshot.get("ctr")
+        lines.append("- CTR: không tính được" if ctr is None else f"- CTR: {ctr * 100:.2f}%")
+        lines.append("- Không đổi ngân sách, bid, hay trạng thái chiến dịch.")
+
+    lines += ["", "## Bài"]
+    post_items = [
+        item
+        for item in items
+        if item.get("kind") in {"facebook_post", "public_post", "post"}
+        or item.get("channel") == "facebook_post"
+    ]
+    post_drafts = _list_post_drafts(root)
+    post_sent = [
+        event
+        for event in events
+        if event.get("kind") == "send"
+        and event.get("source") == "facebook_post"
+        and event.get("result") == "sent_fake"
+    ]
+    post_errors = [
+        event
+        for event in events
+        if event.get("kind") == "send_refused" and event.get("source") == "facebook_post"
+    ]
+    if not post_items and not post_drafts and not post_sent and not post_errors:
+        lines.append("- Facebook: chưa có nháp đăng.")
+    else:
+        for draft in post_drafts:
+            lines.append(f"- Nháp {draft.get('id')}: {draft.get('kind')}")
+        for item in post_items:
+            lines.append(f"- Chờ {item.get('id')}: {item.get('status', 'waiting_owner')}")
+        for event in post_sent:
+            lines.append(f"- Đã đăng giả {event.get('id')}")
+        for event in post_errors:
+            lines.append(f"- Lỗi {event.get('id')}: {event.get('reason')}")
 
     lines += ["", "## Sức khỏe"]
     fb = connectors.get("facebook") or {}
@@ -154,14 +203,36 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
             lines.append(f"- {error}")
 
     lines += ["", "## Mẫu cần đọc"]
-    sample = auto_sent[:5]
+    sample = pick_daily_sample(root, day)
     if not sample:
         lines.append("- Chưa có tin auto-send để lấy mẫu.")
     else:
         for event in sample:
             lines.append(f"- id {event.get('id')}")
+        if len(sample) < 5:
+            lines.append(f"- Có {len(sample)} tin auto-send; mẫu tối đa 5.")
     lines.append("")
     return "\n".join(lines)
+
+
+def _list_post_drafts(root: Path) -> list[dict]:
+    folder = root / DRAFTS
+    if not folder.exists():
+        return []
+    drafts: list[dict] = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            import json
+
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and (
+            data.get("kind") in {"facebook_post", "public_post", "post"}
+            or data.get("channel") == "facebook_post"
+        ):
+            drafts.append(data)
+    return drafts
 
 
 def _gate_errors(events: list[dict], state) -> list[str]:
@@ -190,6 +261,8 @@ def write_daily_report(root: Path, day: str | None = None) -> Path:
     day = day or today_iso()
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
+    write_daily_sample(root, day)
+    write_usage_notice(root, day)
     path = folder / f"{day}.md"
     path.write_text(render_daily_report(root, day), encoding="utf-8")
     return path

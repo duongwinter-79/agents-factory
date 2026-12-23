@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+from factory.ads import analyze_and_write
 from factory.clock import today_iso
 from factory.paths import SAMPLES
 from factory.queue import write_item
@@ -39,3 +40,6 @@ def seed_from_samples(root: Path) -> None:
         for run in data.get("runs", []):
             run["date"] = day
         save_usage(root, data)
+    ads_csv = src / "ads" / "meta-ads-manager.csv"
+    if ads_csv.is_file():
+        analyze_and_write(root, ads_csv)
