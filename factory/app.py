@@ -12,6 +12,7 @@ from factory.setup import (
     setup_status,
 )
 from factory.allowlist import check_tool
+from factory.audit import append_event
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
@@ -33,11 +34,12 @@ from factory.promote import (
     review_sample_item,
 )
 from factory.paths import REPO_ROOT
+from factory.owner_terminal import approve_in_terminal
 from factory.report import write_daily_report
 from factory.samples import seed_from_samples
 from factory.send_gate import SendResult, attempt_send, call_tool_direct
 from factory.state import FactoryState, load_state, write_owner_state
-from factory.usage import record_run
+from factory.usage import record_run, record_windows
 from factory.usage_notice import render_usage_notice, write_usage_notice
 
 
@@ -56,14 +58,12 @@ class Factory:
         self,
         draft: dict,
         *,
-        approval: dict | None = None,
         tool: str = "fake_send",
         usage_note: str = "usage not read",
     ) -> SendResult:
         return attempt_send(
             self.root,
             draft,
-            approval=approval,
             tool=tool,
             usage_note=usage_note,
         )
@@ -76,11 +76,14 @@ class Factory:
         return write_daily_report(self.root, day)
 
     def report_from_samples(self, day: str | None = None) -> Path:
-        seed_from_samples(self.root)
-        return self.report(day)
+        check_tool("write_report")
+        return write_daily_report(seed_from_samples(self.root), day)
 
     def record_usage(self, payload: dict | None) -> dict:
         return record_run(self.root, payload)
+
+    def record_windows(self, payload: object) -> dict:
+        return record_windows(self.root, payload)
 
     def owner_set_mode(self, mode: str, actor: str = "owner") -> None:
         if mode not in {"development", "production"}:
@@ -99,6 +102,7 @@ class Factory:
             ("on" if on else "off") + "\n",
             actor,
         )
+        append_event(self.root, {"kind": "kill_switch", "result": "on" if on else "off", "actor": actor})
 
     def analyze_ads(self, csv_path: Path) -> dict:
         return analyze_and_write(self.root, Path(csv_path))
@@ -119,11 +123,11 @@ class Factory:
         folder = self.root / "samples" / "inbox"
         return [self.facebook_draft(path) for path in list_pastes(folder)]
 
-    def facebook_reply(self, draft: dict, approval: dict | None = None) -> SendResult:
-        return supervised_reply(self.root, draft, approval=approval)
+    def facebook_reply(self, draft: dict) -> SendResult:
+        return supervised_reply(self.root, draft)
 
-    def facebook_post(self, draft: dict, approval: dict | None = None) -> SendResult:
-        return supervised_post(self.root, draft, approval=approval)
+    def facebook_post(self, draft: dict) -> SendResult:
+        return supervised_post(self.root, draft)
 
     def promotion_check(self) -> dict:
         return check_promotion(self.root)
@@ -186,8 +190,11 @@ class Factory:
     def queue_report(self) -> str:
         return render_queue(self.root)
 
-    def decide(self, item_id: str, *, approve: bool, actor: str = "owner") -> dict:
-        return record_decision(self.root, item_id, approve=approve, actor=actor)
+    def reject(self, item_id: str) -> dict:
+        return record_decision(self.root, item_id, approve=False, actor="owner")
+
+    def approve_in_terminal(self, item_id: str | None = None) -> int:
+        return approve_in_terminal(self.root, item_id)
 
     def usage_report(self) -> str:
         write_usage_notice(self.root)

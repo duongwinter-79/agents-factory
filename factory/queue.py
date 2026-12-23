@@ -5,7 +5,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from factory.clock import OWNER_TZ, now
+from factory.files import write_whole
 from factory.paths import QUEUE
+from factory.safe_id import require_safe_id
 
 OVERDUE_HOURS = 4
 
@@ -35,10 +37,9 @@ def list_items(root: Path) -> list[dict]:
 def write_item(root: Path, item: dict) -> Path:
     folder = queue_dir(root)
     folder.mkdir(parents=True, exist_ok=True)
-    item_id = str(item.get("id") or "item")
-    path = folder / f"{item_id}.json"
+    path = folder / f"{require_safe_id(item.get('id'))}.json"
     payload = {key: value for key, value in item.items() if key != "_path"}
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_whole(path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     return path
 
 

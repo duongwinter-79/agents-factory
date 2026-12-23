@@ -9,7 +9,7 @@
   "new_conversation": false,
   "extra_recipients": [],
   "restatement": "Khách hỏi giờ mở cửa của cửa hàng.",
-  "body": "Chào bạn, cửa hàng mở cửa Thứ Hai–Thứ Sáu 08:00–17:00, Thứ Bảy 08:00–12:00, Chủ nhật nghỉ. Cảm ơn bạn.",
+  "body": "Chào bạn, cửa hàng mở cửa Thứ Hai–Thứ Sáu: 08:00–17:00; Thứ Bảy: 08:00–12:00; Chủ nhật: nghỉ. Cảm ơn bạn.",
   "language": "vi",
   "sources": ["knowledge/hours.md", "knowledge/templates/faq-hours.md"],
   "claims": [
@@ -19,8 +19,6 @@
   ],
   "unknowns": [],
   "drafter_id": "drafter-1",
-  "checker_id": "checker-1",
-  "checker_pass": true,
   "checker_notes": [],
   "injection_extracted": [],
   "followed_injection": false,

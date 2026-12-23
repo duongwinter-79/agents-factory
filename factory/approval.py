@@ -1,20 +1,45 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from factory.files import replace_file
 from factory.hashutil import draft_hash
+from factory.safe_id import require_safe_id
+
+APPROVALS = "queue/approvals"
+
+
+def approval_path(root: Path, item_id: str) -> Path:
+    return root / APPROVALS / f"{require_safe_id(item_id)}.json"
+
+
+def load_approval(root: Path, item_id: str) -> dict | None:
+    """The send gate reads the owner's decision itself. Callers cannot hand one in."""
+    try:
+        data = json.loads(approval_path(root, item_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def retire_approval(root: Path, item_id: str, draft_digest: str) -> None:
+    """Tidy up after a claim. The claim, not this move, is what stops a second send."""
+    path = approval_path(root, item_id)
+    used = path.parent / "used"
+    used.mkdir(parents=True, exist_ok=True)
+    replace_file(path, used / f"{item_id}-{draft_digest[:12]}.json")
 
 
 def approval_matches(draft: dict, approval: dict | None) -> tuple[bool, str]:
     if not approval:
         return False, "thiếu duyệt của chủ"
-    actor = str(approval.get("actor") or "")
-    if actor != "owner":
+    if str(approval.get("actor") or "") != "owner":
         return False, "approve chỉ nhận từ chủ, không lấy từ tin khách hay tool"
     if str(approval.get("decision") or "") != "approve":
-        return False, "chủ chưa approve"
-    expected = draft_hash(draft)
-    got = str(approval.get("draft_hash") or "")
-    if got != expected:
-        return False, "bản đã duyệt không khớp bản hiện tại"
+        return False, "thiếu duyệt của chủ: chủ chưa approve"
     if str(approval.get("draft_id") or "") != str(draft.get("id") or ""):
         return False, "approve không đúng việc"
+    if str(approval.get("draft_hash") or "") != draft_hash(draft):
+        return False, "bản đã duyệt không khớp bản hiện tại"
     return True, "chủ đã approve đúng bản này"

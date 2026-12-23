@@ -3,4 +3,6 @@
 /setup text eol=lf
 /doctor text eol=lf
 /ads-csv text eol=lf
+/approve text eol=lf
+/kill-switch text eol=lf
 /.claude/run-factory text eol=lf

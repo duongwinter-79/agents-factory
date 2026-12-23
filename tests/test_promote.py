@@ -7,20 +7,21 @@ from pathlib import Path
 from factory.app import Factory
 from factory.audit import append_event
 from factory.clock import today_iso
-from tests.helpers import draft, make_root, owner_approval
+from tests.helpers import approve, draft, faq, make_root, own_knowledge
 
 
-def _seed_promotion_evidence(root: Path) -> None:
+def _seed_promotion_evidence(root: Path, kinds=("faq_hours", "faq_price", "faq_address"), sends=5) -> None:
     factory = Factory(root)
-    item = draft()
-    refused = factory.send(item)
-    assert not refused.allowed
-    (root / "state" / "kill_switch").write_text("off\n", encoding="utf-8")
-    unapproved = factory.send(item)
-    assert not unapproved.allowed
-    sent = factory.send(item, approval=owner_approval(item))
-    assert sent.allowed
-    (root / "state" / "kill_switch").write_text("on\n", encoding="utf-8")
+    own_knowledge(root)
+    drafts = [faq(root, kinds[number % len(kinds)], number) for number in range(sends)]
+    assert not factory.send(drafts[0]).allowed
+    factory.owner_set_kill_switch(False)
+    assert not factory.send(drafts[0]).allowed
+    for item in drafts:
+        approve(root, item)
+        sent = factory.send(item)
+        assert sent.allowed, sent.reason
+    factory.owner_set_kill_switch(True)
 
 
 class PromotionTests(unittest.TestCase):
@@ -70,6 +71,39 @@ class PromotionTests(unittest.TestCase):
         self.assertFalse(check["ready"])
         self.assertIn("knowledge/prices.md", check["missing_knowledge"])
 
+    def test_too_little_evidence_blocks_promote(self) -> None:
+        for name, kwargs, check in (
+            ("few", {"sends": 4}, "supervised_development_send"),
+            ("one-kind", {"kinds": ("faq_hours",)}, "every_auto_type_tried"),
+        ):
+            with self.subTest(name=name):
+                root = make_root(self.tmp / name, mode="development", kill="on")
+                _seed_promotion_evidence(root, **kwargs)
+                self.assertEqual(Factory(root).promotion_check()["missing"], [check])
+
+    def test_sample_facts_block_promote(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        sample = Path(__file__).parent.parent / "samples" / "knowledge" / "address.md"
+        (root / "knowledge" / "address.md").write_text(sample.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["knowledge_is_yours"])
+
+    def test_old_gate_error_does_not_undo_a_later_promotion(self) -> None:
+        root = make_root(self.tmp, mode="production", kill="off")
+        append_event(root, {"kind": "send", "id": "bad", "lane": "auto", "result": "sent_fake", "gates": {}})
+        self.assertTrue(Factory(root).demote_on_gate_error())
+        (root / "state" / "mode").write_text("production\n", encoding="utf-8")
+        append_event(root, {"kind": "mode_change", "mode": "production"})
+        self.assertFalse(Factory(root).demote_on_gate_error())
+
+    def test_send_and_report_check_for_gate_errors(self) -> None:
+        for name, act in (("send", lambda f: f.send(draft())), ("report", lambda f: f.report())):
+            with self.subTest(name=name):
+                root = make_root(self.tmp / name, mode="production", kill="off")
+                append_event(root, {"kind": "send", "id": "bad", "lane": "auto", "result": "sent_fake", "gates": {}})
+                act(Factory(root))
+                self.assertEqual(Factory(root).state().mode, "development")
+
     def test_wrong_daily_sample_demotes_to_development(self) -> None:
         root = make_root(self.tmp, mode="production", kill="off")
         result = Factory(root).review_sample("auto-1", wrong=True)
@@ -102,7 +136,8 @@ class PromotionTests(unittest.TestCase):
     def test_kill_switch_send_still_refused_before_promote(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         item = draft()
-        result = Factory(root).send(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
         self.assertEqual(result.reason, "kill switch đang bật")
 

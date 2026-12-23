@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from factory.clock import isoformat, today_iso
+from factory.clock import isoformat, now, today_iso
 from factory.paths import USAGE_FILE
 from factory.state import Limits
 
@@ -24,7 +24,8 @@ def load_usage(root: Path) -> dict:
         return {"runs": []}
     if not isinstance(data, dict):
         return {"runs": []}
-    data.setdefault("runs", [])
+    if not isinstance(data.get("runs"), list):
+        data["runs"] = []
     return data
 
 
@@ -42,10 +43,7 @@ def record_run(root: Path, payload: dict | None) -> dict:
         usage = payload.get("usage")
         rate_limits = payload.get("rate_limits") or {}
         if isinstance(rate_limits, dict):
-            if "five_hour_percent" in rate_limits:
-                run["five_hour_percent"] = rate_limits.get("five_hour_percent")
-            if "week_percent" in rate_limits:
-                run["week_percent"] = rate_limits.get("week_percent")
+            run.update(_windows(rate_limits))
             if rate_limits.get("session_limit_hit"):
                 run["session_limit_hit"] = True
     tokens = _tokens_from_usage(usage)
@@ -57,6 +55,32 @@ def record_run(root: Path, payload: dict | None) -> dict:
     data["runs"].append(run)
     save_usage(root, data)
     return run
+
+
+def _windows(rate_limits: dict) -> dict:
+    """Read the shape Claude Code documents: rate_limits.five_hour.used_percentage, 0 to 100."""
+    found: dict = {}
+    for source, target in (("five_hour", "five_hour"), ("seven_day", "week")):
+        window = rate_limits.get(source)
+        if not isinstance(window, dict):
+            continue
+        percent = window.get("used_percentage")
+        if isinstance(percent, (int, float)) and not isinstance(percent, bool):
+            found[f"{target}_percent"] = percent
+            if isinstance(window.get("resets_at"), (int, float)):
+                found[f"{target}_resets_at"] = window["resets_at"]
+    return found
+
+
+def record_windows(root: Path, payload: object) -> dict:
+    """Keep only the latest reading. A status line reports often and has no token count per run."""
+    rate_limits = payload.get("rate_limits") if isinstance(payload, dict) else None
+    found = _windows(rate_limits) if isinstance(rate_limits, dict) else {}
+    if found:
+        data = load_usage(root)
+        data["latest_windows"] = {"at": isoformat(), **found}
+        save_usage(root, data)
+    return found
 
 
 def _tokens_from_usage(usage: object) -> int | None:
@@ -97,22 +121,31 @@ def tokens_today(root: Path, day: str | None = None) -> tuple[int | None, bool]:
     return total, unread
 
 
+def _current(reading: dict, window: str) -> float | None:
+    """A window that has already reset says nothing about usage now."""
+    resets_at = reading.get(f"{window}_resets_at")
+    if resets_at is not None and resets_at <= now().timestamp():
+        return None
+    return reading.get(f"{window}_percent")
+
+
 def latest_percents(root: Path) -> dict:
-    five = None
-    week = None
-    session_hit = False
-    for run in load_usage(root).get("runs", []):
-        if "five_hour_percent" in run:
-            five = run.get("five_hour_percent")
-        if "week_percent" in run:
-            week = run.get("week_percent")
-        if run.get("session_limit_hit"):
-            session_hit = True
-    return {
-        "five_hour_percent": five,
-        "week_percent": week,
-        "session_limit_hit": session_hit,
-    }
+    data = load_usage(root)
+    today = today_iso()
+    readings = [run for run in data["runs"] if isinstance(run, dict)]
+    latest = data.get("latest_windows")
+    if isinstance(latest, dict):
+        readings.append(latest)
+    readings.sort(key=lambda reading: str(reading.get("at") or ""))
+    result: dict = {"five_hour_percent": None, "week_percent": None}
+    for reading in readings:
+        for window in ("five_hour", "week"):
+            if f"{window}_percent" in reading:
+                result[f"{window}_percent"] = _current(reading, window)
+    result["session_limit_hit"] = any(
+        run.get("session_limit_hit") and run.get("date") == today for run in readings
+    )
+    return result
 
 
 def measured_rounds(root: Path) -> list[int]:

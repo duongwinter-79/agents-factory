@@ -5,6 +5,7 @@ from pathlib import Path
 
 from factory.audit import events_on
 from factory.clock import today_iso
+from factory.ledger import sent_content
 from factory.paths import REPORTS
 
 SAMPLE_SIZE = 5
@@ -25,6 +26,8 @@ def pick_daily_sample(root: Path, day: str | None = None, size: int = SAMPLE_SIZ
     chosen = auto_sends_for_day(root, day)[:size]
     sample = []
     for event in chosen:
+        # The log is masked. The owner needs the real question and answer to judge a sample.
+        full = sent_content(root, str(event.get("draft_hash") or ""))
         sample.append(
             {
                 "id": event.get("id"),
@@ -32,8 +35,9 @@ def pick_daily_sample(root: Path, day: str | None = None, size: int = SAMPLE_SIZ
                 "vendor_id": event.get("vendor_id"),
                 "source": event.get("source"),
                 "auto_reason": event.get("auto_reason"),
-                "recipient": event.get("recipient"),
-                "body": event.get("body"),
+                "recipient": full.get("recipient") or event.get("recipient"),
+                "inbound_text": full.get("inbound_text") or event.get("inbound_text"),
+                "body": full.get("body") or event.get("body"),
             }
         )
     return sample

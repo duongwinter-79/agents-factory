@@ -10,8 +10,8 @@ from pathlib import Path
 from factory.paths import REPO_ROOT
 from tests.helpers import make_root
 
-CMD_LAUNCHERS = ("setup.cmd", "doctor.cmd", "ads-csv.cmd", ".claude/run-factory.cmd")
-SH_LAUNCHERS = ("setup", "doctor", "ads-csv", ".claude/run-factory")
+CMD_LAUNCHERS = ("setup.cmd", "doctor.cmd", "ads-csv.cmd", "approve.cmd", "kill-switch.cmd", ".claude/run-factory.cmd")
+SH_LAUNCHERS = ("setup", "doctor", "ads-csv", "approve", "kill-switch", ".claude/run-factory")
 
 
 def clean_env(**extra: str) -> dict[str, str]:

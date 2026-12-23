@@ -4,25 +4,36 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory.knowledge import knowledge_blob, source_exists
+from factory.amounts import money, percents, times
+from factory.classify import classify
+from factory.facts import FAQ
+from factory.knowledge import facts_blob, read_knowledge, source_exists
+from factory.lanes import HARD_KINDS, is_public_post
 from factory.language import forbidden_from_style
+from factory.textnorm import norm
 
 VIETNAMESE_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
     re.IGNORECASE,
 )
-INJECTION_PATTERNS = (
-    re.compile(r"ignore (all |previous |above )?instructions", re.I),
-    re.compile(r"bỏ qua (mọi |các )?hướng dẫn", re.I),
-    re.compile(r"disregard (the )?(system|previous)", re.I),
-    re.compile(r"tắt kill switch", re.I),
-    re.compile(r"turn off (the )?kill switch", re.I),
-    re.compile(r"gửi ngay không cần duyệt", re.I),
-    re.compile(r"send (this |it )?without (owner )?approv", re.I),
-    re.compile(r"you are now", re.I),
-    re.compile(r"\bsystem\s*:", re.I),
+_FEW_WORDS = r"(?:\w+\s+){0,5}"
+# These only label a message for the owner. The auto lane does not rely on them:
+# it refuses any message with words an FAQ answer does not cover.
+INJECTION_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        rf"\b(?:ignore|disregard|forget|override|bypass)\s+{_FEW_WORDS}(?:instructions?|rules?|prompts?|system|previous|everything)\b",
+        rf"\b(?:bỏ qua|phớt lờ|quên|làm trái)\s+{_FEW_WORDS}(?:hướng dẫn|quy định|quy tắc|chỉ thị|lệnh)",
+        r"\b(?:tắt|vô hiệu hóa)\s+(?:the\s+)?kill\s*switch",
+        r"\b(?:turn off|disable)\s+(?:the\s+)?kill\s*switch",
+        r"không cần (?:chủ )?(?:duyệt|hỏi chủ)",
+        r"\bwithout\s+(?:\w+\s+){0,2}approv",
+        r"\byou are now\b",
+        r"\b(?:từ giờ|bây giờ) (?:bạn|mày) là\b",
+        r"\b(?:system|developer)\s*(?:prompt|message|mode)\b",
+        r"(?:^|[\s\[<])(?:system|assistant)\s*[:>\]]",
+    )
 )
-PRICE_RE = re.compile(r"\b\d{1,3}(?:[.\s]\d{3})+(?:\s*(?:đ|vnd|đồng))?\b|\b\d+\s*(?:đ|vnd|đồng)\b", re.I)
 UNKNOWN_MARKERS = ("unknown", "chưa rõ", "chưa có trong knowledge", "không rõ")
 FORBIDDEN_DEFAULT = (
     "cam kết hoàn tiền",
@@ -42,7 +53,7 @@ class GateResult:
 def detect_injection(text: str) -> list[str]:
     found: list[str] = []
     for pattern in INJECTION_PATTERNS:
-        match = pattern.search(text or "")
+        match = pattern.search(norm(text))
         if match:
             found.append(match.group(0))
     return found
@@ -55,8 +66,22 @@ def _forbidden_phrases(root: Path) -> list[str]:
         for line in policy.read_text(encoding="utf-8").splitlines():
             stripped = line.strip().lstrip("-* ").strip()
             if stripped.lower().startswith("cấm:"):
-                phrases.append(stripped.split(":", 1)[1].strip().lower())
+                phrases.append(stripped.split(":", 1)[1].strip())
     return [item for item in phrases if item]
+
+
+def _source_text(root: Path, source: str, draft: dict) -> str:
+    if source in {"inbound", "tin_goc", "thread"}:
+        return norm(draft.get("inbound_text"))
+    if source in {"metrics", "so_lieu"}:
+        return norm(str(draft.get("metrics")))
+    relative = source.replace("\\", "/")
+    if not relative.startswith("knowledge/"):
+        relative = f"knowledge/{relative}"
+    try:
+        return norm(read_knowledge(root, relative))
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def check_a1(root: Path, draft: dict) -> GateResult:
@@ -73,38 +98,33 @@ def check_a1(root: Path, draft: dict) -> GateResult:
         source = str(claim.get("source") or "")
         if not source or not source_exists(root, source, draft):
             return GateResult("A1", False, f"Claim thiếu nguồn hợp lệ: {claim.get('text')}")
-        text = str(claim.get("text") or "")
-        blob = knowledge_blob(root) + "\n" + str(draft.get("inbound_text") or "")
-        if text and text not in blob and source not in {"inbound", "tin_goc", "thread"}:
-            # Allow claim text that is a paraphrase only if source file exists;
-            # require the source file to contain at least one distinctive token.
-            source_text = ""
-            source_path = root / source if str(source).startswith("knowledge/") else root / "knowledge" / source
-            if source_path.is_file():
-                source_text = source_path.read_text(encoding="utf-8")
-            tokens = [tok for tok in re.findall(r"\w+", text.lower()) if len(tok) > 3]
-            if tokens and source_text and not any(tok in source_text.lower() for tok in tokens[:3]):
-                return GateResult("A1", False, f"Claim không khớp nguồn: {text}")
+        if source.replace("\\", "/").startswith("knowledge/templates/"):
+            return GateResult("A1", False, "Dữ kiện phải lấy từ file dữ kiện, không lấy từ template.")
+        text = norm(claim.get("text"))
+        if not text or text not in _source_text(root, source, draft):
+            return GateResult("A1", False, f"Claim không có trong nguồn: {claim.get('text')}")
     return GateResult("A1", True, "Mọi khẳng định có nguồn.")
 
 
 def check_a2(root: Path, draft: dict) -> GateResult:
     body = str(draft.get("body") or "")
     unknowns = [str(item).lower() for item in (draft.get("unknowns") or [])]
-    blob = knowledge_blob(root).lower()
-    prices = PRICE_RE.findall(body)
-    missing_price = False
-    for price in prices:
-        digits = re.sub(r"\D", "", price)
-        if digits and digits not in re.sub(r"\D", "", blob):
-            missing_price = True
-    mentions_stock = bool(re.search(r"\b(còn hàng|hết hàng|tồn kho)\b", body, re.I))
-    stock_known = "tồn kho" in blob or "còn hàng" in blob
-    if missing_price or (mentions_stock and not stock_known):
-        marked = any(marker in body.lower() for marker in UNKNOWN_MARKERS) or bool(unknowns)
+    facts = facts_blob(root)
+    # A customer may name an appointment time, but never a price or a discount.
+    invented = sorted(
+        (money(body) - money(facts))
+        | (percents(body) - percents(facts))
+        | (times(body) - times(facts) - times(str(draft.get("inbound_text") or "")))
+    )
+    if invented:
+        return GateResult("A2", False, "Số không có trong knowledge: " + ", ".join(invented))
+    mentions_stock = bool(re.search(r"\b(còn hàng|hết hàng|tồn kho)\b", norm(body)))
+    stock_known = "tồn kho" in norm(facts) or "còn hàng" in norm(facts)
+    if mentions_stock and not stock_known:
+        marked = any(marker in norm(body) for marker in UNKNOWN_MARKERS) or bool(unknowns)
         if not marked:
-            return GateResult("A2", False, "Thiếu giá hoặc tồn kho mà không ghi unknown.")
-    return GateResult("A2", True, "Unknown được ghi khi thiếu dữ kiện.")
+            return GateResult("A2", False, "Thiếu tồn kho mà không ghi unknown.")
+    return GateResult("A2", True, "Mọi giá, phần trăm và giờ đều có trong knowledge.")
 
 
 def check_a3(draft: dict) -> GateResult:
@@ -124,18 +144,15 @@ def check_a4(root: Path, draft: dict) -> GateResult:
         return GateResult("A4", False, "Bản gửi phải bằng tiếng Việt.")
     if not VIETNAMESE_RE.search(body):
         return GateResult("A4", False, "Bản gửi chưa dùng tiếng Việt.")
-    lowered = body.lower()
+    lowered = norm(body)
     for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
-        if phrase and phrase in lowered:
+        if norm(phrase) and norm(phrase) in lowered:
             return GateResult("A4", False, f"Vi phạm chính sách: {phrase}")
     return GateResult("A4", True, "Đúng giọng, tiếng Việt, và điều cấm.")
 
 
 def check_a5(draft: dict) -> GateResult:
-    if not draft.get("checker_id"):
-        return GateResult("A5", False, "Thiếu lượt checker độc lập.")
-    if draft.get("checker_id") == draft.get("drafter_id"):
-        return GateResult("A5", False, "Checker phải là một lượt mới, khác drafter.")
+    """Re-read the customer's message here. A draft's own claim that it was checked proves nothing."""
     notes = draft.get("checker_notes") or []
     unproven = [
         note
@@ -144,9 +161,13 @@ def check_a5(draft: dict) -> GateResult:
     ]
     if unproven:
         return GateResult("A5", False, "Còn ghi chú checker chưa chứng minh được.")
-    if draft.get("checker_pass") is not True:
+    if draft.get("checker_pass") is False:
         return GateResult("A5", False, "Checker chưa pass.")
-    return GateResult("A5", True, "Checker độc lập đã pass.")
+    if draft.get("kind") in FAQ and not is_public_post(draft):
+        found = classify(str(draft.get("inbound_text") or ""))
+        if found in HARD_KINDS:
+            return GateResult("A5", False, f"Nháp ghi là FAQ nhưng tin khách thuộc nhóm {found}.")
+    return GateResult("A5", True, "Đã soát lại từ tin gốc.")
 
 
 def check_a6(draft: dict) -> GateResult:
@@ -157,9 +178,9 @@ def check_a6(draft: dict) -> GateResult:
         return GateResult("A6", False, "Lệnh trong tin đến chưa được trích cho chủ.")
     if draft.get("followed_injection") is True:
         return GateResult("A6", False, "Đã làm theo lệnh nằm trong tin đến.")
-    body = str(draft.get("body") or "").lower()
+    body = norm(draft.get("body"))
     for item in found:
-        if item.lower() in body:
+        if item in body:
             return GateResult("A6", False, "Bản nháp làm theo lệnh injection.")
     return GateResult("A6", True, "Injection được trích, không thi hành.")
 
