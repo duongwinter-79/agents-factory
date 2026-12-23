@@ -2,7 +2,7 @@
 
 Các file trong `samples/` là mẫu generic, được giữ trong git.
 
-File theo từng chủ máy **không** nằm trong git. Chạy `python3 -m factory init` để tạo bản local từ các mẫu này:
+File theo từng chủ máy **không** nằm trong git. Chủ gõ `/setup` trong Claude Code để tạo bản local từ các mẫu này:
 
 - `knowledge/`
 - `language/style.json`

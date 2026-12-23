@@ -1,8 +1,10 @@
 # agents-factory
 
-Nhà máy agent local. Có khung thư mục, knowledge mẫu, queue, audit, kill switch, harness gửi, phân tích ads từ CSV, Facebook dán tay, báo cáo ngày tiếng Việt, và kiểm tra promote.
+Nhà máy agent local. Chủ dùng Claude Code. Không cần gõ lệnh máy.
 
 Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
+
+File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports) nằm local và bị gitignore. Mẫu generic ở `samples/`.
 
 ## Mặc định an toàn
 
@@ -14,34 +16,24 @@ Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn ch�
 
 Mọi gửi đi qua send gate. Hiện chỉ gửi giả. Gửi giả khi chưa có approve của chủ bị từ chối. Gửi khi kill switch bật bị từ chối. Không đổi ngân sách ads.
 
-## Chạy
+## Chủ làm gì
 
-File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports) nằm local và bị gitignore. Mẫu generic ở `samples/`. Tạo khung local bằng init.
+1. Cài Claude Code và đăng nhập gói Pro.
+2. Mở Claude Code tại thư mục nhà máy.
+3. Gõ skill:
 
-```bash
-python3 -m factory init
-python3 -m factory status
-python3 -m factory ads --csv samples/ads/meta-ads-manager.csv
-python3 -m factory facebook-draft samples/inbox/facebook-hours.txt
-python3 -m factory facebook-reply samples/drafts/faq-hours.json
-python3 -m factory facebook-post samples/drafts/facebook-post.json
-python3 -m factory report --from-samples
-python3 -m factory promote-check
-python3 -m unittest discover -s tests -v
-```
-
-Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
-
-## Skill Claude Code
-
-Trong phiên Claude Code tại repo này:
-
-- `/doctor` — kiểm tra máy, Claude Code, MCP; không in secret
-- `/setup` — init khung local, rồi cấu hình Gmail, Facebook, cách chạy; hỏi chủ nêu hộp Gmail
+- `/setup` — hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu; tạo khung local
+- `/doctor` — kiểm tra máy; không in secret
+- `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
 - `/kill-switch` — xem trạng thái; chỉ chủ tắt
 - `/usage` — cửa sổ 5 giờ / tuần và đề xuất cap
-- `/language` — hỏi chủ hiện tại ngành, đối tượng, giọng, cách nói; không sửa giá trong knowledge
+
+Câu hỏi init diễn ra trong phiên Claude Code, bằng tiếng Việt. Chủ trả lời. Không bịa câu trả lời. Không hỏi token hay mật khẩu.
+
+Nếu `/doctor` báo máy thiếu bộ chạy nội bộ, `/setup` nói một bước cài. Chủ không cần học lệnh máy.
+
+Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
 Kế hoạch: `plans/agents-factory.plan.md`.

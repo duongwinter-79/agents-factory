@@ -36,9 +36,7 @@ def render_queue(root: Path) -> str:
             lines.append(f"  nháp: {draft_path}")
     lines += [
         "",
-        "Ghi quyết định một việc:",
-        '`python3 -m factory decide <id> --yes --actor owner`',
-        '`python3 -m factory decide <id> --no --actor owner`',
+        "Ghi quyết định một việc: chủ gõ `/approval-queue` rồi nói yes hoặc no cho đúng id.",
         "",
     ]
     return "\n".join(lines)

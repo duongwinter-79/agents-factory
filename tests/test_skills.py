@@ -32,6 +32,21 @@ class SkillFileTests(unittest.TestCase):
                     description = line.split(":", 1)[1].strip()
                     break
             self.assertTrue(description, f"{name} thiếu description")
+            body = text.split("---", 2)[-1]
+            for line in body.splitlines():
+                stripped = line.strip().lstrip("`")
+                self.assertFalse(
+                    stripped.startswith("python3") or stripped.startswith("python "),
+                    f"{name} còn bảo chủ gõ lệnh máy: {line}",
+                )
+
+    def test_readme_tells_owner_to_use_skills(self) -> None:
+        text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("/setup", text)
+        self.assertIn("/doctor", text)
+        self.assertIn("/language", text)
+        self.assertNotIn("python3", text)
+        self.assertNotIn("python -m", text)
 
 
 if __name__ == "__main__":

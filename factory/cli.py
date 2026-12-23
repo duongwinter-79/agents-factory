@@ -213,11 +213,9 @@ def main(argv: list[str] | None = None) -> int:
         if state.kill_switch_on:
             print("- Gửi, đăng, forward, xóa, đổi ads đang bị chặn.")
             print("- Chỉ chủ được tắt. Agent không tự tắt.")
-            print("- Chủ tắt bằng cách sửa state/kill_switch thành off, hoặc:")
-            print("  python3 -m factory kill-switch --off --actor owner")
+            print("- Chỉ chủ được tắt. Chủ nói rõ trong `/kill-switch` khi muốn tắt.")
         else:
-            print("- Kill switch đang tắt. Chủ có thể bật lại:")
-            print("  python3 -m factory kill-switch --on --actor owner")
+            print("- Kill switch đang tắt. Chủ có thể bật lại bằng `/kill-switch`.")
         return 0
 
     if args.cmd == "decide":

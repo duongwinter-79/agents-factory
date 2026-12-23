@@ -145,7 +145,7 @@ def render_language(root: Path) -> str:
         "",
         f"- File giọng local: `{STYLE_PATH}`",
         f"- File sửa nháp local: `{CORRECTIONS_PATH}`",
-        "- Nếu chưa có file local, chạy `python3 -m factory init`.",
+        "- Nếu chưa có file local, chủ gõ `/setup` trong Claude Code.",
         f"- File mẫu: {'có' if style.get('sample') else 'đã thay bằng dữ liệu chủ'}",
         f"- Ngành: {style.get('industry') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",
         f"- Đối tượng: {style.get('audience') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",

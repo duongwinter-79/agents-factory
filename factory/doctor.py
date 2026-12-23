@@ -107,7 +107,7 @@ def _connector_secret_leak(root: Path) -> list[str]:
 def run_doctor(root: Path) -> dict:
     state = load_state(root)
     connectors = load_connectors(root)
-    python_ok = True
+    runtime_ok = bool(_which("python3") or _which("python"))
     claude_path = _which("claude")
     claude_version = _run_version(["claude", "--version"]) if claude_path else None
     mcp = _mcp_status()
@@ -117,8 +117,12 @@ def run_doctor(root: Path) -> dict:
     api_key_set = bool(os.environ.get("ANTHROPIC_API_KEY"))
     missing: list[str] = []
 
+    if not runtime_ok:
+        missing.append(
+            "Máy chưa có bộ chạy nội bộ của nhà máy. Mở `/setup` để xem một bước cài. Chủ không cần học lệnh máy."
+        )
     if not claude_path:
-        missing.append("Claude Code CLI (`claude`) chưa có trên PATH.")
+        missing.append("Claude Code chưa có trên máy. Cài Claude Code và đăng nhập tài khoản Pro.")
     if api_key_set:
         missing.append(
             "ANTHROPIC_API_KEY đang được set. Nếu muốn dùng quota Pro thì bỏ biến này. Giá trị không được in."
@@ -145,12 +149,13 @@ def run_doctor(root: Path) -> dict:
     for name in missing_folders:
         missing.append(f"Thiếu thư mục {name}/")
     if missing_folders:
-        missing.append("Chạy `python3 -m factory init` để tạo khung local. File theo chủ máy không đưa lên git.")
+        missing.append("Chủ gõ `/setup` để tạo khung local. File theo chủ máy không đưa lên git.")
 
     return {
         "os": platform.platform(),
         "python": platform.python_version(),
-        "python_ok": python_ok,
+        "python_ok": runtime_ok,
+        "runtime_ok": runtime_ok,
         "claude_cli": bool(claude_path),
         "claude_version": claude_version,
         "anthropic_api_key_set": api_key_set,
@@ -173,8 +178,8 @@ def render_doctor(report: dict) -> str:
         "# Doctor nhà máy agent",
         "",
         f"- Hệ điều hành: {report.get('os')}",
-        f"- Python: {report.get('python')}",
-        f"- Claude Code CLI: {'có' if report.get('claude_cli') else 'thiếu'}",
+        f"- Bộ chạy nội bộ: {'sẵn' if report.get('runtime_ok') else 'thiếu'}",
+        f"- Claude Code: {'có' if report.get('claude_cli') else 'thiếu'}",
     ]
     if report.get("claude_version"):
         lines.append(f"- Phiên bản Claude Code: {report.get('claude_version')}")

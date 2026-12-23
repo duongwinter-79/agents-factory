@@ -1,22 +1,16 @@
 ---
 name: usage
-description: Hiện thông báo usage cửa sổ 5 giờ và tuần, token đã đo, và đề xuất cap sau vài vòng chạy. Không bịa giá Pro theo token.
+description: Hiện thông báo usage cửa sổ 5 giờ và tuần, token đã đo, và đề xuất cap sau vài vòng chạy. Không bịa giá Pro theo token. Chủ chỉ gõ /usage.
 when_to_use: Khi chủ hỏi usage, quota, cửa sổ 5 giờ, giới hạn tuần, hoặc đề xuất cap token.
 user-invocable: true
-allowed-tools: Bash(python3 -m factory usage) Bash(python -m factory usage) Read
+allowed-tools: Bash(.claude/run-factory usage) Bash(.claude/run-factory.cmd usage) Read
 ---
 
 # Usage
 
-Mục đích: báo usage cho chủ bằng tiếng Việt — cửa sổ 5 giờ, cửa sổ tuần, token đã đo, và đề xuất cap sau vài vòng.
+Mục đích: báo usage cho chủ bằng tiếng Việt — cửa sổ 5 giờ, cửa sổ tuần, token đã đo, và đề xuất cap sau vài vòng. Chủ chỉ gõ `/usage`. Không bảo chủ gõ lệnh máy.
 
-## Chạy
-
-```bash
-python3 -m factory usage
-```
-
-Lệnh ghi `reports/daily/YYYY-MM-DD-usage.md` và in nội dung.
+Skill ghi `reports/daily/YYYY-MM-DD-usage.md` và nói lại nội dung.
 
 ## Nói với chủ
 
@@ -31,6 +25,7 @@ Lệnh ghi `reports/daily/YYYY-MM-DD-usage.md` và in nội dung.
 
 ## Cấm
 
+- Không bảo chủ gõ lệnh máy.
 - Không bịa số usage.
 - Không bịa giá Pro theo token.
 - Không tự đặt cap thay chủ.

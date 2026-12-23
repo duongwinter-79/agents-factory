@@ -1,50 +1,40 @@
 ---
 name: setup
-description: Tạo khung local cho chủ hiện tại, rồi cấu hình Gmail việc, Facebook, và cách chạy. Hỏi chủ nêu hộp Gmail. Không bịa địa chỉ. Không xin token trong chat. File theo chủ máy không đưa lên git.
+description: Hỏi chủ hiện tại bằng tiếng Việt trong phiên Claude Code, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không bảo chủ gõ lệnh máy. Không xin token. Không bịa địa chỉ.
 when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail, Facebook, hoặc bắt đầu chạy agent.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[init|gmail|facebook|run]"
-allowed-tools: Bash(python3 -m factory init *) Bash(python3 -m factory setup *) Bash(python3 -m factory setup-gmail *) Bash(python3 -m factory setup-facebook *) Bash(python3 -m factory doctor) Bash(python -m factory init *) Bash(python -m factory setup) Read
+allowed-tools: Bash(.claude/run-factory init *) Bash(.claude/run-factory setup *) Bash(.claude/run-factory setup-gmail *) Bash(.claude/run-factory setup-facebook *) Bash(.claude/run-factory doctor) Bash(.claude/run-factory.cmd init *) Bash(.claude/run-factory.cmd setup *) Bash(.claude/run-factory.cmd setup-gmail *) Bash(.claude/run-factory.cmd setup-facebook *) Bash(.claude/run-factory.cmd doctor) Read
 ---
 
 # Setup
 
-Mục đích: đi từng bước với chủ hiện tại để tạo khung local, cấu hình Gmail, thông tin Facebook, và chạy agent. Nói tiếng Việt.
+Mục đích: đi từng bước với chủ hiện tại trong phiên Claude Code. Nói tiếng Việt. Chủ chỉ gõ `/setup` và trả lời câu hỏi. Không bảo chủ gõ lệnh máy.
 
 File theo chủ máy nằm local và không đẩy git. Mẫu generic nằm trong `samples/`.
 
-## 0. Init local
+## Chủ làm gì
 
-Chạy trước:
+1. Mở Claude Code tại thư mục nhà máy.
+2. Gõ `/setup`.
+3. Trả lời câu hỏi bằng tiếng Việt.
 
-```bash
-python3 -m factory init
-```
+## Câu hỏi init trong phiên
 
-Hoặc:
+Hỏi lần lượt, từng câu. Để trống nếu chủ chưa nêu. Không bịa. Không hỏi token hay mật khẩu.
 
-```bash
-python3 -m factory setup --init
-```
+1. Ngành của bạn là gì?
+2. Bạn phục vụ ai?
+3. Giọng nói với khách thế nào?
+4. Hộp Gmail việc, chỉ nếu bạn muốn nêu?
+5. Tên Page Facebook, chỉ nếu bạn muốn nêu?
 
-Lệnh hỏi ngắn: ngành, đối tượng, giọng, Gmail việc chỉ nếu chủ nêu, tên Page nếu chủ nêu. Không hỏi token hay mật khẩu. Không bịa câu trả lời.
+Sau khi có câu trả lời, skill tự ghi khung local. Chủ không chạy lệnh.
 
-Sau init, đọc file local:
+Nếu máy thiếu bộ chạy nội bộ, nói một bước cài: cài Python 3 một lần từ trang chính thức, rồi mở lại Claude Code. Chủ không cần học Python.
 
-- `language/style.json`
-- `knowledge/`
-- `state/`
-- `connectors/`
-
-Rồi chạy:
-
-```bash
-python3 -m factory setup
-python3 -m factory doctor
-```
-
-## 1. Gmail việc
+## Gmail việc
 
 Hộp Gmail việc **vẫn chưa xác nhận** cho đến khi chủ nêu.
 
@@ -54,35 +44,22 @@ Hộp Gmail việc **vẫn chưa xác nhận** cho đến khi chủ nêu.
 - Không yêu cầu chủ dán token, mật khẩu, hay mã OAuth vào chat.
 - Chủ tự kết nối Gmail MCP trên máy sau khi đã nêu hộp.
 
-Khi chủ đã nêu một địa chỉ, ghi lại vào file local:
-
-```bash
-python3 -m factory setup-gmail --mailbox "ĐỊA_CHỈ_CHỦ_NÊU"
-```
-
 Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn mở.
 
-## 2. Facebook
+## Facebook
 
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
 - Chưa nối live: chủ dán thread vào file, factory soạn nháp.
 - Không mở webhook. Không làm Instagram.
 
-Khi chủ nêu tên Page:
-
-```bash
-python3 -m factory setup-facebook --page "TÊN_PAGE_CHỦ_NÊU"
-```
-
-## 3. Ads
+## Ads
 
 - Bắt đầu từ CSV Ads Manager.
 - Không đổi ngân sách, bid, hay trạng thái chiến dịch.
 
-## 4. Chạy agent
+## Chạy agent
 
-- Máy Windows: quote đường dẫn có dấu cách.
 - Cài Claude Code, đăng nhập Pro. Không set `ANTHROPIC_API_KEY` nếu muốn dùng quota Pro.
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
@@ -90,6 +67,7 @@ python3 -m factory setup-facebook --page "TÊN_PAGE_CHỦ_NÊU"
 
 ## Cấm
 
+- Không bảo chủ gõ lệnh máy.
 - Không bịa Gmail.
 - Không xin token trong chat.
 - Không đọc `.env`.
