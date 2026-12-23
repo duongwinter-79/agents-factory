@@ -17,3 +17,5 @@ __pycache__/
 /connectors/*.json
 /inbox/*
 !/inbox/README.md
+/ads/*
+!/ads/README.md

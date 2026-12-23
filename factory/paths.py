@@ -13,6 +13,7 @@ STATE = "state"
 CONNECTORS = "connectors"
 SAMPLES = "samples"
 INBOX = "inbox"
+ADS_DROP = "ads"
 
 AUDIT_LOG = "logs/audit.jsonl"
 MODE_FILE = "state/mode"

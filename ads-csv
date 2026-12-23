@@ -1,0 +1,26 @@
+#!/bin/sh
+# Terminal Ads Manager CSV analysis for the factory. Owner does not run Python.
+ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+cd "$ROOT" || exit 1
+
+missing_runtime() {
+  echo "Máy chưa có bộ chạy nội bộ của nhà máy."
+  case "$(uname -s)" in
+    Darwin)
+      echo "Mở terminal và chạy một lệnh này: brew install python"
+      ;;
+    *)
+      echo "Mở terminal và chạy một lệnh này: sudo apt-get install -y python3"
+      ;;
+  esac
+  echo "Không cần tìm trang cài. Không cần học Python."
+  exit 2
+}
+
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 -m factory ads-csv "$@"
+fi
+if command -v python >/dev/null 2>&1; then
+  exec python -m factory ads-csv "$@"
+fi
+missing_runtime

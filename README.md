@@ -4,7 +4,7 @@ Nhà máy agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Kh
 
 Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
-File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `inbox/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
+File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `inbox/`, `ads/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
 
 ## Mặc định an toàn
 
@@ -24,6 +24,7 @@ Windows, trong terminal tại thư mục nhà máy:
 setup.cmd
 doctor.cmd
 paste.cmd
+ads-csv.cmd
 ```
 
 macOS hoặc máy khác:
@@ -32,11 +33,14 @@ macOS hoặc máy khác:
 ./setup
 ./doctor
 ./paste
+./ads-csv
 ```
 
 `setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
 
 Để file chat Facebook `.txt` vào `inbox/`, rồi chạy `paste.cmd` hoặc `./paste`. Skill `/paste` gọi cùng lệnh. Nháp tiếng Việt ghi vào `drafts/`. Việc vào hàng chờ. Chưa gửi.
+
+Để file CSV Ads Manager vào `ads/`, rồi chạy `ads-csv.cmd` hoặc `./ads-csv`. Skill `/ads-csv` gọi cùng lệnh. Kết quả tiếng Việt ghi vào `reports/ads/`. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
 
 Nếu máy thiếu bộ chạy nội bộ, chạy một lệnh:
 
@@ -52,6 +56,7 @@ Rồi chạy lại setup.
 - `/doctor` — gọi lệnh doctor; không in secret
 - `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
 - `/paste` — đọc file chat trong `inbox/`, soạn nháp tiếng Việt, đưa vào hàng chờ
+- `/ads-csv` — đọc CSV trong `ads/`, viết kết quả tiếng Việt vào `reports/ads/`
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
 - `/kill-switch` — xem trạng thái; chỉ chủ tắt

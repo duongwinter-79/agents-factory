@@ -21,6 +21,7 @@ IGNORED_PATHS = (
     "state/mode",
     "connectors/gmail.json",
     "inbox/chat-that.txt",
+    "ads/so-lieu-that.csv",
 )
 
 

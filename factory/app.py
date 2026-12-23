@@ -13,6 +13,7 @@ from factory.setup import (
 )
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
+from factory.owner_ads import run_owner_ads
 from factory.owner_paste import run_owner_paste
 from factory.language import (
     add_list_item,
@@ -102,6 +103,9 @@ class Factory:
 
     def analyze_ads(self, csv_path: Path) -> dict:
         return analyze_and_write(self.root, Path(csv_path))
+
+    def owner_ads(self, filename: str | None = None) -> tuple[int, str]:
+        return run_owner_ads(self.root, filename)
 
     def change_ads(self, action: str = "change_ads") -> None:
         refuse_ads_change(self.root, action)

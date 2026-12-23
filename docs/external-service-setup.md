@@ -43,6 +43,10 @@ doctor.cmd
 paste.cmd
 ```
 
+```bat
+ads-csv.cmd
+```
+
 Máy Mac hoặc máy khác:
 
 ```bash
@@ -57,11 +61,17 @@ Máy Mac hoặc máy khác:
 ./paste
 ```
 
+```bash
+./ads-csv
+```
+
 `setup` hỏi ngành, đối tượng, giọng nói, Gmail nếu bạn muốn nêu, và tên Page nếu bạn muốn nêu. Để trống nếu chưa nêu.
 
 `doctor` kiểm tra máy. Nó không in mật khẩu hay token.
 
 `paste` đọc file chat trong thư mục `inbox/`, soạn nháp tiếng Việt vào `drafts/`, rồi đưa việc vào hàng chờ. Lệnh này không gửi tin.
+
+`ads-csv` đọc file CSV trong thư mục `ads/`, rồi ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
 
 Trong Claude Code, bạn cũng có thể gõ:
 
@@ -69,6 +79,7 @@ Trong Claude Code, bạn cũng có thể gõ:
 - `/doctor` — chạy cùng việc với lệnh doctor
 - `/language` — hỏi cách nói tiếng Việt của bạn
 - `/paste` — đọc file chat trong `inbox/` rồi soạn nháp
+- `/ads-csv` — đọc file CSV trong `ads/` rồi phân tích quảng cáo
 - `/daily-report` — tạo hoặc mở báo cáo ngày
 - `/approval-queue` — xem việc chờ bạn, rồi đồng ý hoặc từ chối
 - `/kill-switch` — xem công tắc dừng gửi
@@ -173,11 +184,9 @@ Chưa kiểm trên máy: dán thread thật của bạn rồi để nhà máy so
 
 CSV là file bảng số. Ads Manager là trang quản lý quảng cáo Meta.
 
-Nhà máy chưa nói lưu file CSV ở thư mục nào. Bạn tự chọn một chỗ trên máy. Đừng đưa file số liệu thật lên git.
+Lưu file CSV thật vào thư mục `ads/` trong thư mục nhà máy. File đó ở lại máy bạn. Không đưa lên git.
 
-Nhà máy chưa có lệnh hay skill để bạn bảo “đọc file CSV này rồi phân tích”. Bước đó chưa có cho chủ máy.
-
-Nhà máy không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch. Việc đó bạn tự làm trên trang quảng cáo nếu cần.
+Nhà máy không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch. Việc đó bạn tự làm trên trang quảng cáo nếu cần. Không cần token.
 
 Các bước xuất file:
 
@@ -186,13 +195,22 @@ Các bước xuất file:
 3. Nhìn góc trên bên phải bảng báo cáo. Tìm nút **Reports**.
 4. Bấm **Reports**.
 5. Bấm **Export table data**.
-6. Chọn loại file **CSV**.
+6. Chọn loại file **CSV**. Không chọn Excel.
 7. Bấm **Export**.
 8. Chờ file tải về máy.
-9. Lưu file. Nhớ chỗ bạn lưu.
-10. Chạy `doctor.cmd` hoặc `./doctor`.
-11. Trên màn hình, tìm dòng nói Ads Insights chưa nối. Dòng đó nói hiện dùng CSV Ads Manager.
-12. Nếu muốn xem báo cáo ngày, gõ `/daily-report`. Báo cáo ghi số quảng cáo là snapshot CSV, hoặc ghi `not read` nếu chưa đọc được.
+9. Để file CSV vào thư mục `ads/`.
+10. Windows: gõ `ads-csv.cmd`. Máy Mac: gõ `./ads-csv`. Hoặc gõ `/ads-csv` trong Claude Code.
+11. Nếu có nhiều file trong `ads/`, gõ thêm tên file. Ví dụ Windows: `ads-csv.cmd so-lieu.csv`. Máy Mac: `./ads-csv so-lieu.csv`.
+12. Mở file kết quả tiếng Việt trong thư mục `reports/ads/`.
+13. Nếu muốn xem báo cáo ngày, gõ `/daily-report`. Báo cáo ghi số quảng cáo là snapshot CSV, hoặc ghi `not read` nếu chưa đọc được.
+
+Nếu không thấy file trong `ads/`, lệnh nói bạn để file CSV vào thư mục đó.
+
+Nếu file không phải CSV, lệnh bảo bạn xuất lại và chọn CSV.
+
+Nếu file thiếu cột như `Impressions`, `Clicks`, hoặc `Amount spent`, lệnh nói bạn xuất lại bảng có các cột đó.
+
+Cột tiếng Việt nhà máy cũng đọc được: `Lượt hiển thị`, `Lượt click`, `Số tiền đã chi tiêu`.
 
 Cách khác trên cùng trang Ads Manager:
 
@@ -537,8 +555,11 @@ Nhà máy chỉ đọc số. Không đổi ngân sách. Không đổi giá thầ
 ### 4.1 Xuất CSV ngay bây giờ
 
 1. Làm các bước ở mục 1.3.
-2. Chạy `doctor.cmd` hoặc `./doctor`.
-3. Đọc dòng Ads Insights chưa nối.
+2. Để file CSV vào `ads/`.
+3. Chạy `ads-csv.cmd` hoặc `./ads-csv`, hoặc gõ `/ads-csv`.
+4. Mở kết quả trong `reports/ads/`.
+5. Chạy `doctor.cmd` hoặc `./doctor`.
+6. Đọc dòng Ads Insights chưa nối.
 
 ### 4.2 Đọc số trực tiếp sau này
 

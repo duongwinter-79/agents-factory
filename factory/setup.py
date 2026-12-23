@@ -52,7 +52,7 @@ def render_setup_status(status: dict) -> str:
         "",
         "## Ads",
         f"- Trạng thái: {status.get('ads_status')}",
-        "- Bắt đầu từ CSV Ads Manager. Không đổi ngân sách.",
+        "- Để CSV Ads Manager vào `ads/`, rồi chạy lệnh phân tích. Không đổi ngân sách.",
         "",
         "## Chạy agent",
         f"- Chủ chạy `{setup_command()}` trong terminal. Câu hỏi init hỏi bằng tiếng Việt.",

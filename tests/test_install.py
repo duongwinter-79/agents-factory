@@ -34,7 +34,7 @@ class InstallCommandTests(unittest.TestCase):
         self.assertNotIn("http", text)
 
     def test_setup_and_doctor_scripts_exist(self) -> None:
-        for name in ("setup", "setup.cmd", "doctor", "doctor.cmd", "paste", "paste.cmd"):
+        for name in ("setup", "setup.cmd", "doctor", "doctor.cmd", "paste", "paste.cmd", "ads-csv", "ads-csv.cmd"):
             self.assertTrue((REPO_ROOT / name).is_file(), name)
 
     def test_setup_status_names_terminal_setup_command(self) -> None:

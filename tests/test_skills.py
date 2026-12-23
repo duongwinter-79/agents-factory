@@ -14,6 +14,7 @@ SKILLS = {
     "usage": "usage",
     "language": "language",
     "paste": "paste",
+    "ads-csv": "ads-csv",
 }
 
 
@@ -52,6 +53,10 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("paste.cmd", text)
         self.assertIn("./paste", text)
         self.assertIn("inbox/", text)
+        self.assertIn("/ads-csv", text)
+        self.assertIn("ads-csv.cmd", text)
+        self.assertIn("./ads-csv", text)
+        self.assertIn("ads/", text)
         self.assertIn("winget install --id Python.Python.3.12 -e", text)
         self.assertIn("brew install python", text)
         self.assertNotIn("python.org", text)

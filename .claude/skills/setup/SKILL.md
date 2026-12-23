@@ -63,8 +63,9 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 
 ## Ads
 
-- Bắt đầu từ CSV Ads Manager.
+- Chủ để CSV Ads Manager vào `ads/`, rồi gõ `/ads-csv`.
 - Không đổi ngân sách, bid, hay trạng thái chiến dịch.
+- Không xin token ads.
 
 ## Chạy agent
 
@@ -72,7 +73,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
 - Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
-- Skill hữu ích: `/doctor`, `/language`, `/paste`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+- Skill hữu ích: `/doctor`, `/language`, `/paste`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 
