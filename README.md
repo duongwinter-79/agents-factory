@@ -54,4 +54,6 @@ Rồi chạy lại setup.
 
 Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
+Hướng dẫn thử nhà máy và nối Gmail, Facebook, quảng cáo, chatbot, video: `docs/external-service-setup.md`.
+
 Kế hoạch: `plans/agents-factory.plan.md`.
