@@ -13,7 +13,6 @@ SKILLS = {
     "kill-switch": "kill-switch",
     "usage": "usage",
     "language": "language",
-    "paste": "paste",
     "ads-csv": "ads-csv",
 }
 
@@ -49,10 +48,9 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("/language", text)
         self.assertIn("setup.cmd", text)
         self.assertIn("./setup", text)
-        self.assertIn("/paste", text)
-        self.assertIn("paste.cmd", text)
-        self.assertIn("./paste", text)
-        self.assertIn("inbox/", text)
+        self.assertNotIn("/paste", text)
+        self.assertNotIn("paste.cmd", text)
+        self.assertNotIn("./paste", text)
         self.assertIn("/ads-csv", text)
         self.assertIn("ads-csv.cmd", text)
         self.assertIn("./ads-csv", text)
@@ -70,7 +68,6 @@ class SkillFileTests(unittest.TestCase):
         paths = [
             REPO_ROOT / "README.md",
             REPO_ROOT / "docs" / "external-service-setup.md",
-            REPO_ROOT / "inbox" / "README.md",
             REPO_ROOT / "ads" / "README.md",
         ]
         paths.extend(sorted((REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md")))
@@ -85,8 +82,9 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("Callback URL", guide)
         self.assertIn("Conversation routing", guide)
         self.assertIn("Meta không có bước đóng gói Trợ lý", guide)
-        self.assertIn("Dán chat không phải đường chính", guide)
-        self.assertIn("inbox/", guide)
+        self.assertNotIn("/paste", guide)
+        self.assertNotIn("paste.cmd", guide)
+        self.assertNotIn("inbox/", guide)
         self.assertNotIn("Instagram Direct", guide)
 
 

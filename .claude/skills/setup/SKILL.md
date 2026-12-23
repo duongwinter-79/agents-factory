@@ -59,7 +59,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
 - Mục tiêu là nhận tin Page. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.
-- Khi chưa nối, `/paste` chỉ là lối tạm. Không phải đường chính.
+- Chưa nối thì chưa nhận tin khách và chưa soạn trả lời khách.
 - Không mở webhook. Không làm Instagram.
 
 ## Ads
@@ -74,7 +74,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
 - Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
-- Skill hữu ích: `/doctor`, `/language`, `/paste`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+- Skill hữu ích: `/doctor`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 

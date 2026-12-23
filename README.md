@@ -4,7 +4,7 @@ Trợ lý agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Kh
 
 Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
-File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `inbox/`, `ads/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
+File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `ads/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
 
 ## Mặc định an toàn
 
@@ -23,7 +23,6 @@ Windows, trong terminal tại thư mục trợ lý:
 ```bash
 setup.cmd
 doctor.cmd
-paste.cmd
 ads-csv.cmd
 ```
 
@@ -32,13 +31,12 @@ macOS hoặc máy khác:
 ```bash
 ./setup
 ./doctor
-./paste
 ./ads-csv
 ```
 
 `setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
 
-Facebook live chưa nối. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó. Khi chưa nối, `paste.cmd` hoặc `./paste` chỉ là lối tạm: đọc file trong `inbox/`, soạn nháp, đưa vào hàng chờ. Chưa gửi.
+Facebook live chưa nối. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó. Trợ lý chưa nhận tin khách và chưa trả lời khách cho đến khi nối xong.
 
 Để file CSV Ads Manager vào `ads/`, rồi chạy `ads-csv.cmd` hoặc `./ads-csv`. Skill `/ads-csv` gọi cùng lệnh. Kết quả tiếng Việt ghi vào `reports/ads/`. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
 
@@ -55,7 +53,6 @@ Rồi chạy lại setup.
 - `/setup` — gọi lệnh setup, hỏi chủ bằng tiếng Việt
 - `/doctor` — gọi lệnh doctor; không in secret
 - `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
-- `/paste` — lối tạm khi Facebook chưa nối: đọc file chat trong `inbox/`, soạn nháp, đưa vào hàng chờ
 - `/ads-csv` — đọc CSV trong `ads/`, viết kết quả tiếng Việt vào `reports/ads/`
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
@@ -64,6 +61,6 @@ Rồi chạy lại setup.
 
 Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
-Hướng dẫn cài và nối Trợ lý: `docs/external-service-setup.md`. Mục tiêu là nhận tin khách trên Page. Dán chat chỉ là lối tạm khi chưa có webhook.
+Hướng dẫn cài và nối Trợ lý: `docs/external-service-setup.md`. Mục tiêu là nhận tin khách trên Page sau khi nối Meta.
 
 Kế hoạch: `plans/agents-factory.plan.md`.

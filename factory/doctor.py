@@ -145,7 +145,7 @@ def run_doctor(root: Path) -> dict:
     leaks = _connector_secret_leak(root)
     missing.extend(leaks)
 
-    folders = ["knowledge", "drafts", "queue", "logs", "reports/daily", "state", "connectors", "inbox", "ads"]
+    folders = ["knowledge", "drafts", "queue", "logs", "reports/daily", "state", "connectors", "ads"]
     missing_folders = [name for name in folders if not (root / name).exists()]
     for name in missing_folders:
         missing.append(f"Thiếu thư mục {name}/")

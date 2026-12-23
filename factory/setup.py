@@ -49,7 +49,7 @@ def render_setup_status(status: dict) -> str:
         f"- Trạng thái: {status.get('facebook_status')}",
         f"- Page: {status.get('facebook_page') or 'chưa nêu'}",
         "- Mục tiêu: nhận tin Page qua webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.",
-        "- Khi chưa nối, file trong `inbox/` chỉ là lối tạm. Không mở webhook trên máy nhà.",
+        "- Chưa nối thì chưa nhận tin khách và chưa soạn trả lời khách.",
         "",
         "## Ads",
         f"- Trạng thái: {status.get('ads_status')}",

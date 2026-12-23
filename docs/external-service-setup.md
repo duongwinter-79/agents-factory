@@ -244,12 +244,6 @@ Tài liệu Meta mô tả đường này. Trợ lý chưa chạy đường này.
 
 Máy nhà chưa có Callback URL. Chủ chưa hoàn tất được bước webhook trên máy nhà. Việc đó cần một địa chỉ HTTPS công khai và chứng chỉ hợp lệ. Trợ lý chưa có máy chủ đó. Trợ lý chưa lưu token Page. Trợ lý chưa gọi Send API. Gửi hiện vẫn là gửi giả.
 
-### 3.4 Ghi chú tạm: dán chat
-
-Dán chat không phải đường chính.
-
-Khi webhook chưa có, bạn có thể lưu một file `.txt` vào `inbox/`, rồi gõ `paste.cmd`, `./paste`, hoặc `/paste`. Trợ lý soạn nháp vào `drafts/` và đưa việc vào `/approval-queue`. Bạn vẫn tự gửi trên Inbox nếu muốn khách nhận tin ngay.
-
 ---
 
 ## 4. Tin tự động của Meta, và Meta Business Agent

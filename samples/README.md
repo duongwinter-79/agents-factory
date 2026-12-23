@@ -10,7 +10,6 @@ File theo từng chủ máy **không** nằm trong git. Chủ gõ `/setup` trong
 - `state/`
 - `connectors/*.json`
 - `queue/`, `drafts/`, `logs/`, `reports/`
-- `inbox/` — file chat Facebook, chỉ dùng khi chưa nối webhook
 - `ads/` — file CSV Ads Manager của chủ
 
 Không ghi danh tính người thử máy vào mẫu.

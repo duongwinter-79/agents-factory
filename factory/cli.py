@@ -91,9 +91,6 @@ def main(argv: list[str] | None = None) -> int:
     fb_draft.add_argument("paste", nargs="?", default="")
     fb_draft.add_argument("--samples", action="store_true")
 
-    paste = sub.add_parser("paste", help="Chủ soạn nháp từ file chat trong inbox/")
-    paste.add_argument("filename", nargs="?", default="")
-
     fb_reply = sub.add_parser("facebook-reply", help="Reply Facebook giả, cần duyệt ở development")
     fb_reply.add_argument("draft")
     fb_reply.add_argument("--approve")
@@ -283,11 +280,6 @@ def main(argv: list[str] | None = None) -> int:
             paste = Path(args.root) / paste
         print(json.dumps(factory.facebook_read(paste), ensure_ascii=False, indent=2))
         return 0
-
-    if args.cmd == "paste":
-        code, text = factory.owner_paste(args.filename or None)
-        print(text)
-        return code
 
     if args.cmd == "facebook-draft":
         if args.samples:
