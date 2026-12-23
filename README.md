@@ -36,7 +36,7 @@ macOS hoặc máy khác:
 
 `setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
 
-Facebook live chưa nối. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó. Trợ lý chưa nhận tin khách và chưa trả lời khách cho đến khi nối xong.
+Facebook live chưa nối. Kế hoạch là hỏi Meta mỗi 15 phút khi máy bật, không mở webhook. Bước này chưa làm. Trợ lý chưa nhận tin khách và chưa trả lời khách cho đến khi nối xong.
 
 Để file CSV Ads Manager vào `ads/`, rồi chạy `ads-csv.cmd` hoặc `./ads-csv`. Skill `/ads-csv` gọi cùng lệnh. Kết quả tiếng Việt ghi vào `reports/ads/`. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
 

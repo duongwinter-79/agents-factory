@@ -58,7 +58,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
-- Mục tiêu là nhận tin Page. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.
+- Mục tiêu là đọc tin Page bằng cách hỏi Meta mỗi 15 phút khi máy bật. Bước này chưa làm. Không nói máy nhà không nhận được tin.
 - Chưa nối thì chưa nhận tin khách và chưa soạn trả lời khách.
 - Không mở webhook. Không làm Instagram.
 

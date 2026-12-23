@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 from factory.allowlist import ToolDenied, check_tool
@@ -16,16 +17,17 @@ HEADER_ALIASES = {
     "adset": ("ad set name", "ad set", "adset name"),
     "day": ("day", "date", "ngày"),
     "impressions": ("impressions", "lượt hiển thị"),
-    "clicks": ("clicks", "link clicks", "lượt click", "c licks (all)"),
-    "spend": (
-        "amount spent (vnd)",
-        "amount spent",
-        "spend",
-        "số tiền đã chi tiêu",
-        "amount spent (usd)",
-    ),
+    "clicks": ("clicks", "link clicks", "lượt click", "clicks (all)"),
+    "spend": ("amount spent", "spend", "số tiền đã chi tiêu"),
     "results": ("results", "kết quả"),
+    "period_start": ("reporting starts",),
+    "period_end": ("reporting ends",),
 }
+CURRENCY_SUFFIX_RE = re.compile(r"\s*\(([a-z]{3})\)$")
+ZERO_DECIMAL_CURRENCIES = frozenset({"VND", "JPY", "KRW"})
+THOUSANDS_RE = re.compile(r"[+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d{1,3}(?:,\d{3})+")
+DECIMAL_RE = re.compile(r"[+-]?\d+(?:[.,]\d+)?")
+MIXED_RE = re.compile(r"[+-]?\d{1,3}(?:,\d{3})+\.\d+|[+-]?\d{1,3}(?:\.\d{3})+,\d+")
 
 
 class AdsChangeDenied(PermissionError):
@@ -41,6 +43,9 @@ def _map_headers(fieldnames: list[str] | None) -> dict[str, str]:
     if not fieldnames:
         return mapped
     lookup = {_norm(name): name for name in fieldnames}
+    # The spend column carries the account currency, e.g. "Amount spent (VND)".
+    for name in fieldnames:
+        lookup.setdefault(CURRENCY_SUFFIX_RE.sub("", _norm(name)), name)
     for key, aliases in HEADER_ALIASES.items():
         for alias in aliases:
             if alias in lookup:
@@ -49,16 +54,57 @@ def _map_headers(fieldnames: list[str] | None) -> dict[str, str]:
     return mapped
 
 
-def _number(raw: str | None) -> float | None:
-    if raw is None:
-        return None
-    text = str(raw).strip().replace(",", "").replace(" ", "")
+def _number(raw: str | None, *, whole: bool = False) -> float | None:
+    """Parse one cell. Blank is None; text that is not one clear number raises ValueError.
+
+    ``whole`` marks counts and currencies without decimals, where "1.500" can only mean 1500.
+    """
+    text = re.sub(r"\s", "", str(raw or ""))
     if not text:
         return None
-    try:
-        return float(text)
-    except ValueError:
-        return None
+    if THOUSANDS_RE.fullmatch(text):
+        if text.count(".") == 1:
+            if text.lstrip("+-").startswith("0."):
+                return float(text)
+            if not whole:
+                raise ValueError(text)
+        return float(text.replace(".", "").replace(",", ""))
+    if MIXED_RE.fullmatch(text):
+        decimal = max(text.rfind("."), text.rfind(","))
+        return float(re.sub(r"[.,]", "", text[:decimal]) + "." + text[decimal + 1 :])
+    if DECIMAL_RE.fullmatch(text):
+        return float(text.replace(",", "."))
+    raise ValueError(text)
+
+
+def _currency(spend_header: str) -> str:
+    match = CURRENCY_SUFFIX_RE.search(_norm(spend_header))
+    return match.group(1).upper() if match else "as_in_csv"
+
+
+def _period(starts: list[str], ends: list[str]) -> tuple[str | None, str | None]:
+    """Text order equals date order only for YYYY-MM-DD, so other formats stay unread."""
+    if not starts or not ends:
+        return None, None
+    if not all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) for value in starts + ends):
+        return None, None
+    return min(starts), max(ends)
+
+
+def _cell(row: dict, headers: dict[str, str], key: str) -> str:
+    return str(row.get(headers[key]) or "").strip() if key in headers else ""
+
+
+def _split_summary_rows(rows: list[dict], headers: dict[str, str]) -> tuple[list[dict], list[dict]]:
+    """Ads Manager can export a totals row, which leaves the name or day cell blank."""
+    labels = [
+        key
+        for key in ("campaign", "adset", "day")
+        if any(_cell(row, headers, key) for row in rows)
+    ]
+    detail = [row for row in rows if all(_cell(row, headers, key) for key in labels)]
+    summary = [row for row in rows if not all(_cell(row, headers, key) for key in labels)]
+    return (detail, summary) if detail else (rows, [])
 
 
 def read_csv_rows(path: Path) -> tuple[list[dict], dict[str, str]]:
@@ -83,42 +129,73 @@ def analyze_csv(path: Path) -> dict:
         return {
             "status": "not read",
             "source": str(path),
-            "reason": "CSV thiếu cột: " + ", ".join(missing),
+            "reason": "CSV thiếu cột: "
+            + ", ".join(missing)
+            + ". Cột có trong file: "
+            + (", ".join(name for name in rows[0] if name) if rows else "không đọc được"),
         }
 
-    impressions = 0.0
-    clicks = 0.0
-    spend = 0.0
-    results = 0.0
-    results_seen = "results" in headers
-    days: list[str] = []
-    campaigns: set[str] = set()
-    skipped = 0
-    for row in rows:
-        imp = _number(row.get(headers["impressions"]))
-        clk = _number(row.get(headers["clicks"]))
-        spd = _number(row.get(headers["spend"]))
-        if imp is None or clk is None or spd is None:
-            skipped += 1
-            continue
-        impressions += imp
-        clicks += clk
-        spend += spd
-        if results_seen:
-            res = _number(row.get(headers["results"]))
-            if res is not None:
-                results += res
-        if "day" in headers and row.get(headers["day"]):
-            days.append(str(row.get(headers["day"])).strip())
-        if "campaign" in headers and row.get(headers["campaign"]):
-            campaigns.add(str(row.get(headers["campaign"])).strip())
+    currency = _currency(headers["spend"])
+    whole = {
+        "impressions": True,
+        "clicks": True,
+        "spend": currency in ZERO_DECIMAL_CURRENCIES,
+        "results": True,
+    }
+    metrics = [key for key in whole if key in headers]
+    detail, summary = _split_summary_rows(rows, headers)
 
-    ctr = (clicks / impressions) if impressions else None
-    cpc = (spend / clicks) if clicks else None
-    date_from = min(days) if days else None
-    date_to = max(days) if days else None
-    spend_header = headers["spend"]
-    currency = "VND" if "vnd" in spend_header.lower() else "as_in_csv"
+    def read(row: dict) -> dict[str, float | None]:
+        values: dict[str, float | None] = {}
+        for key in metrics:
+            try:
+                values[key] = _number(row.get(headers[key]), whole=whole[key])
+            except ValueError as exc:
+                raise ValueError(f"Không chắc cách đọc số `{exc}` ở cột `{headers[key]}`.") from None
+        return values
+
+    totals = {key: 0.0 for key in metrics}
+    all_rows = {key: 0.0 for key in metrics}
+    used: list[dict] = []
+    skipped = 0
+    try:
+        for row in detail:
+            values = read(row)
+            for key, value in values.items():
+                all_rows[key] += value or 0.0
+            if any(values[key] is None for key in required):
+                skipped += 1
+                continue
+            used.append(row)
+            for key, value in values.items():
+                totals[key] += value or 0.0
+        for row in summary:
+            values = read(row)
+            for key in ("impressions", "spend"):
+                value = values[key]
+                if value is not None and abs(value - all_rows[key]) > max(1.0, all_rows[key] * 0.01):
+                    raise ValueError(
+                        "Có dòng thiếu tên hoặc ngày, và số trên dòng đó không khớp tổng các dòng còn lại. "
+                        "Xuất lại và bỏ chọn dòng tổng (summary row)."
+                    )
+    except ValueError as exc:
+        return {"status": "not read", "source": str(path), "reason": str(exc)}
+
+    if not used:
+        return {
+            "status": "not read",
+            "source": str(path),
+            "reason": "File không có dòng nào đủ số Impressions, Clicks và Amount spent.",
+        }
+
+    impressions, clicks, spend = totals["impressions"], totals["clicks"], totals["spend"]
+    days = [_cell(row, headers, "day") for row in used if _cell(row, headers, "day")]
+    date_from, date_to = _period(days, days)
+    if not days:
+        date_from, date_to = _period(
+            [_cell(row, headers, "period_start") for row in used if _cell(row, headers, "period_start")],
+            [_cell(row, headers, "period_end") for row in used if _cell(row, headers, "period_end")],
+        )
 
     return {
         "status": "ok",
@@ -127,16 +204,18 @@ def analyze_csv(path: Path) -> dict:
         "ingest": "csv",
         "date_from": date_from,
         "date_to": date_to,
-        "campaigns": sorted(campaigns),
-        "rows_used": len(rows) - skipped,
+        "campaigns": sorted({_cell(row, headers, "campaign") for row in used} - {""}),
+        "rows_used": len(used),
         "rows_skipped": skipped,
+        "summary_rows": len(summary),
         "impressions": impressions,
         "clicks": clicks,
+        "clicks_column": headers["clicks"],
         "spend": spend,
         "currency": currency,
-        "results": results if results_seen else None,
-        "ctr": ctr,
-        "cpc": cpc,
+        "results": totals.get("results"),
+        "ctr": (clicks / impressions) if impressions else None,
+        "cpc": (spend / clicks) if clicks else None,
         "budget_changes": False,
     }
 
@@ -167,9 +246,13 @@ def render_ads_commentary(snapshot: dict) -> str:
         f"- Spend: {snapshot.get('spend')} {snapshot.get('currency')}",
         f"- Impressions: {int(snapshot['impressions']) if snapshot['impressions'] == int(snapshot['impressions']) else snapshot['impressions']}",
         f"- Clicks: {int(snapshot['clicks']) if snapshot['clicks'] == int(snapshot['clicks']) else snapshot['clicks']}",
+        f"- Cột click đã dùng: `{snapshot.get('clicks_column')}`",
         f"- CTR: {ctr_text}",
         f"- CPC: {cpc_text} {snapshot.get('currency')}",
         f"- Kết quả: {results_text}",
+        f"- Dòng đã dùng: {snapshot.get('rows_used')}. "
+        f"Dòng thiếu số, không tính: {snapshot.get('rows_skipped')}. "
+        f"Dòng tổng, không cộng lại: {snapshot.get('summary_rows')}.",
         "",
         "Nhận xét: các số trên lấy từ CSV, không bịa. "
         "Số liệu ads có thể estimated và còn đổi sau khi chiến dịch kết thúc.",
@@ -205,11 +288,12 @@ def load_snapshot(root: Path) -> dict | None:
 def analyze_and_write(root: Path, csv_path: Path) -> dict:
     check_tool("read_ads_csv")
     snapshot = analyze_csv(csv_path)
-    write_snapshot(root, snapshot)
-    folder = root / ADS_REPORT_DIR
-    folder.mkdir(parents=True, exist_ok=True)
-    report_path = folder / f"{today_iso()}.md"
-    report_path.write_text(render_ads_commentary(snapshot), encoding="utf-8")
+    report_path = root / ADS_REPORT_DIR / f"{today_iso()}.md"
+    if snapshot["status"] == "ok":
+        # A file that cannot be read must not replace the last good result.
+        write_snapshot(root, snapshot)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(render_ads_commentary(snapshot), encoding="utf-8")
     append_event(
         root,
         {
@@ -219,7 +303,8 @@ def analyze_and_write(root: Path, csv_path: Path) -> dict:
             "result": snapshot.get("status"),
         },
     )
-    snapshot["report_path"] = str(report_path)
+    if snapshot["status"] == "ok":
+        snapshot["report_path"] = str(report_path)
     return snapshot
 
 

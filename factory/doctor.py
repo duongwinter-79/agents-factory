@@ -33,6 +33,8 @@ def _run_version(command: list[str]) -> str | None:
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=8,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -64,6 +66,8 @@ def _mcp_status() -> dict:
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=12,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -133,9 +137,9 @@ def run_doctor(root: Path) -> dict:
         missing.append("Gmail MCP chưa thấy trong danh sách MCP local.")
     if not gmail.get("mailbox"):
         missing.append("Chưa nối Gmail MCP vì hộp việc còn mở.")
-    if facebook.get("status") in {None, "not_connected"}:
+    if facebook.get("status") != "connected":
         missing.append(
-            "Facebook chưa nối live. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó."
+            "Facebook chưa nối live. Trợ lý chưa đọc tin khách và chưa gửi trả lời thật."
         )
     if ads.get("status") in {None, "not_connected"}:
         missing.append("Ads Insights chưa nối. Hiện dùng CSV Ads Manager.")

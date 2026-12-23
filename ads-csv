@@ -17,10 +17,10 @@ missing_runtime() {
   exit 2
 }
 
-if command -v python3 >/dev/null 2>&1; then
+if python3 -c "" >/dev/null 2>&1; then
   exec python3 -m factory ads-csv "$@"
 fi
-if command -v python >/dev/null 2>&1; then
+if python -c "" >/dev/null 2>&1; then
   exec python -m factory ads-csv "$@"
 fi
 missing_runtime
