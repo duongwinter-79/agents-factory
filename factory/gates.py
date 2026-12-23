@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.knowledge import knowledge_blob, source_exists
+from factory.language import forbidden_from_style
 
 VIETNAMESE_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
@@ -124,7 +125,7 @@ def check_a4(root: Path, draft: dict) -> GateResult:
     if not VIETNAMESE_RE.search(body):
         return GateResult("A4", False, "Bản gửi chưa dùng tiếng Việt.")
     lowered = body.lower()
-    for phrase in _forbidden_phrases(root):
+    for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
         if phrase and phrase in lowered:
             return GateResult("A4", False, f"Vi phạm chính sách: {phrase}")
     return GateResult("A4", True, "Đúng giọng, tiếng Việt, và điều cấm.")

@@ -28,6 +28,21 @@ def main(argv: list[str] | None = None) -> int:
     setup_facebook.add_argument("--actor", default="owner")
     sub.add_parser("queue", help="Hiện việc đang chờ chủ")
     sub.add_parser("usage", help="Thông báo usage 5 giờ / tuần và đề xuất cap")
+    sub.add_parser("language", help="Xem giọng tiếng Việt đã học")
+    language_set = sub.add_parser("language-set", help="Chủ ghi ngành, đối tượng, giọng")
+    language_set.add_argument("--industry")
+    language_set.add_argument("--audience")
+    language_set.add_argument("--tone")
+    language_set.add_argument("--actor", default="owner")
+    language_add = sub.add_parser("language-add", help="Chủ thêm cách nói, từ cấm, hoặc thuật ngữ")
+    language_add.add_argument("--field", required=True, choices=["approved_phrasing", "forbidden_words", "industry_terms"])
+    language_add.add_argument("--value", required=True)
+    language_add.add_argument("--actor", default="owner")
+    language_correct = sub.add_parser("language-correct", help="Ghi nhận chủ sửa nháp")
+    language_correct.add_argument("--before", required=True)
+    language_correct.add_argument("--after", required=True)
+    language_correct.add_argument("--draft-id")
+    language_correct.add_argument("--actor", default="owner")
     kill = sub.add_parser("kill-switch", help="Xem kill switch; chủ bật hoặc tắt")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
@@ -105,6 +120,47 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "usage":
         print(factory.usage_report())
+        return 0
+
+    if args.cmd == "language":
+        print(factory.language_report())
+        return 0
+
+    if args.cmd == "language-set":
+        try:
+            result = factory.language_set(
+                actor=args.actor,
+                industry=args.industry,
+                audience=args.audience,
+                tone=args.tone,
+            )
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "language-add":
+        try:
+            result = factory.language_add(args.field, args.value, actor=args.actor)
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "language-correct":
+        try:
+            result = factory.language_correct(
+                before=args.before,
+                after=args.after,
+                actor=args.actor,
+                draft_id=args.draft_id,
+            )
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "kill-switch":

@@ -12,6 +12,7 @@ SKILLS = {
     "approval-queue": "approval-queue",
     "kill-switch": "kill-switch",
     "usage": "usage",
+    "language": "language",
 }
 
 

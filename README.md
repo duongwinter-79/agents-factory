@@ -39,5 +39,6 @@ Trong phiên Claude Code tại repo này:
 - `/approval-queue` — hàng chờ và yes/no một việc
 - `/kill-switch` — xem trạng thái; chỉ chủ tắt
 - `/usage` — cửa sổ 5 giờ / tuần và đề xuất cap
+- `/language` — hỏi chủ hiện tại ngành, đối tượng, giọng, cách nói; không sửa giá trong knowledge
 
 Kế hoạch: `plans/agents-factory.plan.md`.

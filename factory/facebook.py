@@ -8,6 +8,7 @@ from factory.allowlist import check_tool
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.gates import detect_injection, gates_as_dict, gates_passed, run_gates
+from factory.language import apply_style
 from factory.paths import DRAFTS
 from factory.queue import write_item
 
@@ -177,6 +178,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         claims = [{"text": thread.get("inbound_text") or "", "source": "inbound"}]
         sources = ["inbound"]
         template_id = ""
+    body = apply_style(root, body)
     draft = {
         "id": f"fb-{thread.get('thread_id') or path.stem}",
         "kind": kind,

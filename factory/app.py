@@ -12,6 +12,13 @@ from factory.setup import (
 )
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
+from factory.language import (
+    add_list_item,
+    apply_style,
+    record_correction,
+    render_language,
+    set_profile,
+)
 from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
 from factory.approval_queue import record_decision, render_queue
@@ -155,3 +162,44 @@ class Factory:
     def usage_report(self) -> str:
         write_usage_notice(self.root)
         return render_usage_notice(self.root)
+
+    def language_report(self) -> str:
+        return render_language(self.root)
+
+    def language_set(
+        self,
+        *,
+        actor: str = "owner",
+        industry: str | None = None,
+        audience: str | None = None,
+        tone: str | None = None,
+    ) -> dict:
+        return set_profile(
+            self.root,
+            actor=actor,
+            industry=industry,
+            audience=audience,
+            tone=tone,
+        )
+
+    def language_add(self, field: str, value: str, actor: str = "owner") -> dict:
+        return add_list_item(self.root, field, value, actor)
+
+    def language_correct(
+        self,
+        *,
+        before: str,
+        after: str,
+        actor: str = "owner",
+        draft_id: str | None = None,
+    ) -> dict:
+        return record_correction(
+            self.root,
+            before=before,
+            after=after,
+            actor=actor,
+            draft_id=draft_id,
+        )
+
+    def language_apply(self, body: str) -> str:
+        return apply_style(self.root, body)
