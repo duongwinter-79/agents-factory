@@ -4,6 +4,7 @@ from pathlib import Path
 
 from factory.ads import analyze_and_write, refuse_ads_change
 from factory.doctor import render_doctor, run_doctor
+from factory.init import render_init, run_init
 from factory.setup import (
     confirm_facebook_page,
     confirm_gmail_mailbox,
@@ -152,6 +153,31 @@ class Factory:
 
     def setup_facebook(self, page: str, actor: str = "owner") -> dict:
         return confirm_facebook_page(self.root, page, actor=actor)
+
+    def init_local(
+        self,
+        *,
+        actor: str = "owner",
+        interactive: bool | None = None,
+        industry: str | None = None,
+        audience: str | None = None,
+        tone: str | None = None,
+        gmail: str | None = None,
+        facebook_page: str | None = None,
+    ) -> dict:
+        return run_init(
+            self.root,
+            actor=actor,
+            interactive=interactive,
+            industry=industry,
+            audience=audience,
+            tone=tone,
+            gmail=gmail,
+            facebook_page=facebook_page,
+        )
+
+    def init_report(self, result: dict) -> str:
+        return render_init(result)
 
     def queue_report(self) -> str:
         return render_queue(self.root)

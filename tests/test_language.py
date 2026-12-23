@@ -16,7 +16,7 @@ class LanguageSkillTests(unittest.TestCase):
         self.root = make_root(Path(self._tmp.name), kill="on")
         (self.root / "language").mkdir()
         (self.root / "language" / "style.json").write_text(
-            (REPO_ROOT / "language" / "style.json").read_text(encoding="utf-8"),
+            (REPO_ROOT / "samples" / "language" / "style.json").read_text(encoding="utf-8"),
             encoding="utf-8",
         )
         (self.root / "language" / "corrections.jsonl").write_text("", encoding="utf-8")

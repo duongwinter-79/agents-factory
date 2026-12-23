@@ -143,8 +143,9 @@ def render_language(root: Path) -> str:
     lines = [
         "# Giọng tiếng Việt",
         "",
-        f"- File giọng: `{STYLE_PATH}`",
-        f"- File sửa nháp: `{CORRECTIONS_PATH}`",
+        f"- File giọng local: `{STYLE_PATH}`",
+        f"- File sửa nháp local: `{CORRECTIONS_PATH}`",
+        "- Nếu chưa có file local, chạy `python3 -m factory init`.",
         f"- File mẫu: {'có' if style.get('sample') else 'đã thay bằng dữ liệu chủ'}",
         f"- Ngành: {style.get('industry') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",
         f"- Đối tượng: {style.get('audience') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",

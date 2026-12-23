@@ -19,7 +19,23 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="In mode và kill switch")
     sub.add_parser("doctor", help="Kiểm tra máy, Claude Code, MCP; không in secret")
-    sub.add_parser("setup", help="Xem trạng thái setup Gmail, Facebook, ads")
+    init = sub.add_parser("init", help="Hỏi chủ và tạo khung local, không đẩy git")
+    init.add_argument("--industry")
+    init.add_argument("--audience")
+    init.add_argument("--tone")
+    init.add_argument("--gmail")
+    init.add_argument("--facebook-page")
+    init.add_argument("--non-interactive", action="store_true")
+    init.add_argument("--actor", default="owner")
+    setup = sub.add_parser("setup", help="Xem trạng thái setup, hoặc --init để tạo khung local")
+    setup.add_argument("--init", action="store_true")
+    setup.add_argument("--industry")
+    setup.add_argument("--audience")
+    setup.add_argument("--tone")
+    setup.add_argument("--gmail")
+    setup.add_argument("--facebook-page")
+    setup.add_argument("--non-interactive", action="store_true")
+    setup.add_argument("--actor", default="owner")
     setup_gmail = sub.add_parser("setup-gmail", help="Ghi hộp Gmail việc chủ đã nêu")
     setup_gmail.add_argument("--mailbox", required=True)
     setup_gmail.add_argument("--actor", default="owner")
@@ -90,6 +106,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "doctor":
         print(factory.doctor_report())
+        return 0
+
+    if args.cmd in {"init", "setup"} and (args.cmd == "init" or args.init):
+        try:
+            result = factory.init_local(
+                actor=args.actor,
+                interactive=False if args.non_interactive else None,
+                industry=args.industry,
+                audience=args.audience,
+                tone=args.tone,
+                gmail=args.gmail,
+                facebook_page=args.facebook_page,
+            )
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(factory.init_report(result))
         return 0
 
     if args.cmd == "setup":

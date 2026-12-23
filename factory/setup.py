@@ -49,6 +49,8 @@ def render_setup_status(status: dict) -> str:
         "- Bắt đầu từ CSV Ads Manager. Không đổi ngân sách.",
         "",
         "## Chạy agent",
+        "- Tạo khung local: `python3 -m factory init` hoặc `python3 -m factory setup --init`.",
+        "- File theo chủ máy nằm local, không đưa lên git.",
         "- Mode mặc định: development. Kill switch mặc định bật.",
         "- Gửi hiện chỉ là gửi giả, cần chủ approve.",
         "- Báo cáo ngày: `/daily-report`. Hàng chờ: `/approval-queue`.",

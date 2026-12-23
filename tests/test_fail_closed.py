@@ -73,7 +73,7 @@ class FailClosedTests(unittest.TestCase):
         import shutil
         from factory.paths import REPO_ROOT
 
-        shutil.copytree(REPO_ROOT / "knowledge", root / "knowledge")
+        shutil.copytree(REPO_ROOT / "samples" / "knowledge", root / "knowledge")
         item = draft()
         result = Factory(root).send(item, approval=owner_approval(item))
         self.assertFalse(result.allowed)

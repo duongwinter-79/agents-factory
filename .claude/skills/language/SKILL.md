@@ -5,7 +5,7 @@ when_to_use: Khi chủ sửa nháp, chỉnh giọng, thêm từ cấm, nêu ngà
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[show|correct|industry]"
-allowed-tools: Bash(python3 -m factory language) Bash(python3 -m factory language-set *) Bash(python3 -m factory language-add *) Bash(python3 -m factory language-correct *) Bash(python -m factory language) Read
+allowed-tools: Bash(python3 -m factory language) Bash(python3 -m factory language-set *) Bash(python3 -m factory language-add *) Bash(python3 -m factory language-correct *) Bash(python3 -m factory init *) Bash(python -m factory language) Read
 ---
 
 # Language
@@ -16,14 +16,18 @@ Người thử máy không phải chủ production. Không ghi tên, ngành, gi�
 
 ## File local
 
-- File mẫu giọng: `language/style.json` — để trống cho đến khi chủ hiện tại điền. Dễ thay.
-- Lịch sử chủ sửa nháp: `language/corrections.jsonl`
-- `knowledge/voice.md` và template FAQ là **mẫu**, không phải giọng production.
-- Dữ kiện giá, giờ, địa chỉ, chính sách: `knowledge/` — chỉ chủ sửa các file đó
+Init tạo file local từ mẫu. Các file này không đưa lên git.
 
-Xem trạng thái:
+- Giọng local: `language/style.json` — tạo bởi `python3 -m factory init`
+- Lịch sử chủ sửa nháp: `language/corrections.jsonl`
+- Mẫu generic trong git: `samples/language/style.json`, `samples/knowledge/`
+- `knowledge/voice.md` local được copy từ mẫu, không phải giọng production.
+- Dữ kiện giá, giờ, địa chỉ, chính sách: `knowledge/` local — chỉ chủ sửa các file đó
+
+Nếu chưa có file local, chạy init trước:
 
 ```bash
+python3 -m factory init
 python3 -m factory language
 ```
 

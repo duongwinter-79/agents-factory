@@ -144,6 +144,8 @@ def run_doctor(root: Path) -> dict:
     missing_folders = [name for name in folders if not (root / name).exists()]
     for name in missing_folders:
         missing.append(f"Thiếu thư mục {name}/")
+    if missing_folders:
+        missing.append("Chạy `python3 -m factory init` để tạo khung local. File theo chủ máy không đưa lên git.")
 
     return {
         "os": platform.platform(),

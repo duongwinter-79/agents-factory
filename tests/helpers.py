@@ -10,28 +10,31 @@ from factory.paths import REPO_ROOT
 SAMPLE_DRAFT = json.loads(
     (REPO_ROOT / "samples" / "drafts" / "faq-hours.json").read_text(encoding="utf-8")
 )
+SAMPLE_KNOWLEDGE = REPO_ROOT / "samples" / "knowledge"
+SAMPLE_STATE = REPO_ROOT / "samples" / "state"
+SAMPLE_CONNECTORS = REPO_ROOT / "samples" / "connectors"
 
 
 def make_root(tmp: Path, *, mode: str | None = "development", kill: str | None = "on") -> Path:
     root = tmp / "factory"
-    shutil.copytree(REPO_ROOT / "knowledge", root / "knowledge")
+    shutil.copytree(SAMPLE_KNOWLEDGE, root / "knowledge")
     (root / "drafts").mkdir(parents=True)
     (root / "queue").mkdir()
     (root / "logs").mkdir()
     (root / "reports" / "daily").mkdir(parents=True)
     (root / "connectors").mkdir()
-    shutil.copytree(REPO_ROOT / "connectors", root / "connectors", dirs_exist_ok=True)
+    shutil.copytree(SAMPLE_CONNECTORS, root / "connectors", dirs_exist_ok=True)
     if mode is not None or kill is not None:
         (root / "state").mkdir()
     if mode is not None:
         (root / "state" / "mode").write_text(mode + "\n", encoding="utf-8")
     if kill is not None:
         (root / "state" / "kill_switch").write_text(kill + "\n", encoding="utf-8")
-    shutil.copy(REPO_ROOT / "state" / "limits.json", root / "state" / "limits.json") if (
+    shutil.copy(SAMPLE_STATE / "limits.json", root / "state" / "limits.json") if (
         root / "state"
     ).exists() else None
     if (root / "state").exists():
-        shutil.copy(REPO_ROOT / "state" / "lane_config.json", root / "state" / "lane_config.json")
+        shutil.copy(SAMPLE_STATE / "lane_config.json", root / "state" / "lane_config.json")
     return root
 
 

@@ -16,7 +16,10 @@ Mọi gửi đi qua send gate. Hiện chỉ gửi giả. Gửi giả khi chưa c
 
 ## Chạy
 
+File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports) nằm local và bị gitignore. Mẫu generic ở `samples/`. Tạo khung local bằng init.
+
 ```bash
+python3 -m factory init
 python3 -m factory status
 python3 -m factory ads --csv samples/ads/meta-ads-manager.csv
 python3 -m factory facebook-draft samples/inbox/facebook-hours.txt
@@ -34,7 +37,7 @@ Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và th�
 Trong phiên Claude Code tại repo này:
 
 - `/doctor` — kiểm tra máy, Claude Code, MCP; không in secret
-- `/setup` — cấu hình Gmail, Facebook, cách chạy; hỏi chủ nêu hộp Gmail
+- `/setup` — init khung local, rồi cấu hình Gmail, Facebook, cách chạy; hỏi chủ nêu hộp Gmail
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
 - `/kill-switch` — xem trạng thái; chỉ chủ tắt
