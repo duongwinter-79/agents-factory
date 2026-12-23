@@ -13,6 +13,7 @@ SKILLS = {
     "kill-switch": "kill-switch",
     "usage": "usage",
     "language": "language",
+    "paste": "paste",
 }
 
 
@@ -47,6 +48,10 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("/language", text)
         self.assertIn("setup.cmd", text)
         self.assertIn("./setup", text)
+        self.assertIn("/paste", text)
+        self.assertIn("paste.cmd", text)
+        self.assertIn("./paste", text)
+        self.assertIn("inbox/", text)
         self.assertIn("winget install --id Python.Python.3.12 -e", text)
         self.assertIn("brew install python", text)
         self.assertNotIn("python.org", text)

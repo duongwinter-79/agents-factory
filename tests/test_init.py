@@ -20,6 +20,7 @@ IGNORED_PATHS = (
     "reports/daily/today.md",
     "state/mode",
     "connectors/gmail.json",
+    "inbox/chat-that.txt",
 )
 
 

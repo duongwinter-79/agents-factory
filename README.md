@@ -4,7 +4,7 @@ Nhà máy agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Kh
 
 Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
-File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports) nằm local và bị gitignore. Mẫu generic ở `samples/`.
+File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `inbox/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
 
 ## Mặc định an toàn
 
@@ -23,6 +23,7 @@ Windows, trong terminal tại thư mục nhà máy:
 ```bash
 setup.cmd
 doctor.cmd
+paste.cmd
 ```
 
 macOS hoặc máy khác:
@@ -30,9 +31,12 @@ macOS hoặc máy khác:
 ```bash
 ./setup
 ./doctor
+./paste
 ```
 
 `setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
+
+Để file chat Facebook `.txt` vào `inbox/`, rồi chạy `paste.cmd` hoặc `./paste`. Skill `/paste` gọi cùng lệnh. Nháp tiếng Việt ghi vào `drafts/`. Việc vào hàng chờ. Chưa gửi.
 
 Nếu máy thiếu bộ chạy nội bộ, chạy một lệnh:
 
@@ -47,6 +51,7 @@ Rồi chạy lại setup.
 - `/setup` — gọi lệnh setup, hỏi chủ bằng tiếng Việt
 - `/doctor` — gọi lệnh doctor; không in secret
 - `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
+- `/paste` — đọc file chat trong `inbox/`, soạn nháp tiếng Việt, đưa vào hàng chờ
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
 - `/kill-switch` — xem trạng thái; chỉ chủ tắt

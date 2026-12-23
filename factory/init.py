@@ -28,6 +28,7 @@ LOCAL_DIRS = (
     "logs",
     "reports/daily",
     "reports/ads",
+    "inbox",
 )
 
 
@@ -214,6 +215,7 @@ def run_init(
             "drafts/",
             "logs/",
             "reports/",
+            "inbox/",
         ],
     }
 

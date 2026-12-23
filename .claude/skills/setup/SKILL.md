@@ -58,7 +58,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
-- Chưa nối live: chủ dán thread vào file, factory soạn nháp.
+- Chưa nối live: chủ để file chat `.txt` vào `inbox/`, rồi gõ `/paste`.
 - Không mở webhook. Không làm Instagram.
 
 ## Ads
@@ -72,7 +72,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
 - Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
-- Skill hữu ích: `/doctor`, `/language`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+- Skill hữu ích: `/doctor`, `/language`, `/paste`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 

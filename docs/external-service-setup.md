@@ -39,6 +39,10 @@ setup.cmd
 doctor.cmd
 ```
 
+```bat
+paste.cmd
+```
+
 Máy Mac hoặc máy khác:
 
 ```bash
@@ -49,15 +53,22 @@ Máy Mac hoặc máy khác:
 ./doctor
 ```
 
+```bash
+./paste
+```
+
 `setup` hỏi ngành, đối tượng, giọng nói, Gmail nếu bạn muốn nêu, và tên Page nếu bạn muốn nêu. Để trống nếu chưa nêu.
 
 `doctor` kiểm tra máy. Nó không in mật khẩu hay token.
+
+`paste` đọc file chat trong thư mục `inbox/`, soạn nháp tiếng Việt vào `drafts/`, rồi đưa việc vào hàng chờ. Lệnh này không gửi tin.
 
 Trong Claude Code, bạn cũng có thể gõ:
 
 - `/setup` — chạy cùng việc với lệnh setup
 - `/doctor` — chạy cùng việc với lệnh doctor
 - `/language` — hỏi cách nói tiếng Việt của bạn
+- `/paste` — đọc file chat trong `inbox/` rồi soạn nháp
 - `/daily-report` — tạo hoặc mở báo cáo ngày
 - `/approval-queue` — xem việc chờ bạn, rồi đồng ý hoặc từ chối
 - `/kill-switch` — xem công tắc dừng gửi
@@ -117,9 +128,7 @@ Nếu setup không chạy: xem máy đã vào đúng thư mục nhà máy chưa.
 
 Thread là một đoạn hội thoại. Ví dụ: khách hỏi giờ mở cửa, bạn trả lời.
 
-Nhà máy chưa nói lưu file dán ở thư mục nào. Bạn tự chọn một chỗ trên máy. Đừng để file đó vào git.
-
-Nhà máy cũng chưa có lệnh hay skill để bạn bảo “đọc file này rồi soạn nháp”. Bước đó chưa có cho chủ máy.
+Lưu file chat thật vào thư mục `inbox/` trong thư mục nhà máy. File đó ở lại máy bạn. Không đưa lên git.
 
 Các bước bạn làm được ngay:
 
@@ -141,12 +150,18 @@ Nội dung: tin khách gửi
 
 8. Với tin nhắn Messenger, dòng `Cửa sổ:` ghi `mở` nếu còn trong thời gian trả lời. Ghi `đóng` nếu đã hết thời gian.
 9. Với bình luận trên bài, dòng `Kênh:` có chữ `comment`. Không bắt buộc dòng `Cửa sổ:`.
-10. Lưu file. Nhớ chỗ bạn lưu.
-11. Chạy `doctor.cmd` hoặc `./doctor`.
-12. Trên màn hình, tìm dòng nói Facebook chưa nối. Dòng đó nói hiện dùng thread dán tay.
-13. Nếu sau này hàng chờ đã có nháp, gõ `/approval-queue`.
-14. Đọc từng việc. Gõ yes nếu đồng ý. Gõ no nếu không đồng ý.
-15. Nếu muốn trả lời khách thật lúc này, bạn tự gửi trên Inbox. Nhà máy chưa gửi Facebook thật.
+10. Lưu file thành `.txt`. Để file vào thư mục `inbox/`.
+11. Windows: gõ `paste.cmd`. Máy Mac: gõ `./paste`. Hoặc gõ `/paste` trong Claude Code.
+12. Nếu có nhiều file trong `inbox/`, gõ thêm tên file. Ví dụ Windows: `paste.cmd chat-khach.txt`. Máy Mac: `./paste chat-khach.txt`.
+13. Mở file nháp tiếng Việt trong thư mục `drafts/`. Tên file kết thúc bằng `.md`.
+14. Gõ `/approval-queue`. Đọc từng việc. Gõ yes nếu đồng ý. Gõ no nếu không đồng ý.
+15. Ở chế độ đang xây, nhà máy chỉ gửi giả sau khi bạn đồng ý đúng bản nháp đó.
+16. Kill switch đang bật thì nhà máy không gửi.
+17. Nếu muốn trả lời khách thật lúc này, bạn tự gửi trên Inbox. Nhà máy chưa gửi Facebook thật.
+
+Nếu không thấy file trong `inbox/`, lệnh nói bạn lưu file `.txt` vào thư mục đó.
+
+Nếu file thiếu dòng `Kênh:`, `Người gửi:`, `Thread:`, `Nội dung:`, hoặc tin Messenger thiếu dòng `Cửa sổ:`, lệnh nói đúng dòng cần sửa.
 
 Nếu không thấy Inbox: kiểm tra bạn đã vào đúng Page chưa. Bạn phải là người quản lý Page.
 
@@ -422,10 +437,12 @@ Không làm Instagram.
 ### 3.1 Cách làm hiện tại: dán tay
 
 1. Làm các bước ở mục 1.2.
-2. Không cần tài khoản nhà phát triển Meta.
-3. Không cần token.
-4. Khi setup hỏi tên Page, bạn có thể gõ tên Page. Để trống nếu chưa muốn nêu.
-5. Không gõ token Page vào câu hỏi đó.
+2. Để file chat vào `inbox/`.
+3. Chạy `paste.cmd` hoặc `./paste`, hoặc gõ `/paste`.
+4. Không cần tài khoản nhà phát triển Meta.
+5. Không cần token.
+6. Khi setup hỏi tên Page, bạn có thể gõ tên Page. Để trống nếu chưa muốn nêu.
+7. Không gõ token Page vào câu hỏi đó.
 
 Bạn vẫn đọc và trả lời tay trên Inbox.
 

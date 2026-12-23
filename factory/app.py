@@ -13,6 +13,7 @@ from factory.setup import (
 )
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
+from factory.owner_paste import run_owner_paste
 from factory.language import (
     add_list_item,
     apply_style,
@@ -114,6 +115,9 @@ class Factory:
     def facebook_draft_samples(self) -> list[dict]:
         folder = self.root / "samples" / "inbox"
         return [self.facebook_draft(path) for path in list_pastes(folder)]
+
+    def owner_paste(self, filename: str | None = None) -> tuple[int, str]:
+        return run_owner_paste(self.root, filename)
 
     def facebook_reply(self, draft: dict, approval: dict | None = None) -> SendResult:
         return supervised_reply(self.root, draft, approval=approval)

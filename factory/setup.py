@@ -48,7 +48,7 @@ def render_setup_status(status: dict) -> str:
         "## Facebook",
         f"- Trạng thái: {status.get('facebook_status')}",
         f"- Page: {status.get('facebook_page') or 'chưa nêu'}",
-        "- Giai đoạn đầu: chủ dán thread. Không mở webhook.",
+        "- Giai đoạn đầu: chủ để file chat vào `inbox/`, rồi chạy lệnh soạn nháp. Không mở webhook.",
         "",
         "## Ads",
         f"- Trạng thái: {status.get('ads_status')}",
