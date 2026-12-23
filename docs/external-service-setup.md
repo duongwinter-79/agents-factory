@@ -190,21 +190,26 @@ Page là trang Facebook của việc bạn làm. Messenger là tin nhắn của 
 
 Khách phải nhắn trước. Page không tự nhắn người chưa từng nhắn. Thời gian trả lời thường là 24 giờ. Nếu khách nhắn từ quảng cáo Click-to-Messenger, cửa sổ có thể tới 7 ngày.
 
-### 3.1 Meta bắt gì
+### 3.1 Hai đường nhận tin
 
-Tài liệu Messenger Platform nói đường nhận tin là webhook. Webhook là địa chỉ web công khai. Meta gửi tin khách tới địa chỉ đó.
+Tài liệu Meta có hai đường để ứng dụng đọc tin khách.
 
-Địa chỉ đó phải dùng HTTPS. Chứng chỉ bảo mật phải hợp lệ. Chứng chỉ tự tạo không được chấp nhận. Máy chủ phải trả lời Meta trong 5 giây. Máy nhà bạn không có địa chỉ công khai đó. Vì vậy máy nhà không nhận được tin Meta đẩy tới.
+1. **Hỏi định kỳ (poll).** Máy bạn tự hỏi Meta xem có tin mới không, bằng Conversations API. Máy nhà làm được. Không cần địa chỉ web công khai.
+2. **Webhook.** Meta gửi tin tới một địa chỉ web công khai. Địa chỉ phải dùng HTTPS, chứng chỉ hợp lệ, và trả lời Meta trong 5 giây. Chứng chỉ tự tạo không được chấp nhận. Máy nhà cần thêm một dịch vụ đường hầm (tunnel) mới có địa chỉ này. Nếu máy tắt và Meta gửi lỗi suốt 1 giờ, Meta ngắt webhook và phải đăng ký lại.
+
+Kế hoạch chọn đường 1: hỏi mỗi 15 phút khi máy bật, không mở webhook. Máy tắt thì chưa đọc tin. Bật lại thì đọc tiếp.
+
+Trợ lý chưa làm xong đường nào. Hiện chưa đọc tin khách thật.
 
 Meta không có màn hình để đóng gói Trợ lý rồi cài vào Meta Business. Không có bước “upload gói Trợ lý”.
 
 Màn hình Meta có thật, sau khi đã có ứng dụng Messenger:
 
-1. App Dashboard, phần Messenger API Setup: ô **Callback URL** và **Verify token**, rồi nút **Connect** để gắn Page.
+1. App Dashboard, phần Messenger API Setup: nút **Connect** để gắn Page. Ô **Callback URL** và **Verify token** chỉ dùng cho đường webhook.
 2. Page Settings, **Page Setup**, **Advanced Messaging**, **Connected apps**.
 3. Meta Business Suite, **Settings**, **Conversation routing**.
 
-Conversation routing dùng khi Page đã có ứng dụng nhắn tin nối qua Messenger API. Nó không thay bước tạo ứng dụng và webhook.
+Conversation routing dùng khi Page đã có ứng dụng nhắn tin nối qua Messenger API. Nó không thay bước tạo ứng dụng.
 
 ### 3.2 Các bước chủ làm trên trang Meta
 
@@ -214,35 +219,39 @@ Chưa kiểm trên máy: tạo ứng dụng Meta và gắn Page của bạn.
 2. Vào https://developers.facebook.com/apps/creation/
 3. Đặt tên ứng dụng. Điền email.
 4. Chọn mục đích **Engage with customers on Messenger**. Mục đích đã chọn thì không gỡ được.
-5. Trong App Dashboard, mở mục đích đó. Quyền bắt buộc gồm `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `business_management`, và `public_profile`.
-6. Ở **Configure webhooks**, điền Callback URL và Verify token. Callback URL phải là địa chỉ HTTPS công khai, chứng chỉ hợp lệ.
-7. Ở **Generate access tokens**, bấm **Connect**. Đăng nhập Facebook bằng tài khoản quản lý Page. Chọn đúng Page. Bấm tiếp.
-8. Bấm **Add Subscriptions**. Chọn trường `messages`. Bấm **Confirm**.
-9. Công bố ứng dụng trên App Dashboard. Tài liệu webhook yêu cầu ứng dụng đã được công bố. Để công bố, Meta đòi biểu tượng ứng dụng, đường dẫn chính sách quyền riêng tư, và đường dẫn xóa dữ liệu.
-10. Không copy token vào chat. Nếu màn hình hiện token, giữ token trên máy. Không đưa lên git.
-11. Người cấp quyền phải được làm việc nhắn tin trên Page.
+5. Trong App Dashboard, mở mục đích đó. Quyền cần có gồm `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `business_management`, và `public_profile`. Quyền `pages_read_engagement` cần cho đường hỏi định kỳ. Nếu chưa thấy quyền này, tự thêm.
+6. Ở **Generate access tokens**, bấm **Connect**. Đăng nhập Facebook bằng tài khoản quản lý Page. Chọn đúng Page. Bấm tiếp.
+7. Không copy token vào chat. Nếu màn hình hiện token, giữ token trên máy. Không đưa lên git.
+8. Người cấp quyền phải được làm việc nhắn tin trên Page.
 
-Standard Access chỉ nhận tin từ người có vai trò trên ứng dụng: quản trị, nhà phát triển, hoặc người thử.
+Bỏ qua **Configure webhooks** và **Add Subscriptions**. Hai mục đó dành cho đường webhook. Nếu sau này dùng webhook, tài liệu Meta còn yêu cầu công bố ứng dụng.
 
-Advanced Access mới nhận tin khách thật, người không có vai trò trên ứng dụng. Advanced Access cần App Review. Nếu ứng dụng dùng cho người không có vai trò trên ứng dụng, còn cần xác minh doanh nghiệp.
+#### Có cần App Review không
 
-Câu “chỉ dùng cho Page của mình” không có nghĩa là đã đọc được tin khách thật khi ứng dụng còn Standard Access.
+Tài liệu Meta chưa thống nhất ở điểm này:
 
-Nếu sau này nộp ứng dụng, chọn loại trả lời có người tham gia, hoặc trả lời tay. Loại tự động hoàn toàn phải trả lời mọi tin khách trong 30 giây. Trợ lý chưa có máy chủ webhook, nên chưa làm được loại đó.
+- Trang tổng quan Messenger Platform nói không cần App Review nếu bạn chỉ nhận và gửi tin cho Page của chính mình.
+- Trang Conversations API nói cần Advanced Access để đọc hội thoại với người không có vai trò trên ứng dụng. Khách thật là người như vậy. Trang tổng quan nói Advanced Access cần App Review.
+
+Đừng nộp App Review ngay, và cũng đừng coi như chắc chắn không cần. Khi Trợ lý có bước đọc tin, thử trước: nhờ một người không có vai trò trên ứng dụng nhắn cho Page, rồi xem Trợ lý có đọc được tin đó không. Nếu không đọc được, xin Advanced Access.
+
+Chưa kiểm trên máy: ứng dụng còn Standard Access có đọc được tin khách thật hay không.
+
+Nếu sau này nộp ứng dụng, chọn loại trả lời có người tham gia, hoặc trả lời tay. Loại tự động hoàn toàn phải trả lời mọi tin khách trong 30 giây. Trợ lý hỏi tin mỗi 15 phút, nên không hợp loại đó.
 
 ### 3.3 Tin khách được trả lời thế nào, khi đã nối
 
 Tài liệu Meta mô tả đường này. Trợ lý chưa chạy đường này.
 
 1. Khách nhắn Page.
-2. Meta gửi thông báo tới Callback URL của ứng dụng.
-3. Ứng dụng đọc nội dung tin.
-4. Ứng dụng soạn câu trả lời.
-5. Ứng dụng gửi câu trả lời bằng Send API, trong thời gian trả lời, bằng token của Page.
-6. Ở chế độ đang xây, bạn vẫn phải đồng ý đúng bản nháp.
+2. Mỗi 15 phút khi máy bật, Trợ lý hỏi Meta xem có tin mới không.
+3. Trợ lý đọc nội dung tin.
+4. Trợ lý soạn câu trả lời.
+5. Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp.
+6. Trợ lý gửi câu trả lời bằng Send API, trong thời gian trả lời, bằng token của Page.
 7. Kill switch bật thì Trợ lý không gửi.
 
-Máy nhà chưa có Callback URL. Chủ chưa hoàn tất được bước webhook trên máy nhà. Việc đó cần một địa chỉ HTTPS công khai và chứng chỉ hợp lệ. Trợ lý chưa có máy chủ đó. Trợ lý chưa lưu token Page. Trợ lý chưa gọi Send API. Gửi hiện vẫn là gửi giả.
+Trợ lý chưa có bước đọc tin từ Meta. Trợ lý chưa lưu token Page. Trợ lý chưa gọi Send API. Gửi hiện vẫn là gửi giả.
 
 ---
 
@@ -292,6 +301,8 @@ Trợ lý chỉ đọc số. Không đổi ngân sách. Không đổi giá thầ
 3. Windows: gõ `ads-csv.cmd`. Máy Mac: gõ `./ads-csv`. Hoặc gõ `/ads-csv`.
 4. Mở kết quả tiếng Việt trong `reports/ads/`.
 
+Nếu file có dòng tổng (summary row), Trợ lý bỏ dòng đó khi cộng. Nếu dòng tổng không khớp, Trợ lý báo và không ghi kết quả. Nếu không chắc một con số là hàng nghìn hay số lẻ, Trợ lý cũng báo, không đoán.
+
 File mẫu `samples/ads/meta-ads-manager.csv` chỉ để xem dạng bảng.
 
 Đọc số trực tiếp từ Meta chưa nối. Nếu sau này nối, chỉ xin quyền `ads_read`. Không xin `ads_management`.
@@ -302,7 +313,7 @@ Chưa kiểm trên máy: xuất CSV từ tài khoản Ads Manager của bạn.
 
 ## 6. Việc Trợ lý chưa làm được
 
-1. Chưa có máy chủ webhook. Máy nhà không nhận tin Meta đẩy tới.
+1. Chưa có bước hỏi tin mới từ Meta.
 2. Chưa có chỗ lưu token Page.
 3. Chưa gọi Send API. Gửi Facebook vẫn là gửi giả.
 4. Chưa đọc tin khách thật.
@@ -314,6 +325,7 @@ Link để đọc thêm:
 
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/overview
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/create-an-app
+- https://developers.facebook.com/documentation/business-messaging/messenger-platform/conversations
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/webhooks
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/conversation-routing
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/policy

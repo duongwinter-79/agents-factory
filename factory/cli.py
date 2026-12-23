@@ -2,10 +2,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from factory.app import Factory
 from factory.paths import REPO_ROOT
+
+
+def _use_utf8_output() -> None:
+    # Piped output on Windows defaults to a legacy code page that cannot encode Vietnamese.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def _load_json(path: str) -> dict:
@@ -13,6 +22,7 @@ def _load_json(path: str) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _use_utf8_output()
     parser = argparse.ArgumentParser(description="Trợ lý agent local")
     parser.add_argument("--root", default=str(REPO_ROOT))
     sub = parser.add_subparsers(dest="cmd", required=True)
