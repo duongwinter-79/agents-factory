@@ -8,7 +8,7 @@ from factory.allowlist import check_tool
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.gates import detect_injection, gates_as_dict, gates_passed, run_gates
-from factory.paths import DRAFTS, QUEUE
+from factory.paths import DRAFTS
 from factory.queue import write_item
 
 FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Nội dung)\s*:\s*(.*)$", re.I)

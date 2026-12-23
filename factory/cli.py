@@ -47,6 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     fb_post.add_argument("draft")
     fb_post.add_argument("--approve")
 
+    sub.add_parser("promote-check", help="Kiểm tra điều kiện promote")
+    promote = sub.add_parser("promote", help="Chủ promote production nếu đủ điều kiện")
+    promote.add_argument("--actor", default="owner")
+
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
 
@@ -119,5 +123,18 @@ def main(argv: list[str] | None = None) -> int:
         result = factory.facebook_post(draft, approval=approval)
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return 0 if result.allowed else 2
+
+    if args.cmd == "promote-check":
+        print(factory.promotion_report())
+        return 0 if factory.promotion_check().get("ready") else 2
+
+    if args.cmd == "promote":
+        try:
+            result = factory.promote(actor=args.actor)
+        except PermissionError as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
 
     return 1

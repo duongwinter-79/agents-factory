@@ -1,8 +1,8 @@
 # agents-factory
 
-Nhà máy agent local. Lát cắt hiện tại: khung thư mục, knowledge mẫu, queue, audit, kill switch, báo cáo ngày tiếng Việt, và harness gửi.
+Nhà máy agent local. Có khung thư mục, knowledge mẫu, queue, audit, kill switch, harness gửi, phân tích ads từ CSV, Facebook dán tay, báo cáo ngày tiếng Việt, và kiểm tra promote.
 
-Chưa nối Gmail, Facebook, hay ads. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
+Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
 ## Mặc định an toàn
 
@@ -10,19 +10,23 @@ Chưa nối Gmail, Facebook, hay ads. Hộp Gmail việc vẫn chưa xác nhận
 - Kill switch: `on` (`state/kill_switch`). Thiếu file thì coi như bật.
 - Hạn mức reply auto: 30 / ngày.
 - Cap token/usage: không đặt.
+- Factory không tự promote.
 
-Mọi gửi đi qua send gate. Lát cắt này chỉ gửi giả (`fake_send`). Gửi giả khi chưa có approve của chủ bị từ chối. Gửi khi kill switch bật bị từ chối.
+Mọi gửi đi qua send gate. Hiện chỉ gửi giả. Gửi giả khi chưa có approve của chủ bị từ chối. Gửi khi kill switch bật bị từ chối. Không đổi ngân sách ads.
 
 ## Chạy
 
 ```bash
 python3 -m factory status
-python3 -m factory check samples/drafts/faq-hours.json
-python3 -m factory send samples/drafts/faq-hours.json
+python3 -m factory ads --csv samples/ads/meta-ads-manager.csv
+python3 -m factory facebook-draft samples/inbox/facebook-hours.txt
+python3 -m factory facebook-reply samples/drafts/faq-hours.json
+python3 -m factory facebook-post samples/drafts/facebook-post.json
 python3 -m factory report --from-samples
+python3 -m factory promote-check
 python3 -m unittest discover -s tests -v
 ```
 
-Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`.
+Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
 Kế hoạch: `plans/agents-factory.plan.md`.

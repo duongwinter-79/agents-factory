@@ -7,6 +7,14 @@ from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
+from factory.promote import (
+    check_promotion,
+    demote,
+    demote_if_gate_error,
+    owner_promote,
+    render_promotion_report,
+    review_sample_item,
+)
 from factory.paths import REPO_ROOT
 from factory.report import write_daily_report
 from factory.samples import seed_from_samples
@@ -59,7 +67,12 @@ class Factory:
     def owner_set_mode(self, mode: str, actor: str = "owner") -> None:
         if mode not in {"development", "production"}:
             raise ValueError("Mode chỉ nhận development hoặc production.")
-        write_owner_state(self.root, "state/mode", mode + "\n", actor)
+        if mode == "production":
+            owner_promote(self.root, actor=actor)
+            return
+        if actor != "owner":
+            raise PermissionError("Chỉ chủ máy được sửa file state.")
+        demote(self.root, actor="owner", reason="chủ hạ về development")
 
     def owner_set_kill_switch(self, on: bool, actor: str = "owner") -> None:
         write_owner_state(
@@ -90,3 +103,18 @@ class Factory:
 
     def facebook_post(self, draft: dict, approval: dict | None = None) -> SendResult:
         return supervised_post(self.root, draft, approval=approval)
+
+    def promotion_check(self) -> dict:
+        return check_promotion(self.root)
+
+    def promotion_report(self) -> str:
+        return render_promotion_report(self.promotion_check())
+
+    def promote(self, actor: str = "owner") -> dict:
+        return owner_promote(self.root, actor=actor)
+
+    def review_sample(self, item_id: str, *, wrong: bool, actor: str = "owner") -> dict:
+        return review_sample_item(self.root, item_id, wrong=wrong, actor=actor)
+
+    def demote_on_gate_error(self) -> bool:
+        return demote_if_gate_error(self.root)
