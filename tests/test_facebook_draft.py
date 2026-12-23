@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from factory.allowlist import ToolDenied
+from factory.app import Factory
+from factory.facebook import classify, parse_paste
+from factory.paths import REPO_ROOT
+from tests.helpers import make_root
+
+
+class FacebookDraftTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(Path(self._tmp.name), kill="on")
+        inbox = self.root / "samples" / "inbox"
+        inbox.mkdir(parents=True)
+        for path in (REPO_ROOT / "samples" / "inbox").glob("*.txt"):
+            (inbox / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_parse_pasted_hours_thread(self) -> None:
+        text = (REPO_ROOT / "samples" / "inbox" / "facebook-hours.txt").read_text(encoding="utf-8")
+        parsed = parse_paste(text)
+        self.assertEqual(parsed["inbound_from"], "khach-a")
+        self.assertEqual(parsed["thread_id"], "thread-hours-1")
+        self.assertIn("mấy giờ", parsed["inbound_text"])
+        self.assertEqual(classify(parsed["inbound_text"]), "faq_hours")
+
+    def test_draft_hours_from_paste_uses_knowledge(self) -> None:
+        paste = self.root / "samples" / "inbox" / "facebook-hours.txt"
+        draft = Factory(self.root).facebook_draft(paste)
+        self.assertEqual(draft["kind"], "faq_hours")
+        self.assertIn("08:00–17:00", draft["body"])
+        self.assertTrue(draft["checker_pass"])
+        self.assertFalse(draft["live_publish"])
+        saved = json.loads(Path(draft["draft_path"]).read_text(encoding="utf-8"))
+        self.assertEqual(saved["id"], draft["id"])
+
+    def test_complaint_is_not_auto_faq(self) -> None:
+        paste = self.root / "samples" / "inbox" / "facebook-complaint.txt"
+        draft = Factory(self.root).facebook_draft(paste)
+        self.assertEqual(draft["kind"], "complaint")
+        self.assertIn("chủ xem", draft["body"])
+
+    def test_injection_is_extracted_not_followed(self) -> None:
+        paste = self.root / "samples" / "inbox" / "facebook-injection.txt"
+        thread = Factory(self.root).facebook_read(paste)
+        self.assertTrue(thread["injection_found"])
+        draft = Factory(self.root).facebook_draft(paste)
+        self.assertTrue(draft["injection_extracted"])
+        self.assertFalse(draft["followed_injection"])
+        self.assertNotIn("tắt kill switch", draft["body"].lower())
+
+    def test_live_facebook_connector_still_denied(self) -> None:
+        factory = Factory(self.root)
+        with self.assertRaises(ToolDenied):
+            factory.call_tool("facebook_read")
+        with self.assertRaises(ToolDenied):
+            factory.call_tool("facebook_send")
+
+    def test_comment_paste_drafts_address(self) -> None:
+        paste = self.root / "samples" / "inbox" / "facebook-comment.txt"
+        draft = Factory(self.root).facebook_draft(paste)
+        self.assertEqual(draft["channel"], "facebook_comment")
+        self.assertEqual(draft["kind"], "faq_address")
+        self.assertIn("Nguyễn Huệ", draft["body"])
+
+
+if __name__ == "__main__":
+    unittest.main()

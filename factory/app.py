@@ -4,6 +4,7 @@ from pathlib import Path
 
 from factory.ads import analyze_and_write, refuse_ads_change
 from factory.allowlist import check_tool
+from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.gates import gates_as_dict, run_gates
 from factory.paths import REPO_ROOT
 from factory.report import write_daily_report
@@ -72,3 +73,13 @@ class Factory:
 
     def change_ads(self, action: str = "change_ads") -> None:
         refuse_ads_change(self.root, action)
+
+    def facebook_read(self, paste_path: Path) -> dict:
+        return read_paste(Path(paste_path))
+
+    def facebook_draft(self, paste_path: Path) -> dict:
+        return draft_from_paste(self.root, Path(paste_path))
+
+    def facebook_draft_samples(self) -> list[dict]:
+        folder = self.root / "samples" / "inbox"
+        return [self.facebook_draft(path) for path in list_pastes(folder)]

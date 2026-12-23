@@ -10,6 +10,7 @@ READ_TOOLS = frozenset(
         "list_drafts",
         "read_sample",
         "read_ads_csv",
+        "read_facebook_paste",
     }
 )
 LOCAL_WRITE_TOOLS = frozenset(

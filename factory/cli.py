@@ -32,6 +32,13 @@ def main(argv: list[str] | None = None) -> int:
     ads = sub.add_parser("ads", help="Phân tích ads từ CSV local")
     ads.add_argument("--csv", default="samples/ads/meta-ads-manager.csv")
 
+    fb_read = sub.add_parser("facebook-read", help="Đọc thread Facebook dán tay")
+    fb_read.add_argument("paste")
+
+    fb_draft = sub.add_parser("facebook-draft", help="Soạn nháp từ thread dán tay")
+    fb_draft.add_argument("paste", nargs="?", default="")
+    fb_draft.add_argument("--samples", action="store_true")
+
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
 
@@ -71,5 +78,24 @@ def main(argv: list[str] | None = None) -> int:
         snapshot = factory.analyze_ads(csv_path)
         print(json.dumps(snapshot, ensure_ascii=False, indent=2))
         return 0 if snapshot.get("status") == "ok" else 2
+
+    if args.cmd == "facebook-read":
+        paste = Path(args.paste)
+        if not paste.is_absolute():
+            paste = Path(args.root) / paste
+        print(json.dumps(factory.facebook_read(paste), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "facebook-draft":
+        if args.samples:
+            drafts = factory.facebook_draft_samples()
+            print(json.dumps([{"id": item["id"], "kind": item["kind"]} for item in drafts], ensure_ascii=False, indent=2))
+            return 0
+        paste = Path(args.paste)
+        if not paste.is_absolute():
+            paste = Path(args.root) / paste
+        draft = factory.facebook_draft(paste)
+        print(json.dumps(draft, ensure_ascii=False, indent=2))
+        return 0
 
     return 1
