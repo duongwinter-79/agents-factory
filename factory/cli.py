@@ -39,6 +39,14 @@ def main(argv: list[str] | None = None) -> int:
     fb_draft.add_argument("paste", nargs="?", default="")
     fb_draft.add_argument("--samples", action="store_true")
 
+    fb_reply = sub.add_parser("facebook-reply", help="Reply Facebook giả, cần duyệt ở development")
+    fb_reply.add_argument("draft")
+    fb_reply.add_argument("--approve")
+
+    fb_post = sub.add_parser("facebook-post", help="Đăng bài Facebook giả, cần duyệt")
+    fb_post.add_argument("draft")
+    fb_post.add_argument("--approve")
+
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
 
@@ -97,5 +105,19 @@ def main(argv: list[str] | None = None) -> int:
         draft = factory.facebook_draft(paste)
         print(json.dumps(draft, ensure_ascii=False, indent=2))
         return 0
+
+    if args.cmd == "facebook-reply":
+        draft = _load_json(args.draft)
+        approval = _load_json(args.approve) if args.approve else None
+        result = factory.facebook_reply(draft, approval=approval)
+        print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
+        return 0 if result.allowed else 2
+
+    if args.cmd == "facebook-post":
+        draft = _load_json(args.draft)
+        approval = _load_json(args.approve) if args.approve else None
+        result = factory.facebook_post(draft, approval=approval)
+        print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
+        return 0 if result.allowed else 2
 
     return 1

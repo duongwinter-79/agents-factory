@@ -5,6 +5,7 @@ from pathlib import Path
 from factory.ads import analyze_and_write, refuse_ads_change
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
+from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
 from factory.paths import REPO_ROOT
 from factory.report import write_daily_report
@@ -83,3 +84,9 @@ class Factory:
     def facebook_draft_samples(self) -> list[dict]:
         folder = self.root / "samples" / "inbox"
         return [self.facebook_draft(path) for path in list_pastes(folder)]
+
+    def facebook_reply(self, draft: dict, approval: dict | None = None) -> SendResult:
+        return supervised_reply(self.root, draft, approval=approval)
+
+    def facebook_post(self, draft: dict, approval: dict | None = None) -> SendResult:
+        return supervised_post(self.root, draft, approval=approval)
