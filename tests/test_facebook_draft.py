@@ -37,7 +37,7 @@ class FacebookDraftTests(unittest.TestCase):
         draft = Factory(self.root).facebook_draft(paste)
         self.assertEqual(draft["kind"], "faq_hours")
         self.assertIn("08:00–17:00", draft["body"])
-        self.assertTrue(draft["checker_pass"])
+        self.assertTrue(draft["gates_passed"])
         self.assertFalse(draft["live_publish"])
         saved = json.loads(Path(draft["draft_path"]).read_text(encoding="utf-8"))
         self.assertEqual(saved["id"], draft["id"])

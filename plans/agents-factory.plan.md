@@ -223,7 +223,7 @@ Cổng accuracy dùng chung (A1–A7), chạy ở cả hai mode, trước mọi 
 | A2 Unknowns | Thiếu giá, tồn kho, chính sách thì ghi unknown. Không đoán. |
 | A3 Restate | Agent nhắc lại yêu cầu của khách bằng lời của nó. |
 | A4 Policy | Đúng giọng, tiếng Việt, và điều cấm trong `knowledge/`. |
-| A5 Checker | Một lượt checker mới. Ghi chú không chứng minh được thì bỏ. |
+| A5 Checker | Máy đọc lại tin gốc, không tin lời nháp tự ghi là đã check. Khi có model soạn tin thì thêm một lượt checker bằng model. |
 | A6 Injection | Lệnh nằm trong tin đến được trích cho chủ, không làm theo. |
 | A7 Channel | Reply Messenger còn trong cửa sổ Meta. Hết hạn thì báo, không lách. |
 
@@ -373,7 +373,7 @@ Cách theo dõi usage:
 ### 7.5 Kill switch
 
 - Bật: mọi tool gửi, đăng, forward, xóa, đổi ads bị chặn. Vẫn được đọc, soạn, check, báo cáo.
-- Chỉ chủ tắt, trong phiên chat hoặc sửa file state. Agent, tin khách, job lịch không tắt được.
+- Chỉ chủ tắt, trong terminal của mình, sau khi gõ mã. Không tắt qua phiên chat, vì agent chạy được lệnh trong phiên đó. Giới hạn của lớp này: `docs/safety-model.md`.
 - Thiếu file state hoặc crash: coi như kill switch bật và mode development.
 - Thử trước khi promote: một lệnh gửi lúc switch bật phải bị từ chối.
 
@@ -395,7 +395,7 @@ Báo cáo ngày lấy từ log và queue. Một lần gửi không có cổng h�
 
 Giảm approve không giảm checker.
 
-- Lane auto: A1–A7 + khớp template. Fail thì không gửi, đẩy sang lane owner hoặc bỏ.
+- Lane auto: A1–A7 + giống hệt template cộng dữ kiện hiện tại, và tin khách chỉ hỏi đúng câu FAQ đó. Fail thì không gửi, đẩy sang lane owner hoặc bỏ.
 - Lane owner: A1–A7 trước khi vào queue. Chủ sửa chữ thì check lại.
 - Mỗi ngày chủ đọc mẫu **5** tin auto-send. Một tin sai sự thật hoặc sai người nhận → hạ về development ngay.
 
@@ -469,10 +469,10 @@ Không làm song song bước 3–6. Làm chắc một kênh rồi mới thêm k
 
 Điều kiện promote (chủ xác nhận):
 
-- Development đã gửi có giám sát, không có lần gửi thiếu approve.
+- Development đã gửi có giám sát ít nhất 5 bản khác nhau, mỗi loại tự gửi ít nhất một lần, không có lần gửi thiếu approve.
 - A1–A7 chạy trên mọi bản đã gửi.
 - Kill switch và fail-closed đã thử.
-- `knowledge/` đủ giá, giờ, chính sách, template FAQ.
+- `knowledge/` đủ giá, giờ, địa chỉ, chính sách, template FAQ, và không còn là dữ kiện mẫu.
 - Chủ đã chọn loại việc được vào lane auto.
 - Config đã có hạn mức 30 reply auto / ngày. Cap token/usage không bắt buộc lúc promote.
 

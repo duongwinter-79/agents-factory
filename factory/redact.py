@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -19,7 +20,13 @@ def redact_text(value: str | None, *, keep: int = 24) -> str:
 
 def redact_record(record: dict) -> dict:
     redacted = dict(record)
-    for key in ("inbound_text", "body", "recipient", "inbound_from", "message"):
+    for key in ("body", "message"):
         if key in redacted and isinstance(redacted[key], str):
             redacted[key] = redact_text(redacted[key])
+    # Names and addresses have no pattern to mask, so customer fields keep only a label.
+    for key in ("recipient", "inbound_from"):
+        if isinstance(redacted.get(key), str) and redacted[key]:
+            redacted[key] = "khách#" + hashlib.sha256(redacted[key].encode("utf-8")).hexdigest()[:8]
+    if isinstance(redacted.get("inbound_text"), str):
+        redacted["inbound_text"] = f"[{len(redacted['inbound_text'])} ký tự]"
     return redacted

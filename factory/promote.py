@@ -3,12 +3,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.audit import append_event, read_events
+from factory.facts import FAQ, render_faq
 from factory.knowledge import list_knowledge_files
+from factory.paths import REPO_ROOT
 from factory.state import load_state, write_owner_state
+
+# Different replies the owner has approved and seen sent before anything may send by itself.
+MIN_SUPERVISED_SENDS = 5
 
 REQUIRED_KNOWLEDGE = (
     "knowledge/hours.md",
     "knowledge/prices.md",
+    "knowledge/address.md",
     "knowledge/policies.md",
     "knowledge/templates/faq-hours.md",
     "knowledge/templates/faq-price.md",
@@ -30,6 +36,20 @@ def _gates_ok(event: dict) -> bool:
         isinstance(gates.get(name), dict) and gates[name].get("passed")
         for name in ("A1", "A2", "A3", "A4", "A5", "A6", "A7")
     )
+
+
+def _still_sample(root: Path) -> list[str]:
+    """Fact files that still hold the example shop's hours, prices or address."""
+    same = []
+    for _template, relative, _placeholder in FAQ.values():
+        try:
+            mine = (root / relative).read_text(encoding="utf-8").split()
+            sample = (REPO_ROOT / "samples" / relative).read_text(encoding="utf-8").split()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if mine == sample:
+            same.append(relative)
+    return same
 
 
 def check_promotion(root: Path) -> dict:
@@ -57,15 +77,25 @@ def check_promotion(root: Path) -> dict:
     )
     knowledge_files = set(list_knowledge_files(root))
     missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files]
+    sample_knowledge = _still_sample(root)
+    auto_types = state.lane_config.auto_types
+    supervised = {event.get("draft_hash") for event in development_owner_sends if event.get("draft_hash")}
+    tried_kinds = {event.get("draft_kind") for event in development_owner_sends}
+    template_problems = [
+        reply.problem for kind in auto_types if (reply := render_faq(root, kind)).problem
+    ]
     checks = {
-        "supervised_development_send": bool(development_owner_sends) and not missing_approve,
+        "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,
+        "every_auto_type_tried": bool(auto_types) and set(auto_types) <= tried_kinds,
         "gates_on_every_send": bool(sent) and not missing_gates,
         "kill_switch_tested": kill_refused,
         "unapproved_send_refused": unapproved_refused,
         "knowledge_ready": not missing_knowledge,
-        "auto_types_chosen": bool(state.lane_config.auto_types),
-        "auto_reply_cap_set": state.limits.auto_reply_daily_cap == 30
-        or state.limits.auto_reply_daily_cap > 0,
+        "knowledge_is_yours": not sample_knowledge,
+        "templates_use_facts": not template_problems,
+        "config_valid": state.config_error is None,
+        "auto_types_chosen": bool(auto_types),
+        "auto_reply_cap_set": state.limits.auto_reply_daily_cap > 0,
         "token_cap_optional": True,
     }
     ready = all(checks.values())
@@ -75,6 +105,10 @@ def check_promotion(root: Path) -> dict:
         "checks": checks,
         "missing": reasons,
         "missing_knowledge": missing_knowledge,
+        "sample_knowledge": sample_knowledge,
+        "template_problems": template_problems,
+        "config_error": state.config_error,
+        "supervised_sends": len(supervised),
         "mode": state.mode,
         "token_cap": state.limits.token_cap,
     }
@@ -87,6 +121,15 @@ def render_promotion_report(result: dict) -> str:
         lines.append(f"- {name}: {'đạt' if passed else 'chưa đạt'}")
     if result.get("missing_knowledge"):
         lines.append("- Thiếu knowledge: " + ", ".join(result["missing_knowledge"]))
+    lines.append(
+        f"- Bản khác nhau đã gửi có duyệt: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
+    )
+    if result.get("sample_knowledge"):
+        lines.append("- Còn là dữ kiện mẫu, chủ thay bằng thật: " + ", ".join(result["sample_knowledge"]))
+    for problem in result.get("template_problems") or []:
+        lines.append(f"- {problem}")
+    if result.get("config_error"):
+        lines.append(f"- Cấu hình lỗi: {result['config_error']}")
     lines.append("- Cap token/usage không bắt buộc lúc promote.")
     lines.append("- Factory không tự promote.")
     lines.append("")
@@ -148,10 +191,16 @@ def review_sample_item(root: Path, item_id: str, *, wrong: bool, actor: str = "o
 
 
 def demote_if_gate_error(root: Path) -> bool:
+    """Drop to development when a send since the last promotion skipped a gate or an approval."""
+    if load_state(root).mode != "production":
+        return False
     events = read_events(root)
-    for event in events:
-        if event.get("kind") != "send" or event.get("result") != "sent_fake":
-            continue
+    promoted = [
+        index
+        for index, event in enumerate(events)
+        if event.get("kind") == "mode_change" and event.get("mode") == "production"
+    ]
+    for event in _sent(events[promoted[-1] + 1 if promoted else 0 :]):
         if not _gates_ok(event):
             demote(root, actor="gate_error", reason="phát hiện gửi thiếu cổng")
             return True

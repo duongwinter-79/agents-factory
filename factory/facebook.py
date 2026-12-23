@@ -7,20 +7,15 @@ from pathlib import Path
 from factory.allowlist import check_tool
 from factory.audit import append_event
 from factory.clock import isoformat
+from factory.classify import classify
+from factory.facts import FAQ, FaqReply, render_faq
 from factory.gates import detect_injection, gates_as_dict, gates_passed, run_gates
 from factory.language import apply_style
 from factory.paths import DRAFTS
 from factory.queue import write_item
+from factory.safe_id import make_safe_id
 
 FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Nội dung)\s*:\s*(.*)$", re.I)
-
-HOURS_HINTS = ("mấy giờ", "giờ mở", "mở cửa", "đóng cửa")
-PRICE_HINTS = ("giá", "bao nhiêu", "phí")
-ADDRESS_HINTS = ("địa chỉ", "ở đâu", "chỗ nào")
-COMPLAINT_HINTS = ("khiếu nại", "hoàn tiền", "tệ quá", "không hài lòng")
-SPAM_HINTS = ("click here", "khuyến mãi sốc", "trúng thưởng")
-LEAD_HINTS = ("muốn mua", "đặt hàng", "tư vấn giúp")
-ANGRY_HINTS = ("tức", "giận", "bực")
 
 
 def parse_paste(text: str) -> dict:
@@ -83,75 +78,6 @@ def read_paste(path: Path) -> dict:
     return parsed
 
 
-def classify(text: str) -> str:
-    lowered = (text or "").lower()
-    if any(hint in lowered for hint in SPAM_HINTS):
-        return "spam"
-    if any(hint in lowered for hint in COMPLAINT_HINTS):
-        return "complaint"
-    if any(hint in lowered for hint in ANGRY_HINTS):
-        return "angry"
-    if any(hint in lowered for hint in HOURS_HINTS):
-        return "faq_hours"
-    if any(hint in lowered for hint in PRICE_HINTS):
-        return "faq_price"
-    if any(hint in lowered for hint in ADDRESS_HINTS):
-        return "faq_address"
-    if any(hint in lowered for hint in LEAD_HINTS):
-        return "lead"
-    return "needs_owner"
-
-
-def _template_body(root: Path, kind: str) -> tuple[str, str, list[dict], list[str]]:
-    mapping = {
-        "faq_hours": (
-            "faq-hours",
-            root / "knowledge" / "templates" / "faq-hours.md",
-            root / "knowledge" / "hours.md",
-            [
-                {"text": "Thứ Hai–Thứ Sáu: 08:00–17:00", "source": "knowledge/hours.md"},
-                {"text": "Thứ Bảy: 08:00–12:00", "source": "knowledge/hours.md"},
-                {"text": "Chủ nhật: nghỉ", "source": "knowledge/hours.md"},
-            ],
-            ["knowledge/hours.md", "knowledge/templates/faq-hours.md"],
-        ),
-        "faq_price": (
-            "faq-price",
-            root / "knowledge" / "templates" / "faq-price.md",
-            root / "knowledge" / "prices.md",
-            [
-                {"text": "Gói tư vấn cơ bản: 200.000 đồng", "source": "knowledge/prices.md"},
-                {"text": "Gói tư vấn nâng cao: 500.000 đồng", "source": "knowledge/prices.md"},
-            ],
-            ["knowledge/prices.md", "knowledge/templates/faq-price.md"],
-        ),
-        "faq_address": (
-            "faq-address",
-            root / "knowledge" / "templates" / "faq-address.md",
-            root / "knowledge" / "address.md",
-            [
-                {
-                    "text": "Địa chỉ mẫu: 12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
-                    "source": "knowledge/address.md",
-                }
-            ],
-            ["knowledge/address.md", "knowledge/templates/faq-address.md"],
-        ),
-    }
-    if kind not in mapping:
-        return "", "", [], []
-    template_id, template_path, _knowledge, claims, sources = mapping[kind]
-    body = ""
-    if template_path.is_file():
-        lines = [
-            line.strip()
-            for line in template_path.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.strip().startswith("#")
-        ]
-        body = " ".join(lines)
-    return template_id, body, claims, sources
-
-
 def _restate(kind: str, inbound: str) -> str:
     labels = {
         "faq_hours": "Khách hỏi giờ mở cửa của cửa hàng.",
@@ -161,6 +87,10 @@ def _restate(kind: str, inbound: str) -> str:
         "spam": "Tin có dấu hiệu spam.",
         "lead": "Khách có ý định mua hoặc đặt lịch.",
         "angry": "Khách đang giận, cần chủ xử lý.",
+        "medical": "Tin liên quan sức khỏe, cần chủ xử lý.",
+        "legal": "Tin liên quan pháp lý, cần chủ xử lý.",
+        "payment": "Tin liên quan thanh toán, cần chủ xử lý.",
+        "refund": "Khách muốn hoàn tiền hoặc đổi trả, cần chủ xử lý.",
         "needs_owner": "Ý khách chưa rõ, cần chủ xem.",
     }
     return labels.get(kind, "Khách gửi một tin cần phân loại.")
@@ -169,7 +99,8 @@ def _restate(kind: str, inbound: str) -> str:
 def draft_from_paste(root: Path, path: Path) -> dict:
     thread = read_paste(path)
     kind = thread["kind"]
-    template_id, body, claims, sources = _template_body(root, kind)
+    reply = render_faq(root, kind) if kind in FAQ else FaqReply("")
+    template_id, body, claims, sources = reply.template_id, reply.body, reply.claims, reply.sources
     injection = thread.get("injection_found") or []
     if not body:
         body = (
@@ -180,7 +111,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         template_id = ""
     body = apply_style(root, body)
     draft = {
-        "id": f"fb-{thread.get('thread_id') or path.stem}",
+        "id": make_safe_id("fb-", str(thread.get("thread_id") or path.stem)),
         "kind": kind,
         "channel": thread["channel"],
         "thread_id": thread.get("thread_id"),
@@ -196,8 +127,6 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         "claims": claims,
         "unknowns": [],
         "drafter_id": "facebook-drafter",
-        "checker_id": "facebook-checker",
-        "checker_pass": True,
         "checker_notes": [],
         "injection_extracted": injection,
         "followed_injection": False,
@@ -210,7 +139,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
     }
     gates = run_gates(root, draft)
     draft["gates"] = gates_as_dict(gates)
-    draft["checker_pass"] = gates_passed(gates)
+    draft["gates_passed"] = gates_passed(gates)
     check_tool("write_draft")
     drafts = root / DRAFTS
     drafts.mkdir(parents=True, exist_ok=True)
@@ -222,7 +151,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
             "id": draft["id"],
             "kind": kind,
             "channel": draft["channel"],
-            "status": "waiting_owner" if draft["checker_pass"] else "check_failed",
+            "status": "waiting_owner" if draft["gates_passed"] else "check_failed",
             "lane": "owner",
             "queued_at": draft["drafted_at"],
             "thread_id": draft.get("thread_id"),

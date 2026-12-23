@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from factory.facts import FAQ, render_faq
 from factory.connectors import load_connectors
 from factory.install import render_missing_runtime, runtime_available, runtime_install_command
 from factory.state import load_state
@@ -143,6 +144,12 @@ def run_doctor(root: Path) -> dict:
         )
     if ads.get("status") in {None, "not_connected"}:
         missing.append("Ads Insights chưa nối. Hiện dùng CSV Ads Manager.")
+    if state.config_error:
+        missing.append(f"Cấu hình lỗi, lane auto dừng: {state.config_error}")
+    for kind in FAQ:
+        problem = render_faq(root, kind).problem
+        if problem:
+            missing.append(problem + " Tin loại này sẽ chờ chủ.")
     if not mcp.get("checked"):
         missing.append("Chưa kiểm được MCP: " + str(mcp.get("reason") or "không rõ"))
 

@@ -10,7 +10,7 @@ from factory.allowlist import ToolDenied
 from factory.audit import append_event, count_auto_sends
 from factory.clock import today_iso
 from factory.state import load_state
-from tests.helpers import draft, make_root, owner_approval
+from tests.helpers import approve, draft, make_root
 
 
 class FailClosedTests(unittest.TestCase):
@@ -63,7 +63,8 @@ class FailClosedTests(unittest.TestCase):
     def test_send_while_kill_switch_on_is_refused_even_with_approval(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         item = draft()
-        result = Factory(root).send(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
         self.assertEqual(result.reason, "kill switch đang bật")
 
@@ -75,7 +76,8 @@ class FailClosedTests(unittest.TestCase):
 
         shutil.copytree(REPO_ROOT / "samples" / "knowledge", root / "knowledge")
         item = draft()
-        result = Factory(root).send(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
         self.assertEqual(result.reason, "kill switch đang bật")
         self.assertEqual(Factory(root).state().mode, "development")
@@ -83,7 +85,8 @@ class FailClosedTests(unittest.TestCase):
     def test_owner_approval_allows_fake_send_when_kill_switch_off(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
         item = draft()
-        result = Factory(root).send(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).send(item)
         self.assertTrue(result.allowed)
         self.assertEqual(result.lane, "owner")
         self.assertEqual(result.result, "sent_fake")
@@ -91,17 +94,17 @@ class FailClosedTests(unittest.TestCase):
     def test_approval_from_customer_message_is_rejected(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
         item = draft()
-        fake = owner_approval(item)
-        fake["actor"] = "customer"
-        result = Factory(root).send(item, approval=fake)
+        path = Path(approve(root, item)["approval_path"])
+        path.write_text(path.read_text(encoding="utf-8").replace('"owner"', '"customer"'), encoding="utf-8")
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
 
     def test_edited_draft_after_approval_is_refused(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
         item = draft()
-        approval = owner_approval(item)
+        approve(root, item)
         item["body"] = item["body"] + " Bản đã sửa."
-        result = Factory(root).send(item, approval=approval)
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
 
     def test_direct_send_tool_outside_gate_is_denied(self) -> None:
@@ -175,11 +178,13 @@ class AutoLaneTests(unittest.TestCase):
                     "lane": "auto",
                     "result": "sent_fake",
                     "date": day,
+                    "gates": {f"A{n}": {"passed": True} for n in range(1, 8)},
                 },
             )
         self.assertEqual(count_auto_sends(root, day), 30)
         result = Factory(root).send(draft())
         self.assertFalse(result.allowed)
+        self.assertIn("hết hạn mức", result.reason)
         self.assertEqual(result.lane, "owner")
 
     def test_complaint_does_not_enter_auto_lane(self) -> None:
@@ -214,14 +219,17 @@ class AutoLaneTests(unittest.TestCase):
     def test_accuracy_fail_blocks_send(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
         item = draft(checker_pass=False)
-        result = Factory(root).send(item, approval=owner_approval(item))
+        result = Factory(root).send(item)
         self.assertFalse(result.allowed)
         self.assertIn("accuracy check fail", result.reason)
+        with self.assertRaises(PermissionError):
+            approve(root, item)
 
     def test_expired_messenger_window_blocks_send(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
-        item = draft(channel_window_open=False)
-        result = Factory(root).send(item, approval=owner_approval(item))
+        item = draft()
+        approve(root, item)
+        result = Factory(root).send({**item, "channel_window_open": False})
         self.assertFalse(result.allowed)
 
 
