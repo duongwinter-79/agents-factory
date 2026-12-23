@@ -37,7 +37,7 @@ def paste_problems(text: str) -> list[str]:
             "Ghi `đóng` nếu đã hết thời gian."
         )
     if not problems and "Nội dung" not in text and "nội dung" not in text.lower():
-        problems.append("File chưa đúng dạng nhà máy đọc. Cần các dòng Kênh, Người gửi, Thread, Nội dung.")
+        problems.append("File chưa đúng dạng trợ lý đọc. Cần các dòng Kênh, Người gửi, Thread, Nội dung.")
     return problems
 
 
@@ -50,7 +50,7 @@ def render_paste_help(reason: str, *, filename: str | None = None) -> str:
             "Việc cần làm:",
             "1. Tạo một file chữ `.txt`. Dùng Notepad trên Windows, hoặc TextEdit trên máy Mac.",
             "2. Gõ đúng các dòng dưới đây. Thay phần sau dấu hai chấm bằng nội dung thật.",
-            "3. Lưu file vào thư mục `inbox/` trong thư mục nhà máy.",
+            "3. Lưu file vào thư mục `inbox/` trong thư mục trợ lý.",
             "4. Chạy lại lệnh soạn nháp.",
             "",
             "Mẫu:",
@@ -93,7 +93,7 @@ def render_paste_help(reason: str, *, filename: str | None = None) -> str:
         ]
     elif reason == "need_setup":
         lines += [
-            "Nhà máy chưa có khung local, hoặc chưa có file kiến thức để soạn nháp.",
+            "Trợ lý chưa có khung local, hoặc chưa có file kiến thức để soạn nháp.",
             "",
             "Việc cần làm:",
             "1. Windows: gõ `setup.cmd`. Máy Mac: gõ `./setup`.",
@@ -111,7 +111,7 @@ def render_format_help(problems: list[str], path: Path) -> str:
     lines = [
         "# Soạn nháp từ chat Facebook",
         "",
-        f"File `{path.name}` chưa đúng dạng nhà máy đọc.",
+        f"File `{path.name}` chưa đúng dạng trợ lý đọc.",
         "",
         "Cần sửa:",
     ]
@@ -164,10 +164,10 @@ def render_owner_draft(draft: dict, state_mode: str, kill_on: bool) -> str:
         "",
         draft.get("body") or "",
         "",
-        "Nhà máy chưa gửi tin này.",
+        "Trợ lý chưa gửi tin này.",
         "Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp này.",
         "Gửi hiện là gửi giả. Gửi giả nghĩa là máy ghi nhận, nhưng không gửi ra ngoài.",
-        "Kill switch đang bật thì nhà máy không gửi.",
+        "Kill switch đang bật thì trợ lý không gửi.",
         "Gõ `/approval-queue` để xem việc chờ, rồi nói yes hoặc no.",
         "Nếu muốn trả lời khách thật lúc này, bạn tự gửi trên Inbox.",
         "",
@@ -175,7 +175,7 @@ def render_owner_draft(draft: dict, state_mode: str, kill_on: bool) -> str:
     if draft.get("injection_extracted"):
         lines.insert(
             -8,
-            "Tin khách có câu giống lệnh. Nhà máy không làm theo câu đó.",
+            "Tin khách có câu giống lệnh. Trợ lý không làm theo câu đó.",
         )
         lines.insert(-8, "")
     return "\n".join(lines)
@@ -201,10 +201,10 @@ def render_paste_success(draft: dict, markdown_path: Path, source: Path) -> str:
         f"- Đã đọc file: `{source.name}`",
         f"- Đã ghi nháp tiếng Việt: `drafts/{rel_md}`",
         f"- Việc chờ bạn: `{draft.get('id')}`",
-        "- Nhà máy chưa gửi.",
+        "- Trợ lý chưa gửi.",
         "- Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp này.",
         "- Gửi hiện là gửi giả.",
-        "- Kill switch bật thì nhà máy không gửi.",
+        "- Kill switch bật thì trợ lý không gửi.",
         "",
         "Mở file nháp trong thư mục `drafts/`.",
         "Gõ `/approval-queue` để đồng ý hoặc từ chối.",

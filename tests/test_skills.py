@@ -62,6 +62,28 @@ class SkillFileTests(unittest.TestCase):
         self.assertNotIn("python.org", text)
         self.assertNotIn("trang chính thức", text)
         self.assertNotIn("python -m", text)
+        self.assertIn("Trợ lý", text)
+        self.assertNotIn("Nhà máy", text)
+        self.assertNotIn("nhà máy", text)
+
+    def test_owner_docs_and_skills_use_tro_ly_name(self) -> None:
+        paths = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "docs" / "external-service-setup.md",
+            REPO_ROOT / "inbox" / "README.md",
+            REPO_ROOT / "ads" / "README.md",
+        ]
+        paths.extend(sorted((REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md")))
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("Nhà máy", text, path)
+            self.assertNotIn("nhà máy", text, path)
+        guide = (REPO_ROOT / "docs" / "external-service-setup.md").read_text(encoding="utf-8")
+        self.assertIn("Trợ lý", guide)
+        self.assertIn("Meta Business Agent", guide)
+        self.assertIn("/approval-queue", guide)
+        self.assertIn("inbox/", guide)
+        self.assertNotIn("Meta Business Agent: trợ lý", guide)
 
 
 if __name__ == "__main__":

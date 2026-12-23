@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Chạy setup nhà máy trong terminal, hỏi chủ bằng tiếng Việt, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không xin token. Không bịa địa chỉ. Không bảo chủ tìm trang cài.
+description: Chạy setup trợ lý trong terminal, hỏi chủ bằng tiếng Việt, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không xin token. Không bịa địa chỉ. Không bảo chủ tìm trang cài.
 when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail, Facebook, hoặc bắt đầu chạy agent.
 user-invocable: true
 disable-model-invocation: true
@@ -10,7 +10,7 @@ allowed-tools: Bash(./setup) Bash(./setup *) Bash(setup.cmd) Bash(setup.cmd *) B
 
 # Setup
 
-Mục đích: setup nhà máy bằng lệnh terminal. Nói tiếng Việt. Chủ không cần học Python. Không bảo chủ mở trình duyệt tìm bộ cài.
+Mục đích: setup trợ lý bằng lệnh terminal. Nói tiếng Việt. Chủ không cần học Python. Không bảo chủ mở trình duyệt tìm bộ cài.
 
 File theo chủ máy nằm local và không đẩy git. Mẫu generic nằm trong `samples/`.
 

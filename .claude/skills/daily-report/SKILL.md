@@ -1,6 +1,6 @@
 ---
 name: daily-report
-description: Tạo hoặc mở báo cáo ngày tiếng Việt của nhà máy agent local. Đọc queue, audit, ads, usage. Không gửi mail. Chủ chỉ gõ /daily-report.
+description: Tạo hoặc mở báo cáo ngày tiếng Việt của trợ lý agent local. Đọc queue, audit, ads, usage. Không gửi mail. Chủ chỉ gõ /daily-report.
 when_to_use: Khi chủ hỏi báo cáo ngày, daily report, hôm nay thế nào, hoặc muốn mở file reports/daily.
 user-invocable: true
 argument-hint: "[mẫu]"

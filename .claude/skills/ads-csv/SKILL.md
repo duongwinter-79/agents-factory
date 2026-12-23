@@ -37,7 +37,7 @@ Máy Mac hoặc máy khác:
 - Kết quả tiếng Việt nằm ở `reports/ads/`
 - Spend, impressions, clicks, CTR, CPC nếu đọc được
 - Không bịa số. Không đọc được thì nói rõ
-- Nhà máy không đổi ngân sách, giá thầu, hay chiến dịch
+- Trợ lý không đổi ngân sách, giá thầu, hay chiến dịch
 - Không dùng token quảng cáo live
 - Chủ tự sửa trên trang quảng cáo nếu cần
 

@@ -9,5 +9,5 @@ where python >nul 2>nul && (
   python -m factory %*
   exit /b %ERRORLEVEL%
 )
-echo Máy chưa có bộ chạy nội bộ của nhà máy.
+echo Máy chưa có bộ chạy nội bộ của trợ lý.
 exit /b 2

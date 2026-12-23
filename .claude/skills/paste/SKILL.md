@@ -49,7 +49,7 @@ File thật nằm trong `inbox/`. Không đưa lên git. Mẫu ở `samples/inbo
 - Đã đọc file nào
 - Nháp tiếng Việt nằm ở `drafts/`
 - Việc đã vào hàng chờ
-- Nhà máy chưa gửi
+- Trợ lý chưa gửi
 - Ở development, chủ phải đồng ý đúng bản nháp
 - Gửi hiện là gửi giả
 - Kill switch bật thì không gửi

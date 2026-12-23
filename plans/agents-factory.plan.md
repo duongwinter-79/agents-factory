@@ -1,6 +1,6 @@
 ---
 name: agents-factory
-overview: Kế hoạch nhà máy agent local cho Tran Duong — Claude Code Pro trên máy cá nhân, năm năng lực vận hành, harness và approval thiết kế từ đầu, hai chế độ development và production. Khách và báo cáo dùng tiếng Việt. Mạng đầu tiên là Facebook. Gmail việc vẫn mở.
+overview: Kế hoạch trợ lý agent local cho Tran Duong — Claude Code Pro trên máy cá nhân, năm năng lực vận hành, harness và approval thiết kế từ đầu, hai chế độ development và production. Khách và báo cáo dùng tiếng Việt. Mạng đầu tiên là Facebook. Gmail việc vẫn mở.
 todos:
   - id: owner-decisions
     content: Gmail việc vẫn mở — chủ sẽ hỏi khách, chưa có địa chỉ. Các mục khác ở mục 12 đã chốt.
@@ -31,7 +31,7 @@ todos:
     status: pending
 ---
 
-# Kế hoạch: nhà máy agent local (agents-factory)
+# Kế hoạch: trợ lý agent local (agents-factory)
 
 > **Ghi chú.** Bản thiết kế trước tại `/cursor/stores/bc-10c1f149-5810-49d1-8edb-7c2cc8cbeff5/docs/local-agent-factory-design.md` đã bị thay thế. Bản đó bị ràng buộc bởi rule HIRA và harness `hira-ecosystem`. Kế hoạch này viết lại từ research đã làm, với harness và approval thiết kế từ đầu. Không gắn với repo HIRA.
 
@@ -47,7 +47,7 @@ todos:
 
 ## 1. Mục đích
 
-Một người vận hành một nhà máy agent trên máy của mình, để:
+Một người vận hành một trợ lý agent trên máy của mình, để:
 
 1. Trả lời tin khách trên Facebook. Mạng khác thêm sau, khi Facebook đã có đọc, soạn, check, gửi, audit.
 2. Dùng Gmail MCP để xem thông tin công việc và trả lời mail. Hộp Gmail việc chưa xác nhận — chủ sẽ hỏi khách.

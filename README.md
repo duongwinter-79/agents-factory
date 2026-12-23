@@ -1,6 +1,6 @@
 # agents-factory
 
-Nhà máy agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Không cần học Python. Không cần mở trình duyệt tìm bộ cài.
+Trợ lý agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Không cần học Python. Không cần mở trình duyệt tìm bộ cài.
 
 Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
@@ -18,7 +18,7 @@ Mọi gửi đi qua send gate. Hiện chỉ gửi giả. Gửi giả khi chưa c
 
 ## Chủ chạy lệnh
 
-Windows, trong terminal tại thư mục nhà máy:
+Windows, trong terminal tại thư mục trợ lý:
 
 ```bash
 setup.cmd
@@ -64,6 +64,6 @@ Rồi chạy lại setup.
 
 Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
-Hướng dẫn thử nhà máy và nối Gmail, Facebook, quảng cáo, chatbot, video: `docs/external-service-setup.md`.
+Hướng dẫn thử trợ lý và nối Gmail, Facebook, quảng cáo, chatbot, video: `docs/external-service-setup.md`.
 
 Kế hoạch: `plans/agents-factory.plan.md`.

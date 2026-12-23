@@ -2,7 +2,7 @@
 
 Để file chat Facebook thật vào thư mục này.
 
-Mỗi file là một file chữ `.txt`. Nhà máy đọc các dòng:
+Mỗi file là một file chữ `.txt`. Trợ lý đọc các dòng:
 
 ```text
 Kênh: Facebook Messenger (dán tay, chưa nối connector)

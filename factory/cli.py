@@ -13,7 +13,7 @@ def _load_json(path: str) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Nhà máy agent local")
+    parser = argparse.ArgumentParser(description="Trợ lý agent local")
     parser.add_argument("--root", default=str(REPO_ROOT))
     sub = parser.add_subparsers(dest="cmd", required=True)
 

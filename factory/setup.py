@@ -34,7 +34,7 @@ def setup_status(root: Path) -> dict:
 
 def render_setup_status(status: dict) -> str:
     lines = [
-        "# Setup nhà máy agent",
+        "# Setup trợ lý agent",
         "",
         "## Gmail việc",
     ]

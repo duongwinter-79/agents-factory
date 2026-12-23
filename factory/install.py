@@ -43,7 +43,7 @@ def doctor_command(kind: str | None = None) -> str:
 def render_missing_runtime(kind: str | None = None) -> str:
     command = runtime_install_command(kind)
     return (
-        "Máy chưa có bộ chạy nội bộ của nhà máy. "
+        "Máy chưa có bộ chạy nội bộ của trợ lý. "
         f"Mở terminal và chạy một lệnh này: `{command}`. "
         "Không cần tìm trang cài. Không cần học Python."
     )

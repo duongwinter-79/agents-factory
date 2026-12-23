@@ -1,8 +1,8 @@
-# Hướng dẫn chủ máy: thử nhà máy và nối dịch vụ ngoài
+# Hướng dẫn chủ máy: thử trợ lý và nối dịch vụ ngoài
 
 Hướng dẫn này dành cho chủ máy. Không cần biết lập trình.
 
-Nhà máy là bộ công cụ chạy trên máy của bạn. Bạn gõ lệnh trong terminal, hoặc gõ skill trong Claude Code.
+Trợ lý là bộ công cụ chạy trên máy của bạn. Bạn gõ lệnh trong terminal, hoặc gõ skill trong Claude Code.
 
 Terminal là cửa sổ để gõ lệnh. Trên Windows, mở PowerShell hoặc Command Prompt. Trên máy Mac, mở Terminal.
 
@@ -18,16 +18,16 @@ Hướng dẫn này không gồm Instagram.
 4. Không dán mã đăng nhập vào chat.
 5. Bí mật ở lại máy bạn. Không đưa lên git. Git là nơi lưu mã nguồn dùng chung.
 6. Thư mục `connectors/` chỉ ghi tên tài khoản. Không ghi token vào đó.
-7. Nhà máy hiện chỉ gửi giả. Gửi giả nghĩa là máy ghi nhận đã gửi, nhưng không gửi ra ngoài.
+7. Trợ lý hiện chỉ gửi giả. Gửi giả nghĩa là máy ghi nhận đã gửi, nhưng không gửi ra ngoài.
 8. Muốn gửi giả, bạn phải đồng ý đúng bản nháp đó.
-9. Kill switch đang bật. Kill switch là công tắc dừng gửi. Khi bật, nhà máy không gửi.
+9. Kill switch đang bật. Kill switch là công tắc dừng gửi. Khi bật, trợ lý không gửi.
 10. Hộp Gmail việc chưa có sẵn. Bạn tự nêu địa chỉ. Không đoán địa chỉ.
 
-Nếu một bước bảo mở trình duyệt, đó là vì bạn phải tự đăng nhập, hoặc vì việc đó chỉ làm được trên trang của Google hoặc Meta. Không mở trình duyệt để tìm bộ cài nhà máy.
+Nếu một bước bảo mở trình duyệt, đó là vì bạn phải tự đăng nhập, hoặc vì việc đó chỉ làm được trên trang của Google hoặc Meta. Không mở trình duyệt để tìm bộ cài trợ lý.
 
 ## Lệnh bạn dùng mỗi ngày
 
-Mở terminal. Vào thư mục nhà máy.
+Mở terminal. Vào thư mục trợ lý.
 
 Windows:
 
@@ -85,7 +85,7 @@ Trong Claude Code, bạn cũng có thể gõ:
 - `/kill-switch` — xem công tắc dừng gửi
 - `/usage` — xem mức dùng Claude Code
 
-Nếu setup báo máy thiếu bộ chạy nội bộ, chạy đúng một lệnh sau. Bộ chạy nội bộ là phần mềm nhà máy cần để khởi động. Bạn không cần học phần mềm đó.
+Nếu setup báo máy thiếu bộ chạy nội bộ, chạy đúng một lệnh sau. Bộ chạy nội bộ là phần mềm trợ lý cần để khởi động. Bạn không cần học phần mềm đó.
 
 Windows:
 
@@ -111,7 +111,7 @@ Nếu lệnh cài báo lỗi, đọc dòng lỗi trên màn hình. Chụp hoặc
 
 ## 1. Việc thử được ngay
 
-Lúc này nhà máy chưa nối Gmail. Chưa nối Facebook. Chưa đọc số quảng cáo trực tiếp.
+Lúc này trợ lý chưa nối Gmail. Chưa nối Facebook. Chưa đọc số quảng cáo trực tiếp.
 
 Bạn vẫn thử được ba việc:
 
@@ -121,10 +121,10 @@ Bạn vẫn thử được ba việc:
 
 Không cần tạo ứng dụng Meta. Không cần token.
 
-### 1.1 Chuẩn bị nhà máy
+### 1.1 Chuẩn bị trợ lý
 
 1. Mở terminal.
-2. Vào thư mục nhà máy.
+2. Vào thư mục trợ lý.
 3. Windows: gõ `setup.cmd`. Máy Mac: gõ `./setup`.
 4. Trả lời từng câu trên màn hình. Để trống nếu chưa biết.
 5. Khi hỏi hộp Gmail việc, chỉ gõ địa chỉ nếu bạn đã chắc. Dạng địa chỉ là `tên@miền`.
@@ -133,13 +133,13 @@ Không cần tạo ứng dụng Meta. Không cần token.
 8. Chạy `doctor.cmd` hoặc `./doctor`.
 9. Đọc phần “Còn thiếu” trên màn hình.
 
-Nếu setup không chạy: xem máy đã vào đúng thư mục nhà máy chưa. Nếu báo thiếu bộ chạy nội bộ, làm lệnh cài ở mục trên.
+Nếu setup không chạy: xem máy đã vào đúng thư mục trợ lý chưa. Nếu báo thiếu bộ chạy nội bộ, làm lệnh cài ở mục trên.
 
 ### 1.2 Dán một đoạn chat Facebook
 
 Thread là một đoạn hội thoại. Ví dụ: khách hỏi giờ mở cửa, bạn trả lời.
 
-Lưu file chat thật vào thư mục `inbox/` trong thư mục nhà máy. File đó ở lại máy bạn. Không đưa lên git.
+Lưu file chat thật vào thư mục `inbox/` trong thư mục trợ lý. File đó ở lại máy bạn. Không đưa lên git.
 
 Các bước bạn làm được ngay:
 
@@ -166,9 +166,9 @@ Nội dung: tin khách gửi
 12. Nếu có nhiều file trong `inbox/`, gõ thêm tên file. Ví dụ Windows: `paste.cmd chat-khach.txt`. Máy Mac: `./paste chat-khach.txt`.
 13. Mở file nháp tiếng Việt trong thư mục `drafts/`. Tên file kết thúc bằng `.md`.
 14. Gõ `/approval-queue`. Đọc từng việc. Gõ yes nếu đồng ý. Gõ no nếu không đồng ý.
-15. Ở chế độ đang xây, nhà máy chỉ gửi giả sau khi bạn đồng ý đúng bản nháp đó.
-16. Kill switch đang bật thì nhà máy không gửi.
-17. Nếu muốn trả lời khách thật lúc này, bạn tự gửi trên Inbox. Nhà máy chưa gửi Facebook thật.
+15. Ở chế độ đang xây, trợ lý chỉ gửi giả sau khi bạn đồng ý đúng bản nháp đó.
+16. Kill switch đang bật thì trợ lý không gửi.
+17. Nếu muốn trả lời khách thật lúc này, bạn tự gửi trên Inbox. Trợ lý chưa gửi Facebook thật.
 
 Nếu không thấy file trong `inbox/`, lệnh nói bạn lưu file `.txt` vào thư mục đó.
 
@@ -178,15 +178,15 @@ Nếu không thấy Inbox: kiểm tra bạn đã vào đúng Page chưa. Bạn p
 
 Mẫu trong thư mục `samples/inbox/` chỉ để xem cách viết file. Đó không phải chỗ lưu chat thật của bạn.
 
-Chưa kiểm trên máy: dán thread thật của bạn rồi để nhà máy soạn nháp.
+Chưa kiểm trên máy: dán thread thật của bạn rồi để trợ lý soạn nháp.
 
 ### 1.3 Xuất file số liệu quảng cáo
 
 CSV là file bảng số. Ads Manager là trang quản lý quảng cáo Meta.
 
-Lưu file CSV thật vào thư mục `ads/` trong thư mục nhà máy. File đó ở lại máy bạn. Không đưa lên git.
+Lưu file CSV thật vào thư mục `ads/` trong thư mục trợ lý. File đó ở lại máy bạn. Không đưa lên git.
 
-Nhà máy không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch. Việc đó bạn tự làm trên trang quảng cáo nếu cần. Không cần token.
+Trợ lý không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch. Việc đó bạn tự làm trên trang quảng cáo nếu cần. Không cần token.
 
 Các bước xuất file:
 
@@ -210,7 +210,7 @@ Nếu file không phải CSV, lệnh bảo bạn xuất lại và chọn CSV.
 
 Nếu file thiếu cột như `Impressions`, `Clicks`, hoặc `Amount spent`, lệnh nói bạn xuất lại bảng có các cột đó.
 
-Cột tiếng Việt nhà máy cũng đọc được: `Lượt hiển thị`, `Lượt click`, `Số tiền đã chi tiêu`.
+Cột tiếng Việt trợ lý cũng đọc được: `Lượt hiển thị`, `Lượt click`, `Số tiền đã chi tiêu`.
 
 Cách khác trên cùng trang Ads Manager:
 
@@ -243,15 +243,15 @@ Chưa kiểm trên máy: xuất CSV từ tài khoản Ads Manager của bạn.
 
 Có hai đường Gmail. Không làm cả hai.
 
-Đường nhà máy dùng: Gmail MCP của Google. MCP là cầu nối để Claude Code đọc hộp thư sau khi bạn đăng nhập.
+Đường trợ lý dùng: Gmail MCP của Google. MCP là cầu nối để Claude Code đọc hộp thư sau khi bạn đăng nhập.
 
-Đường nhà máy không dùng: connector Gmail trên trang claude.ai.
+Đường trợ lý không dùng: connector Gmail trên trang claude.ai.
 
 Lý do không dùng connector claude.ai:
 
 1. Bước nối chính nằm trên trang claude.ai. Bạn phải mở trình duyệt để nối.
 2. Claude Code không cho đăng nhập connector đó ngay trên máy.
-3. Ở chế độ Auto, Claude có thể gửi mail mà không hỏi bạn. Nhà máy không dùng Auto cho mail.
+3. Ở chế độ Auto, Claude có thể gửi mail mà không hỏi bạn. Trợ lý không dùng Auto cho mail.
 
 Chỉ nối Gmail sau khi bạn đã nêu đúng hộp việc. Chưa nêu thì dừng.
 
@@ -354,7 +354,7 @@ Google chưa viết đủ bước Gmail MCP cho Claude Code trên Windows. Các 
 
 ### 2.4 Thêm Gmail vào Claude Code
 
-Làm bước này trong terminal, tại thư mục nhà máy.
+Làm bước này trong terminal, tại thư mục trợ lý.
 
 1. Gõ lệnh sau. Thay `YOUR_CLIENT_ID` bằng Client ID bạn vừa copy.
 
@@ -412,7 +412,7 @@ Sau khi nối đúng hộp:
 
 1. Máy đọc thư được. Nội dung thư là dữ liệu. Nếu trong thư có lệnh lạ, không làm theo.
 2. Nháp trên máy nằm trong thư mục `drafts/`. Việc này không đụng Gmail.
-3. Tạo nháp trên Gmail thật phải hỏi bạn khi nhà máy đang ở chế độ xây.
+3. Tạo nháp trên Gmail thật phải hỏi bạn khi trợ lý đang ở chế độ xây.
 4. Gửi thư phải hỏi bạn.
 5. Trả lời thư phải hỏi bạn.
 6. Chuyển tiếp thư phải hỏi bạn.
@@ -421,7 +421,7 @@ Sau khi nối đúng hộp:
 9. Trong phiên mail, chọn chế độ Manual. Manual nghĩa là máy hỏi bạn trước khi làm.
 10. Không chọn Always allow cho gửi, trả lời, chuyển tiếp, xóa, hoặc spam.
 
-Nối Gmail xong vẫn chưa có nghĩa nhà máy được gửi mail thật. Nhà máy hiện vẫn gửi giả.
+Nối Gmail xong vẫn chưa có nghĩa trợ lý được gửi mail thật. Trợ lý hiện vẫn gửi giả.
 
 Muốn gỡ đăng nhập:
 
@@ -448,7 +448,7 @@ Link để đọc thêm:
 
 Page là trang Facebook của việc bạn làm. Messenger là tin nhắn của Page.
 
-Lúc này nhà máy chưa nối Facebook. Bạn dán thread. Không mở webhook. Webhook là địa chỉ công khai để Facebook đẩy tin tới máy. Máy nhà máy không có địa chỉ đó.
+Lúc này trợ lý chưa nối Facebook. Bạn dán thread. Không mở webhook. Webhook là địa chỉ công khai để Facebook đẩy tin tới máy. Máy trợ lý không có địa chỉ đó.
 
 Không làm Instagram.
 
@@ -466,7 +466,7 @@ Bạn vẫn đọc và trả lời tay trên Inbox.
 
 ### 3.2 Khi nào mới cần nối thật
 
-Chỉ làm mục này khi bạn muốn nhà máy tự đọc tin. Cách dán tay không cần các bước này.
+Chỉ làm mục này khi bạn muốn trợ lý tự đọc tin. Cách dán tay không cần các bước này.
 
 Chưa kiểm trên máy: tạo ứng dụng Meta, cấp quyền Page, đọc tin thật.
 
@@ -506,7 +506,7 @@ Quyền đọc và gửi tin Messenger gồm:
 
 Người cấp quyền phải được làm việc nhắn tin trên Page.
 
-Nhà máy hiện chưa có chỗ lưu token Page. Nối xong vẫn chưa gửi Facebook thật.
+Trợ lý hiện chưa có chỗ lưu token Page. Nối xong vẫn chưa gửi Facebook thật.
 
 ### 3.3 Quyền thử và quyền khách thật
 
@@ -516,15 +516,15 @@ Advanced Access là quyền dùng với khách thật. Muốn đọc tin ngườ
 
 Câu “chỉ dùng cho Page của mình” không có nghĩa là đã đọc được tin khách thật.
 
-### 3.4 Vì sao máy nhà máy không nhận webhook
+### 3.4 Vì sao máy trợ lý không nhận webhook
 
 Webhook cần một địa chỉ web công khai. Địa chỉ đó phải dùng HTTPS. Chứng chỉ bảo mật phải hợp lệ. Chứng chỉ tự tạo không được chấp nhận.
 
-Máy bạn không có địa chỉ công khai đó. Vì vậy nhà máy không mở webhook.
+Máy bạn không có địa chỉ công khai đó. Vì vậy trợ lý không mở webhook.
 
 ### 3.5 Nếu sau này máy tự hỏi tin mới
 
-Poll nghĩa là máy tự hỏi Facebook theo lịch. Nhà máy dự kiến hỏi mỗi 15 phút khi máy đang bật. Đây là lịch của nhà máy, không phải lịch Meta đưa sẵn.
+Poll nghĩa là máy tự hỏi Facebook theo lịch. Trợ lý dự kiến hỏi mỗi 15 phút khi máy đang bật. Đây là lịch của trợ lý, không phải lịch Meta đưa sẵn.
 
 Poll không cần địa chỉ công khai. Poll vẫn cần:
 
@@ -550,7 +550,7 @@ Link để đọc thêm:
 
 ## 4. Meta Ads
 
-Nhà máy chỉ đọc số. Không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch.
+Trợ lý chỉ đọc số. Không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch.
 
 ### 4.1 Xuất CSV ngay bây giờ
 
@@ -563,7 +563,7 @@ Nhà máy chỉ đọc số. Không đổi ngân sách. Không đổi giá thầ
 
 ### 4.2 Đọc số trực tiếp sau này
 
-Insights là số liệu quảng cáo đọc thẳng từ Meta. Lúc này nhà máy chưa nối Insights.
+Insights là số liệu quảng cáo đọc thẳng từ Meta. Lúc này trợ lý chưa nối Insights.
 
 Chưa kiểm trên máy: cấp quyền đọc số quảng cáo.
 
@@ -571,7 +571,7 @@ Nếu sau này nối, cần:
 
 1. Một ứng dụng Meta.
 2. Quyền `ads_read`. Quyền này chỉ để đọc báo cáo.
-3. Không xin quyền `ads_management`. Quyền đó dùng để vừa đọc vừa sửa quảng cáo. Nhà máy không sửa quảng cáo.
+3. Không xin quyền `ads_management`. Quyền đó dùng để vừa đọc vừa sửa quảng cáo. Trợ lý không sửa quảng cáo.
 4. Với tài khoản của chính bạn, quyền đọc ở mức thường là đủ.
 5. Với tài khoản của người khác, cần quyền cao hơn.
 6. Bạn tự đăng nhập trên máy. Không dán token vào chat.
@@ -591,17 +591,72 @@ Link để đọc thêm:
 
 ---
 
-## 5. Chatbot với khách trên Meta
+## 5. Trợ lý trả lời tin khách thế nào
 
-Có ba lớp khác nhau. Không gộp thành một.
+Có ba việc khác nhau. Không gộp thành một.
 
-1. Meta làm sẵn: trả lời tay, tin chào, tin báo vắng.
-2. Meta Business Agent: trợ lý AI của Meta, nếu tài khoản bạn được mở.
-3. Ứng dụng riêng: nhà máy sau này đọc tin, soạn nháp, bạn duyệt.
+1. Trợ lý trên máy bạn: đọc chat bạn dán, soạn nháp, chờ bạn duyệt.
+2. Tin tự động có sẵn trên Inbox của Meta: tin chào, tin báo vắng, câu soạn sẵn.
+3. Meta Business Agent: công cụ AI của Meta, nếu tài khoản bạn được mở.
 
-Nhà máy không thay Meta Business Agent.
+Trợ lý không thay Meta Business Agent. Meta Business Agent không phải Trợ lý.
 
-### 5.1 Tin tự động có sẵn trên Inbox
+### 5.1 Cách làm hiện tại, theo thứ tự
+
+Lúc này Trợ lý chưa nối Facebook. Trợ lý chỉ gửi giả. Gửi giả nghĩa là máy ghi nhận, nhưng không gửi ra ngoài.
+
+Làm lần lượt:
+
+1. Khách nhắn Page của bạn trên Facebook.
+2. Mở trình duyệt. Trình duyệt mở ở đây vì Inbox Facebook nằm trên trang Meta.
+3. Vào Meta Business Suite.
+4. Mở Inbox.
+5. Mở hội thoại với khách.
+6. Đọc tin khách gửi.
+7. Chép chat vào một file chữ `.txt`. Dùng Notepad trên Windows, hoặc TextEdit trên máy Mac.
+8. Gõ đúng các dòng ở mục 1.2. Thay phần sau dấu hai chấm bằng nội dung thật.
+9. Lưu file vào thư mục `inbox/` trong thư mục trợ lý.
+10. Windows: gõ `paste.cmd`. Máy Mac: gõ `./paste`. Hoặc gõ `/paste` trong Claude Code.
+11. Mở file nháp tiếng Việt trong thư mục `drafts/`. Tên file kết thúc bằng `.md`.
+12. Đọc nháp. Xem lời có đúng giờ, giá, địa chỉ, và ý khách không.
+13. Gõ `/approval-queue`. Đọc từng việc. Gõ yes nếu đồng ý. Gõ no nếu không đồng ý.
+14. Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp đó.
+15. Kill switch đang bật thì Trợ lý không gửi.
+16. Muốn khách nhận câu trả lời lúc này, bạn tự gửi trên Inbox. Trợ lý chưa gửi Facebook thật.
+
+Nếu không thấy file trong `inbox/`, lệnh nói bạn lưu file `.txt` vào thư mục đó.
+
+Nếu file sai dạng, lệnh nói đúng dòng cần sửa.
+
+Chưa kiểm trên máy: dán chat thật của bạn rồi để Trợ lý soạn nháp.
+
+### 5.2 Cách làm sau này, khi đã nối Facebook
+
+Cách này chưa nối. Chưa làm trên máy bạn.
+
+Khi đã nối, dự kiến sẽ như sau:
+
+1. Khách nhắn Page.
+2. Trợ lý tự đọc tin. Không cần bạn chép tay.
+3. Trợ lý soạn nháp tiếng Việt.
+4. Ở chế độ đang xây, bạn vẫn duyệt trong `/approval-queue`.
+5. Gửi thật chỉ khi đã nối, đã duyệt, và kill switch tắt.
+
+Hiện chưa có bước này. Vẫn làm mục 5.1.
+
+Muốn tự đọc tin sau này, cần ứng dụng Meta. Xem mục 3.2. Không mở webhook trên máy bạn.
+
+Nếu sau này máy tự hỏi tin mới, lịch dự kiến là mỗi 15 phút khi máy đang bật. Lịch đó không trả lời khách trong 30 giây. Bạn duyệt tay cũng không kịp 30 giây.
+
+Vì vậy, nếu sau này nộp ứng dụng, chọn loại trả lời có người tham gia, hoặc trả lời tay. Không chọn loại tự động hoàn toàn.
+
+Khách phải nhắn trước. Page không tự nhắn người chưa từng nhắn. Thời gian trả lời thường là 24 giờ.
+
+Chưa kiểm trên máy: Trợ lý tự đọc tin Facebook.
+
+### 5.3 Tin tự động có sẵn trên Inbox
+
+Đây là việc của Meta. Không phải Trợ lý.
 
 Làm trên máy tính. Không làm trên điện thoại.
 
@@ -629,13 +684,15 @@ Nếu muốn tự viết:
 6. Chọn việc máy làm, ví dụ gửi tin.
 7. Bấm **Save changes**.
 
-Đây là câu soạn sẵn. Không phải nhà máy đọc file kiến thức của bạn.
+Đây là câu soạn sẵn của Meta. Không phải Trợ lý đọc file kiến thức của bạn.
 
 Nếu không thấy **Automations**: kiểm tra bạn đang dùng máy tính. Kiểm tra đã chọn đúng doanh nghiệp chưa.
 
 Chưa kiểm trên máy: tạo automation trên tài khoản Meta của bạn.
 
-### 5.2 Meta Business Agent
+### 5.4 Meta Business Agent
+
+Đây là công cụ của Meta. Không phải Trợ lý.
 
 Tính năng này có thể chưa mở cho tài khoản bạn.
 
@@ -647,44 +704,36 @@ Tính năng này có thể chưa mở cho tài khoản bạn.
 6. Bấm **Meta Business Agent**.
 7. Làm các bước trên màn hình.
 8. Sau khi xong, mở tab **Home** để dạy và thử.
-9. Hội thoại đang được trợ lý trả lời sẽ hiện nhãn **Business Agent responding** trong Inbox.
+9. Hội thoại đang được Meta Business Agent trả lời sẽ hiện nhãn **Business Agent responding** trong Inbox.
 10. Bạn tắt được bất cứ lúc nào.
 
 Nếu tài khoản chưa được mở: dừng. Không tìm cách khác trên trang chưa kiểm.
 
-Khi bật Meta Business Agent, một số tin tự động sẵn có sẽ tạm dừng, ví dụ tin báo vắng và tin chào. Chúng chạy lại khi trợ lý thoát hội thoại.
+Khi bật Meta Business Agent, một số tin tự động sẵn có sẽ tạm dừng, ví dụ tin báo vắng và tin chào. Chúng chạy lại khi Meta Business Agent thoát hội thoại.
 
 Khách sẽ thấy thông báo rằng việc bạn làm đang dùng AI của Meta. Khách có thể xin gặp người. Bạn vào trả lời tay được.
 
 Câu trả lời của AI có thể sai. Bạn vẫn phải xem.
 
-Nếu hết hạn mức tháng, trợ lý ngừng gửi câu trả lời AI. Bạn vẫn tự trả lời được. Trang Meta không ghi sẵn con số hạn mức.
+Nếu hết hạn mức tháng, Meta Business Agent ngừng gửi câu trả lời AI. Bạn vẫn tự trả lời được. Trang Meta không ghi sẵn con số hạn mức.
 
 Chưa kiểm trên máy: bật Meta Business Agent trên Page của bạn.
 
-### 5.3 Nếu vừa bật trợ lý Meta vừa dùng nhà máy
+### 5.5 Nếu vừa bật Meta Business Agent vừa dùng Trợ lý
 
 Khi Meta Business Agent đang giữ hội thoại, ứng dụng khác không nhận tin khách như bình thường.
 
-Bạn phải chọn ai trả lời trước. Nếu không chọn, hai bên có thể cùng trả lời, hoặc nhà máy không thấy tin.
+Bạn phải chọn ai trả lời trước. Nếu không chọn, hai bên có thể cùng trả lời, hoặc Trợ lý không thấy tin.
 
 Chỗ chọn: Meta Business Suite, **Settings**, **Conversation routing**. Hoặc Page Settings, **Page Setup**, **Advanced Messaging**, **Connected apps**.
 
-### 5.4 Luật trả lời trong 30 giây
+Lúc này Trợ lý chưa nối Facebook. Bạn vẫn chép chat vào `inbox/` như mục 5.1.
 
-Nếu ứng dụng bị xếp loại trả lời tự động hoàn toàn, máy phải trả lời mọi tin khách trong 30 giây.
+### 5.6 Việc bạn cần chọn
 
-Nhà máy hỏi tin mỗi 15 phút thì không kịp 30 giây. Bạn duyệt tay cũng không kịp 30 giây.
-
-Vì vậy, nếu sau này nộp ứng dụng, chọn loại trả lời có người tham gia, hoặc trả lời tay. Không chọn loại tự động hoàn toàn.
-
-Khách phải nhắn trước. Page không tự nhắn người chưa từng nhắn. Thời gian trả lời thường là 24 giờ.
-
-### 5.5 Việc bạn cần chọn
-
-1. Tin chào, giờ mở cửa, địa chỉ: để Meta gửi, hay để nhà máy soạn nháp cho bạn tự gửi?
+1. Tin chào, giờ mở cửa, địa chỉ: để Meta gửi, hay để Trợ lý soạn nháp cho bạn tự gửi?
 2. Có bật Meta Business Agent không?
-3. Nếu bật, nhà máy chỉ soạn nháp, hay sau này nhận hội thoại khi trợ lý Meta chuyển sang?
+3. Nếu bật, Trợ lý chỉ soạn nháp, hay sau này nhận hội thoại khi Meta Business Agent chuyển sang?
 4. Nếu nộp ứng dụng sau này, chọn loại có người tham gia hoặc trả lời tay.
 5. Có chấp nhận hạn mức và khả năng trả phí của Meta Business Agent không?
 
@@ -698,7 +747,7 @@ Link để đọc thêm:
 
 ## 6. Video
 
-Video chưa có trong nhà máy. Không có lệnh. Không có skill. Không có thư mục nháp video.
+Video chưa có trong trợ lý. Không có lệnh. Không có skill. Không có thư mục nháp video.
 
 Claude Code không tự xuất file video. Claude Code đọc file, viết chữ, và chạy lệnh. File video chỉ có khi máy ghép ảnh, tiếng, và chữ, hoặc khi một dịch vụ ngoài trả file về máy.
 
@@ -706,11 +755,11 @@ Gói Claude Pro không có công cụ Claude Motion.
 
 Đăng video lên Page là bài công khai. Người ngoài xem được ngay. Bạn phải xem file rồi mới đăng.
 
-### 6.1 Cách làm trên máy, khi nhà máy chưa hỗ trợ
+### 6.1 Cách làm trên máy, khi trợ lý chưa hỗ trợ
 
 Chưa kiểm trên máy: ghép video trên máy bạn.
 
-Các bước dưới đây là hướng làm sau này. Nhà máy hiện chưa chạy các bước này.
+Các bước dưới đây là hướng làm sau này. Trợ lý hiện chưa chạy các bước này.
 
 1. Chuẩn bị ảnh thật của bạn.
 2. Viết kịch bản ngắn. Giá, giờ, địa chỉ phải khớp file kiến thức đã duyệt.
@@ -721,7 +770,7 @@ Các bước dưới đây là hướng làm sau này. Nhà máy hiện chưa ch
 7. Chỉ đăng sau khi bạn đồng ý đúng file đó.
 8. Nếu sửa file sau khi đã đồng ý, xem lại rồi mới đăng.
 
-Nhà máy chưa có lệnh cài công cụ ghép video cho chủ máy. Không tự đoán lệnh cài.
+Trợ lý chưa có lệnh cài công cụ ghép video cho chủ máy. Không tự đoán lệnh cài.
 
 Nếu dùng giọng máy đọc tiếng Việt, kiểm tra điều kiện dùng trước. Có giọng không được dùng cho việc bán hàng.
 
@@ -761,7 +810,7 @@ Khi đăng bằng công cụ tự động sau này, giới hạn chặt hơn:
 
 Nếu video trông như thật hoặc tiếng nghe như thật mà do AI tạo, Facebook yêu cầu khai báo.
 
-Nhà máy chưa nối Facebook. Đăng hiện tại là gửi giả. Bạn tự đăng file lên Page nếu muốn thử.
+Trợ lý chưa nối Facebook. Đăng hiện tại là gửi giả. Bạn tự đăng file lên Page nếu muốn thử.
 
 ### 6.4 Đăng video vẫn chờ bạn
 
@@ -788,15 +837,15 @@ Chọn xong các mục này rồi mới tạo ứng dụng Meta, tạo quyền G
 1. Hộp Gmail nào là mail việc? Chưa nêu thì chưa nối. Chỉ một hộp việc. Không nối mail cá nhân.
 2. Gmail đi đường Google MCP cho Claude Code. Không dùng connector claude.ai.
 3. Các bước Gmail trên Windows chưa kiểm trên máy. Bạn làm theo hướng dẫn này, hay chờ bước đã kiểm xong?
-4. Lúc này chỉ dán thread và xuất CSV, hay đã muốn nhà máy tự đọc tin Facebook?
+4. Lúc này chỉ dán thread và xuất CSV, hay đã muốn trợ lý tự đọc tin Facebook?
 5. Nếu muốn tự đọc tin khách thật, bạn có chấp nhận tạo ứng dụng Meta và nộp App Review không?
-6. Nhà máy không mở webhook trên máy bạn.
+6. Trợ lý không mở webhook trên máy bạn.
 7. Có bật Meta Business Agent trên Page không?
-8. Tin chào và tin báo vắng: để Meta gửi, hay để nhà máy soạn nháp?
+8. Tin chào và tin báo vắng: để Meta gửi, hay để trợ lý soạn nháp?
 9. Nếu nộp ứng dụng sau này, chọn loại có người tham gia hoặc trả lời tay.
 10. Quảng cáo: chỉ đọc số. Không mở quyền sửa quảng cáo.
 11. Token và mật khẩu ở lại máy. Không vào chat, không vào git.
-12. Có làm video không? Nếu có: làm trên máy hay dùng dịch vụ trả phí? Bạn tự đăng, hay chờ nhà máy có bước đăng?
-13. Nối Gmail hay Facebook xong vẫn chưa mở gửi thật. Nhà máy hiện vẫn gửi giả.
+12. Có làm video không? Nếu có: làm trên máy hay dùng dịch vụ trả phí? Bạn tự đăng, hay chờ trợ lý có bước đăng?
+13. Nối Gmail hay Facebook xong vẫn chưa mở gửi thật. Trợ lý hiện vẫn gửi giả.
 
 Khi đã chọn hộp Gmail, nêu địa chỉ trong `setup`. Khi đã chọn Page, nêu tên Page trong `setup`.

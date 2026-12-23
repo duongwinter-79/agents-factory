@@ -175,7 +175,7 @@ def run_doctor(root: Path) -> dict:
 
 def render_doctor(report: dict) -> str:
     lines = [
-        "# Doctor nhà máy agent",
+        "# Doctor trợ lý agent",
         "",
         f"- Hệ điều hành: {report.get('os')}",
         f"- Bộ chạy nội bộ: {'sẵn' if report.get('runtime_ok') else 'thiếu'}",

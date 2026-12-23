@@ -21,7 +21,7 @@ def render_ads_help(reason: str, *, filename: str | None = None, detail: str | N
             "Việc cần làm:",
             "1. Mở Ads Manager trên trình duyệt. Trình duyệt mở vì Ads Manager nằm trên trang Meta.",
             "2. Xuất bảng báo cáo thành file CSV.",
-            "3. Để file CSV vào thư mục `ads/` trong thư mục nhà máy.",
+            "3. Để file CSV vào thư mục `ads/` trong thư mục trợ lý.",
             "4. Chạy lại lệnh phân tích.",
             "",
             "Thư mục `samples/ads/` chỉ để xem mẫu. Không lưu số liệu thật vào đó.",
@@ -49,7 +49,7 @@ def render_ads_help(reason: str, *, filename: str | None = None, detail: str | N
         ]
     elif reason == "bad_format":
         lines += [
-            "File CSV chưa đúng dạng nhà máy đọc.",
+            "File CSV chưa đúng dạng trợ lý đọc.",
             "",
             COLUMN_HELP,
             "",
@@ -75,7 +75,7 @@ def render_ads_help(reason: str, *, filename: str | None = None, detail: str | N
         lines.append(reason)
     lines += [
         "",
-        "Nhà máy không đổi ngân sách, giá thầu, hay chiến dịch.",
+        "Trợ lý không đổi ngân sách, giá thầu, hay chiến dịch.",
         "Không cần token quảng cáo.",
         "",
     ]
@@ -93,7 +93,7 @@ def render_ads_success(snapshot: dict, source: Path) -> str:
         "",
         f"- Đã đọc file: `{source.name}`",
         f"- Mở kết quả tiếng Việt: `{rel}`",
-        "- Nhà máy không đổi ngân sách, giá thầu, hay chiến dịch.",
+        "- Trợ lý không đổi ngân sách, giá thầu, hay chiến dịch.",
         "- Không dùng token quảng cáo.",
         "",
     ]
