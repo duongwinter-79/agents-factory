@@ -19,6 +19,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="In mode và kill switch")
     sub.add_parser("doctor", help="Kiểm tra máy, Claude Code, MCP; không in secret")
+    sub.add_parser("setup", help="Xem trạng thái setup Gmail, Facebook, ads")
+    setup_gmail = sub.add_parser("setup-gmail", help="Ghi hộp Gmail việc chủ đã nêu")
+    setup_gmail.add_argument("--mailbox", required=True)
+    setup_gmail.add_argument("--actor", default="owner")
+    setup_facebook = sub.add_parser("setup-facebook", help="Ghi tên Page Facebook chủ đã nêu")
+    setup_facebook.add_argument("--page", required=True)
+    setup_facebook.add_argument("--actor", default="owner")
     report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
     report.add_argument("--from-samples", action="store_true")
     report.add_argument("--date")
@@ -57,6 +64,28 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "doctor":
         print(factory.doctor_report())
+        return 0
+
+    if args.cmd == "setup":
+        print(factory.setup_report())
+        return 0
+
+    if args.cmd == "setup-gmail":
+        try:
+            result = factory.setup_gmail(args.mailbox, actor=args.actor)
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps({"status": result["status"], "mailbox": result["mailbox"]}, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "setup-facebook":
+        try:
+            result = factory.setup_facebook(args.page, actor=args.actor)
+        except (PermissionError, ValueError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps({"status": result["status"], "page": result["page"]}, ensure_ascii=False))
         return 0
 
     if args.cmd == "status":

@@ -4,6 +4,12 @@ from pathlib import Path
 
 from factory.ads import analyze_and_write, refuse_ads_change
 from factory.doctor import render_doctor, run_doctor
+from factory.setup import (
+    confirm_facebook_page,
+    confirm_gmail_mailbox,
+    render_setup_status,
+    setup_status,
+)
 from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.facebook_send import supervised_post, supervised_reply
@@ -125,3 +131,15 @@ class Factory:
 
     def doctor_report(self) -> str:
         return render_doctor(self.doctor())
+
+    def setup_status(self) -> dict:
+        return setup_status(self.root)
+
+    def setup_report(self) -> str:
+        return render_setup_status(self.setup_status())
+
+    def setup_gmail(self, mailbox: str, actor: str = "owner") -> dict:
+        return confirm_gmail_mailbox(self.root, mailbox, actor=actor)
+
+    def setup_facebook(self, page: str, actor: str = "owner") -> dict:
+        return confirm_facebook_page(self.root, page, actor=actor)
