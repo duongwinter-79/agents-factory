@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from factory.connectors import load_connectors
+from factory.install import render_missing_runtime, runtime_available, runtime_install_command
 from factory.state import load_state
 
 SECRET_MARKERS = (
@@ -107,7 +108,7 @@ def _connector_secret_leak(root: Path) -> list[str]:
 def run_doctor(root: Path) -> dict:
     state = load_state(root)
     connectors = load_connectors(root)
-    runtime_ok = bool(_which("python3") or _which("python"))
+    runtime_ok = runtime_available()
     claude_path = _which("claude")
     claude_version = _run_version(["claude", "--version"]) if claude_path else None
     mcp = _mcp_status()
@@ -118,9 +119,7 @@ def run_doctor(root: Path) -> dict:
     missing: list[str] = []
 
     if not runtime_ok:
-        missing.append(
-            "Máy chưa có bộ chạy nội bộ của nhà máy. Mở `/setup` để xem một bước cài. Chủ không cần học lệnh máy."
-        )
+        missing.append(render_missing_runtime())
     if not claude_path:
         missing.append("Claude Code chưa có trên máy. Cài Claude Code và đăng nhập tài khoản Pro.")
     if api_key_set:
@@ -156,6 +155,7 @@ def run_doctor(root: Path) -> dict:
         "python": platform.python_version(),
         "python_ok": runtime_ok,
         "runtime_ok": runtime_ok,
+        "runtime_install_command": None if runtime_ok else runtime_install_command(),
         "claude_cli": bool(claude_path),
         "claude_version": claude_version,
         "anthropic_api_key_set": api_key_set,

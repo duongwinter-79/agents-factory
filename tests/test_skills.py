@@ -45,7 +45,12 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("/setup", text)
         self.assertIn("/doctor", text)
         self.assertIn("/language", text)
-        self.assertNotIn("python3", text)
+        self.assertIn("setup.cmd", text)
+        self.assertIn("./setup", text)
+        self.assertIn("winget install --id Python.Python.3.12 -e", text)
+        self.assertIn("brew install python", text)
+        self.assertNotIn("python.org", text)
+        self.assertNotIn("trang chính thức", text)
         self.assertNotIn("python -m", text)
 
 

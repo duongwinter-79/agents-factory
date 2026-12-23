@@ -1,38 +1,46 @@
 ---
 name: setup
-description: Hỏi chủ hiện tại bằng tiếng Việt trong phiên Claude Code, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không bảo chủ gõ lệnh máy. Không xin token. Không bịa địa chỉ.
+description: Chạy setup nhà máy trong terminal, hỏi chủ bằng tiếng Việt, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không xin token. Không bịa địa chỉ. Không bảo chủ tìm trang cài.
 when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail, Facebook, hoặc bắt đầu chạy agent.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[init|gmail|facebook|run]"
-allowed-tools: Bash(.claude/run-factory init *) Bash(.claude/run-factory setup *) Bash(.claude/run-factory setup-gmail *) Bash(.claude/run-factory setup-facebook *) Bash(.claude/run-factory doctor) Bash(.claude/run-factory.cmd init *) Bash(.claude/run-factory.cmd setup *) Bash(.claude/run-factory.cmd setup-gmail *) Bash(.claude/run-factory.cmd setup-facebook *) Bash(.claude/run-factory.cmd doctor) Read
+allowed-tools: Bash(./setup) Bash(./setup *) Bash(setup.cmd) Bash(setup.cmd *) Bash(./doctor) Bash(doctor.cmd) Bash(.claude/run-factory setup *) Bash(.claude/run-factory setup-gmail *) Bash(.claude/run-factory setup-facebook *) Bash(.claude/run-factory.cmd setup *) Bash(.claude/run-factory.cmd setup-gmail *) Bash(.claude/run-factory.cmd setup-facebook *) Read
 ---
 
 # Setup
 
-Mục đích: đi từng bước với chủ hiện tại trong phiên Claude Code. Nói tiếng Việt. Chủ chỉ gõ `/setup` và trả lời câu hỏi. Không bảo chủ gõ lệnh máy.
+Mục đích: setup nhà máy bằng lệnh terminal. Nói tiếng Việt. Chủ không cần học Python. Không bảo chủ mở trình duyệt tìm bộ cài.
 
 File theo chủ máy nằm local và không đẩy git. Mẫu generic nằm trong `samples/`.
 
 ## Chủ làm gì
 
-1. Mở Claude Code tại thư mục nhà máy.
-2. Gõ `/setup`.
-3. Trả lời câu hỏi bằng tiếng Việt.
+Windows:
 
-## Câu hỏi init trong phiên
+```bash
+setup.cmd
+```
 
-Hỏi lần lượt, từng câu. Để trống nếu chủ chưa nêu. Không bịa. Không hỏi token hay mật khẩu.
+macOS hoặc máy khác:
 
-1. Ngành của bạn là gì?
-2. Bạn phục vụ ai?
-3. Giọng nói với khách thế nào?
-4. Hộp Gmail việc, chỉ nếu bạn muốn nêu?
-5. Tên Page Facebook, chỉ nếu bạn muốn nêu?
+```bash
+./setup
+```
 
-Sau khi có câu trả lời, skill tự ghi khung local. Chủ không chạy lệnh.
+Skill `/setup` gọi cùng lệnh đó.
 
-Nếu máy thiếu bộ chạy nội bộ, nói một bước cài: cài Python 3 một lần từ trang chính thức, rồi mở lại Claude Code. Chủ không cần học Python.
+Lệnh hỏi lần lượt: ngành, đối tượng, giọng, Gmail việc chỉ nếu chủ nêu, tên Page nếu chủ nêu. Để trống nếu chưa nêu. Không bịa. Không hỏi token hay mật khẩu.
+
+## Nếu máy thiếu bộ chạy nội bộ
+
+Nói một lệnh terminal cho đúng máy. Không đưa link tải.
+
+- Windows: `winget install --id Python.Python.3.12 -e`
+- macOS: `brew install python`
+- Máy Linux: `sudo apt-get install -y python3`
+
+Sau lệnh đó, chạy lại `setup.cmd` hoặc `./setup`.
 
 ## Gmail việc
 
@@ -63,11 +71,12 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Cài Claude Code, đăng nhập Pro. Không set `ANTHROPIC_API_KEY` nếu muốn dùng quota Pro.
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
+- Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
 - Skill hữu ích: `/doctor`, `/language`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 
-- Không bảo chủ gõ lệnh máy.
+- Không bảo chủ mở trình duyệt tìm bộ cài.
 - Không bịa Gmail.
 - Không xin token trong chat.
 - Không đọc `.env`.

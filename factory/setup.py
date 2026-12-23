@@ -5,6 +5,12 @@ import re
 from pathlib import Path
 
 from factory.connectors import load_connectors
+from factory.install import (
+    doctor_command,
+    render_missing_runtime,
+    runtime_available,
+    setup_command,
+)
 from factory.state import write_owner_state
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -49,9 +55,15 @@ def render_setup_status(status: dict) -> str:
         "- Bắt đầu từ CSV Ads Manager. Không đổi ngân sách.",
         "",
         "## Chạy agent",
-        "- Chủ gõ `/setup` trong Claude Code. Câu hỏi init hỏi trong phiên, bằng tiếng Việt.",
+        f"- Chủ chạy `{setup_command()}` trong terminal. Câu hỏi init hỏi bằng tiếng Việt.",
+        "- Skill `/setup` gọi cùng lệnh đó.",
         "- File theo chủ máy nằm local, không đưa lên git.",
-        "- Nếu máy thiếu bộ chạy nội bộ, `/setup` nói một bước cài. Chủ không cần học lệnh máy.",
+        (
+            f"- Nếu máy thiếu bộ chạy nội bộ: {render_missing_runtime()}"
+            if not runtime_available()
+            else "- Bộ chạy nội bộ đã sẵn."
+        ),
+        f"- Kiểm tra máy: `{doctor_command()}` hoặc `/doctor`.",
         "- Mode mặc định: development. Kill switch mặc định bật.",
         "- Gửi hiện chỉ là gửi giả, cần chủ approve.",
         "- Báo cáo ngày: `/daily-report`. Hàng chờ: `/approval-queue`.",
