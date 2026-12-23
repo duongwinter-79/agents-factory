@@ -1,0 +1,10 @@
+{
+  "sample": true,
+  "industry": null,
+  "audience": null,
+  "tone": null,
+  "approved_phrasing": [],
+  "forbidden_words": [],
+  "industry_terms": [],
+  "note": "File mẫu. Chủ hiện tại điền ngành, đối tượng, giọng, cách nói, từ cấm, và thuật ngữ. Không bịa loại hình kinh doanh. Không lấy giọng của người thử máy. File này chỉ giữ cách nói. Giá, giờ, chính sách nằm trong knowledge/."
+}

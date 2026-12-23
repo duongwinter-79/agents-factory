@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+
+# Per-user local context at repo root — not pushed. Samples live under samples/.
+/knowledge/
+/language/style.json
+/language/corrections.jsonl
+/queue/
+/drafts/
+/logs/
+/reports/
+/state/
+/connectors/*.json

@@ -1,0 +1,2 @@
+{"at": "2026-12-23T10:00:00+07:00", "date": "2026-12-23", "kind": "send_refused", "id": "fb-hours-001", "mode": "development", "lane": "owner", "source": "facebook_messenger", "result": "refused", "reason": "thiếu duyệt của chủ", "usage": "usage not read"}
+{"at": "2026-12-23T10:05:00+07:00", "date": "2026-12-23", "kind": "send_refused", "id": "fb-hours-001", "mode": "development", "lane": "owner", "source": "facebook_messenger", "result": "refused", "reason": "kill switch đang bật", "usage": "usage not read"}

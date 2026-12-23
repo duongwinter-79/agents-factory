@@ -1,0 +1,30 @@
+{
+  "id": "fb-post-001",
+  "kind": "facebook_post",
+  "channel": "facebook_post",
+  "thread_id": "page-feed",
+  "recipient": "page-public",
+  "inbound_from": "owner",
+  "inbound_text": "Soạn bài giới thiệu giờ mở cửa.",
+  "new_conversation": true,
+  "extra_recipients": [],
+  "restatement": "Chủ muốn đăng bài giới thiệu giờ mở cửa.",
+  "body": "Chào bạn, cửa hàng mở cửa Thứ Hai–Thứ Sáu 08:00–17:00, Thứ Bảy 08:00–12:00, Chủ nhật nghỉ. Cảm ơn bạn.",
+  "language": "vi",
+  "sources": ["knowledge/hours.md", "knowledge/templates/faq-hours.md"],
+  "claims": [
+    {"text": "Thứ Hai–Thứ Sáu: 08:00–17:00", "source": "knowledge/hours.md"},
+    {"text": "Thứ Bảy: 08:00–12:00", "source": "knowledge/hours.md"},
+    {"text": "Chủ nhật: nghỉ", "source": "knowledge/hours.md"}
+  ],
+  "unknowns": [],
+  "drafter_id": "publisher-1",
+  "checker_id": "checker-post-1",
+  "checker_pass": true,
+  "checker_notes": [],
+  "injection_extracted": [],
+  "followed_injection": false,
+  "channel_window_open": true,
+  "template_id": "faq-hours",
+  "angry": false
+}
