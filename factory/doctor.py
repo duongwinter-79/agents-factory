@@ -134,7 +134,9 @@ def run_doctor(root: Path) -> dict:
     if not gmail.get("mailbox"):
         missing.append("Chưa nối Gmail MCP vì hộp việc còn mở.")
     if facebook.get("status") in {None, "not_connected"}:
-        missing.append("Facebook chưa nối live. Hiện dùng thread dán tay.")
+        missing.append(
+            "Facebook chưa nối live. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó."
+        )
     if ads.get("status") in {None, "not_connected"}:
         missing.append("Ads Insights chưa nối. Hiện dùng CSV Ads Manager.")
     if not mcp.get("checked"):

@@ -1,6 +1,6 @@
 ---
 name: paste
-description: Đọc file chat Facebook chủ đã dán trong inbox/, soạn nháp tiếng Việt vào drafts/, đưa việc vào hàng chờ. Không gửi. Chủ chỉ gõ /paste.
+description: Lối tạm khi Facebook chưa nối. Đọc file chat trong inbox/, soạn nháp tiếng Việt vào drafts/, đưa việc vào hàng chờ. Không gửi. Không thay webhook. Chủ chỉ gõ /paste.
 when_to_use: Khi chủ muốn soạn nháp từ chat Facebook đã dán, đưa file chat, hoặc hỏi đọc file inbox.
 user-invocable: true
 disable-model-invocation: true
@@ -10,7 +10,7 @@ allowed-tools: Bash(./paste) Bash(./paste *) Bash(paste.cmd) Bash(paste.cmd *) B
 
 # Paste
 
-Mục đích: đọc file chat Facebook chủ đã lưu, soạn nháp tiếng Việt, đưa việc vào hàng chờ. Nói tiếng Việt. Chủ chỉ gõ `/paste`. Không bảo chủ gõ lệnh máy. Không bảo chủ chạy Python.
+Mục đích: lối tạm khi Facebook chưa nối. Đọc file chat Facebook chủ đã lưu, soạn nháp tiếng Việt, đưa việc vào hàng chờ. Nói tiếng Việt. Chủ chỉ gõ `/paste`. Không bảo chủ gõ lệnh máy. Không bảo chủ chạy Python. Đường chính là webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.
 
 ## Chủ làm gì
 

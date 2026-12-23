@@ -81,9 +81,13 @@ class SkillFileTests(unittest.TestCase):
         guide = (REPO_ROOT / "docs" / "external-service-setup.md").read_text(encoding="utf-8")
         self.assertIn("Trợ lý", guide)
         self.assertIn("Meta Business Agent", guide)
-        self.assertIn("/approval-queue", guide)
+        self.assertIn("webhook", guide)
+        self.assertIn("Callback URL", guide)
+        self.assertIn("Conversation routing", guide)
+        self.assertIn("Meta không có bước đóng gói Trợ lý", guide)
+        self.assertIn("Dán chat không phải đường chính", guide)
         self.assertIn("inbox/", guide)
-        self.assertNotIn("Meta Business Agent: trợ lý", guide)
+        self.assertNotIn("Instagram Direct", guide)
 
 
 if __name__ == "__main__":

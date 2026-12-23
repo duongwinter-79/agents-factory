@@ -38,7 +38,7 @@ macOS hoặc máy khác:
 
 `setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
 
-Để file chat Facebook `.txt` vào `inbox/`, rồi chạy `paste.cmd` hoặc `./paste`. Skill `/paste` gọi cùng lệnh. Nháp tiếng Việt ghi vào `drafts/`. Việc vào hàng chờ. Chưa gửi.
+Facebook live chưa nối. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó. Khi chưa nối, `paste.cmd` hoặc `./paste` chỉ là lối tạm: đọc file trong `inbox/`, soạn nháp, đưa vào hàng chờ. Chưa gửi.
 
 Để file CSV Ads Manager vào `ads/`, rồi chạy `ads-csv.cmd` hoặc `./ads-csv`. Skill `/ads-csv` gọi cùng lệnh. Kết quả tiếng Việt ghi vào `reports/ads/`. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
 
@@ -55,7 +55,7 @@ Rồi chạy lại setup.
 - `/setup` — gọi lệnh setup, hỏi chủ bằng tiếng Việt
 - `/doctor` — gọi lệnh doctor; không in secret
 - `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
-- `/paste` — đọc file chat trong `inbox/`, soạn nháp tiếng Việt, đưa vào hàng chờ
+- `/paste` — lối tạm khi Facebook chưa nối: đọc file chat trong `inbox/`, soạn nháp, đưa vào hàng chờ
 - `/ads-csv` — đọc CSV trong `ads/`, viết kết quả tiếng Việt vào `reports/ads/`
 - `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
 - `/approval-queue` — hàng chờ và yes/no một việc
@@ -64,6 +64,6 @@ Rồi chạy lại setup.
 
 Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
 
-Hướng dẫn thử trợ lý và nối Gmail, Facebook, quảng cáo, chatbot, video: `docs/external-service-setup.md`.
+Hướng dẫn cài và nối Trợ lý: `docs/external-service-setup.md`. Mục tiêu là nhận tin khách trên Page. Dán chat chỉ là lối tạm khi chưa có webhook.
 
 Kế hoạch: `plans/agents-factory.plan.md`.

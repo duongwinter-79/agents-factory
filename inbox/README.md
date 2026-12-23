@@ -1,6 +1,8 @@
 # Thư mục chat dán tay
 
-Để file chat Facebook thật vào thư mục này.
+Đây là lối tạm khi Facebook chưa nối. Đường chính là webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.
+
+Khi chưa nối, để file chat Facebook thật vào thư mục này.
 
 Mỗi file là một file chữ `.txt`. Trợ lý đọc các dòng:
 

@@ -58,7 +58,8 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
-- Chưa nối live: chủ để file chat `.txt` vào `inbox/`, rồi gõ `/paste`.
+- Mục tiêu là nhận tin Page. Meta bắt webhook HTTPS công khai. Máy nhà chưa có địa chỉ đó.
+- Khi chưa nối, `/paste` chỉ là lối tạm. Không phải đường chính.
 - Không mở webhook. Không làm Instagram.
 
 ## Ads
