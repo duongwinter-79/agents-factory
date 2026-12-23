@@ -27,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     setup_facebook.add_argument("--page", required=True)
     setup_facebook.add_argument("--actor", default="owner")
     sub.add_parser("queue", help="Hiện việc đang chờ chủ")
+    kill = sub.add_parser("kill-switch", help="Xem kill switch; chủ bật hoặc tắt")
+    kill.add_argument("--on", action="store_true")
+    kill.add_argument("--off", action="store_true")
+    kill.add_argument("--actor", default="owner")
     decide = sub.add_parser("decide", help="Chủ ghi yes hoặc no cho một việc")
     decide.add_argument("item_id")
     decide.add_argument("--yes", action="store_true")
@@ -96,6 +100,30 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "queue":
         print(factory.queue_report())
+        return 0
+
+    if args.cmd == "kill-switch":
+        if args.on and args.off:
+            print("Chọn --on hoặc --off, không chọn cả hai.")
+            return 2
+        if args.on or args.off:
+            try:
+                factory.owner_set_kill_switch(args.on, actor=args.actor)
+            except PermissionError as exc:
+                print(str(exc))
+                return 2
+        state = factory.state()
+        print("# Kill switch")
+        print(f"- Trạng thái: {'bật' if state.kill_switch_on else 'tắt'}")
+        print(f"- Mode: {state.mode}")
+        if state.kill_switch_on:
+            print("- Gửi, đăng, forward, xóa, đổi ads đang bị chặn.")
+            print("- Chỉ chủ được tắt. Agent không tự tắt.")
+            print("- Chủ tắt bằng cách sửa state/kill_switch thành off, hoặc:")
+            print("  python3 -m factory kill-switch --off --actor owner")
+        else:
+            print("- Kill switch đang tắt. Chủ có thể bật lại:")
+            print("  python3 -m factory kill-switch --on --actor owner")
         return 0
 
     if args.cmd == "decide":
