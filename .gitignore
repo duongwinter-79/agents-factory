@@ -11,6 +11,9 @@ drafts/*
 !drafts/.gitkeep
 queue/*
 !queue/.gitkeep
+!queue/approvals/
+queue/approvals/*
+!queue/approvals/.gitkeep
 reports/daily/*
 !reports/daily/.gitkeep
 reports/ads/*

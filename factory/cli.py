@@ -26,6 +26,12 @@ def main(argv: list[str] | None = None) -> int:
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi tên Page Facebook chủ đã nêu")
     setup_facebook.add_argument("--page", required=True)
     setup_facebook.add_argument("--actor", default="owner")
+    sub.add_parser("queue", help="Hiện việc đang chờ chủ")
+    decide = sub.add_parser("decide", help="Chủ ghi yes hoặc no cho một việc")
+    decide.add_argument("item_id")
+    decide.add_argument("--yes", action="store_true")
+    decide.add_argument("--no", action="store_true")
+    decide.add_argument("--actor", default="owner")
     report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
     report.add_argument("--from-samples", action="store_true")
     report.add_argument("--date")
@@ -86,6 +92,22 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc))
             return 2
         print(json.dumps({"status": result["status"], "page": result["page"]}, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "queue":
+        print(factory.queue_report())
+        return 0
+
+    if args.cmd == "decide":
+        if args.yes == args.no:
+            print("Cần đúng một lựa chọn: --yes hoặc --no.")
+            return 2
+        try:
+            result = factory.decide(args.item_id, approve=args.yes, actor=args.actor)
+        except (PermissionError, FileNotFoundError) as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "status":

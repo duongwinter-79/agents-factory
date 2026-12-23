@@ -14,6 +14,7 @@ from factory.allowlist import check_tool
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
+from factory.approval_queue import record_decision, render_queue
 from factory.promote import (
     check_promotion,
     demote,
@@ -143,3 +144,9 @@ class Factory:
 
     def setup_facebook(self, page: str, actor: str = "owner") -> dict:
         return confirm_facebook_page(self.root, page, actor=actor)
+
+    def queue_report(self) -> str:
+        return render_queue(self.root)
+
+    def decide(self, item_id: str, *, approve: bool, actor: str = "owner") -> dict:
+        return record_decision(self.root, item_id, approve=approve, actor=actor)
