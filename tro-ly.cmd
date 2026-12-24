@@ -1,5 +1,5 @@
 @echo off
-REM Opens the assistant. Options: --new --status --stop --icon on/off --startup on/off
+REM Opens the dashboard. Options: --chat --new --status --stop --icon on/off --startup on/off
 cd /d "%~dp0"
 setlocal
 set "PY="

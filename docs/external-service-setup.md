@@ -50,7 +50,7 @@ Lệnh này kiểm tra máy, hỏi tên và công việc của bạn, hỏi Tr�
 
 Trong Claude Code, Trợ lý sẽ dẫn bạn đi nốt các bước còn lại, mỗi lần một bước. Bước quan trọng nhất là `/learn`: Trợ lý tìm hiểu công việc của bạn, tóm tắt lại để bạn kiểm tra và cho biết đã hiểu đủ để làm việc chưa.
 
-Sau này, bạn mở lại Trợ lý bằng biểu tượng **Trợ lý** ngoài màn hình, hoặc chạy `tro-ly.cmd` hay `./tro-ly`. Đóng cửa sổ không làm mất cuộc trò chuyện.
+Sau này, bạn mở **Sổ việc** bằng biểu tượng **Trợ lý** ngoài màn hình, hoặc chạy `tro-ly.cmd` hay `./tro-ly`. Bạn giao việc và xem kết quả ở đó. Đóng cửa sổ không làm mất cuộc trò chuyện; muốn mở lại, bấm **Trò chuyện** trong Sổ việc.
 
 Bất cứ lúc nào, bạn cũng có thể kiểm tra xem còn thiếu gì.
 

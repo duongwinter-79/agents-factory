@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import webbrowser
 from dataclasses import dataclass
+from pathlib import Path
 
 CONNECTORS_PAGE = "https://claude.ai/customize/connectors"
 # `claude mcp add --web` opens the connect page for one service.
@@ -33,14 +34,14 @@ class ConnectionProblem(ValueError):
     pass
 
 
-def _claude(*args: str, timeout: int = 60) -> subprocess.CompletedProcess | None:
+def _claude(*args: str, timeout: int = 60, cwd: Path | None = None) -> subprocess.CompletedProcess | None:
     program = shutil.which("claude")
     if not program:
         return None
     try:
         return subprocess.run(
             [program, *args], check=False, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=timeout, stdin=subprocess.DEVNULL,
+            timeout=timeout, cwd=cwd, stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

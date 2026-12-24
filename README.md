@@ -29,21 +29,33 @@ Trợ lý sẽ dẫn bạn đi từng bước:
 
 Nếu dừng giữa chừng, bạn cứ chạy lại `setup` hoặc gõ `/setup` trong Claude Code. Trợ lý sẽ làm tiếp từ bước còn thiếu.
 
+## Giao việc và xem kết quả trong Sổ việc
+
+Bấm biểu tượng **Trợ lý** hoặc chạy `tro-ly.cmd` để mở **Sổ việc** trong trình duyệt. Đây là nơi bạn làm việc với Trợ lý hằng ngày, nên bạn không phải tìm lại trong cuộc trò chuyện.
+
+- **Giao việc:** viết việc cần làm như khi nhờ một đồng nghiệp, thêm hạn nếu có, rồi bấm **Giao việc**. Mỗi việc chạy riêng, nên bạn giao được nhiều việc cùng lúc. Bấm **Để sau** nếu bạn chỉ muốn ghi lại.
+- **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách và được đánh dấu đỏ.
+- **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đã xong**.
+- **Hiểu biết, Kết nối, Nhật ký:** xem Trợ lý hiểu gì về công việc của bạn, còn bước cài đặt nào chưa xong, và Trợ lý đã thay đổi gì trong các dịch vụ thật.
+
+Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, bạn bấm **Mở để trả lời** và đồng ý trong cửa sổ vừa hiện ra. Sổ việc không đồng ý thay bạn được, và cũng không tắt được kill switch.
+
 ## Mở, dừng và cho tự khởi động
 
-Trợ lý chạy nền trên máy, tách khỏi cửa sổ bạn đang xem. Bạn đóng cửa sổ thì cuộc trò chuyện vẫn còn, và mở lại là làm tiếp từ chỗ cũ.
+Trợ lý chạy nền trên máy, tách khỏi cửa sổ bạn đang xem. Bạn đóng Sổ việc hay cửa sổ trò chuyện thì việc vẫn chạy tiếp.
 
 | Việc cần làm | Windows | macOS hoặc Linux |
 |---|---|---|
-| Mở Trợ lý | Bấm biểu tượng **Trợ lý**, hoặc `tro-ly.cmd` | `./tro-ly` |
+| Mở Sổ việc | Bấm biểu tượng **Trợ lý**, hoặc `tro-ly.cmd` | `./tro-ly` |
+| Mở cuộc trò chuyện | `tro-ly.cmd --chat` | `./tro-ly --chat` |
 | Bắt đầu cuộc trò chuyện mới | `tro-ly.cmd --new` | `./tro-ly --new` |
 | Xem Trợ lý có đang chạy không | `tro-ly.cmd --status` | `./tro-ly --status` |
 | Dừng hẳn | `tro-ly.cmd --stop` | `./tro-ly --stop` |
 | Đặt hoặc gỡ biểu tượng | `tro-ly.cmd --icon on` hoặc `off` | chưa có |
 | Tự mở khi đăng nhập Windows, hoặc thôi | `tro-ly.cmd --startup on` hoặc `off` | chưa có |
 
-- Nếu Trợ lý đang làm dở một việc, nó vẫn làm tiếp sau khi bạn đóng cửa sổ. Khi cần bạn đồng ý, nó dừng lại và chờ bạn mở ra.
-- Khi bạn tắt máy, Trợ lý cũng dừng. Lần sau mở lại, cuộc trò chuyện cũ vẫn còn, nhưng việc đang làm dở thì bạn cần nhắc nó làm tiếp.
+- Nếu Trợ lý đang làm dở một việc, nó vẫn làm tiếp sau khi bạn đóng trang. Khi cần bạn đồng ý, nó dừng lại và chờ.
+- Khi bạn tắt máy, Trợ lý cũng dừng. Lần sau mở lại, việc đang làm dở nằm trong nhóm **Cần bạn**, và bạn bấm **Làm tiếp**.
 - Sau khi `/learn` lưu hiểu biết mới, hãy dùng `--new` để Trợ lý áp dụng đầy đủ.
 - Biểu tượng trỏ đến thư mục này. Nếu bạn chuyển thư mục đi chỗ khác, hãy chạy lại `tro-ly.cmd --icon on`, và cả `--startup on` nếu bạn đang dùng.
 
@@ -54,7 +66,7 @@ Trợ lý chạy nền trên máy, tách khỏi cửa sổ bạn đang xem. Bạ
 - **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
 - **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.
 
-Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 
@@ -94,6 +106,7 @@ macOS hoặc Linux:
 ```
 
 - **`setup`** dẫn bạn đi qua các bước cài đặt rồi mở Claude Code. Bạn chạy lại lúc nào cũng được.
+- **`tro-ly`** mở Sổ việc để bạn giao việc và xem kết quả.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
 - **`approve`** hiện lần lượt từng bản nháp trả lời trên Page và yêu cầu bạn gõ mã để duyệt.
 - **`kill-switch --off`** tắt kill switch để cho phép gửi.

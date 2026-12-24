@@ -18,6 +18,7 @@ IGNORED_PATHS = (
     "logs/audit.jsonl",
     "reports/daily/today.md",
     "state/mode",
+    "tasks/0a1b2c3d/result.md",
     "connectors/facebook.json",
     "learning/business.md",
     "ads/so-lieu-that.csv",

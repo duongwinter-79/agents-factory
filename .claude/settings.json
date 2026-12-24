@@ -58,7 +58,28 @@
       "Bash(./.claude/run-factory read-doc *)",
       "PowerShell(.claude/run-factory.cmd read-doc *)",
       "PowerShell(./.claude/run-factory.cmd read-doc *)",
-      "PowerShell(.\\.claude\\run-factory.cmd read-doc *)"
+      "PowerShell(.\\.claude\\run-factory.cmd read-doc *)",
+      "Bash(.claude/run-factory task list)",
+      "Bash(./.claude/run-factory task list)",
+      "PowerShell(.claude/run-factory.cmd task list)",
+      "PowerShell(./.claude/run-factory.cmd task list)",
+      "PowerShell(.\\.claude\\run-factory.cmd task list)",
+      "Bash(.claude/run-factory task show *)",
+      "Bash(./.claude/run-factory task show *)",
+      "PowerShell(.claude/run-factory.cmd task show *)",
+      "PowerShell(./.claude/run-factory.cmd task show *)",
+      "PowerShell(.\\.claude\\run-factory.cmd task show *)",
+      "Bash(.claude/run-factory task add *)",
+      "Bash(./.claude/run-factory task add *)",
+      "PowerShell(.claude/run-factory.cmd task add *)",
+      "PowerShell(./.claude/run-factory.cmd task add *)",
+      "PowerShell(.\\.claude\\run-factory.cmd task add *)",
+      "Bash(.claude/run-factory task state *)",
+      "Bash(./.claude/run-factory task state *)",
+      "PowerShell(.claude/run-factory.cmd task state *)",
+      "PowerShell(./.claude/run-factory.cmd task state *)",
+      "PowerShell(.\\.claude\\run-factory.cmd task state *)",
+      "Edit(/tasks/**)"
     ],
     "ask": [
       "Edit(/knowledge/**)",
@@ -70,6 +91,7 @@
       "PowerShell(*run-factory* connect *)"
     ],
     "deny": [
+      "Edit(/tasks/*/task.json)",
       "Edit(/state/**)",
       "Edit(/queue/approvals/**)",
       "Edit(/logs/**)"

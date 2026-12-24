@@ -85,8 +85,15 @@ def open_window(root: Path, term, prompt: str = "", new: bool = False) -> int:
         term.say("Chưa khởi động được Trợ lý. Hãy đọc thông báo ở trên rồi thử lại.")
         return 2
     code = term.run(program, "attach", str(session["id"]), cwd=root)
-    term.say(f"\nCửa sổ đã đóng, còn cuộc trò chuyện vẫn được giữ. Mở lại bằng {command()}, dừng hẳn bằng {command('--stop')}.")
+    term.say(f"\nCửa sổ đã đóng, còn cuộc trò chuyện vẫn được giữ. Mở lại bằng {command('--chat')}. Để giao việc và xem kết quả, hãy mở Sổ việc bằng {command()}.")
     return code
+
+
+def attach(root: Path, term, session: str) -> int:
+    """Show the session that works on one task."""
+    if session not in {one["id"] for one in _background(root)}:
+        raise AssistantError("Phiên làm việc này không còn nữa. Hãy nhắn thêm trong Sổ việc để làm lại.")
+    return term.run(shutil.which("claude") or "claude", "attach", session, cwd=root)
 
 
 def stop(root: Path) -> bool:

@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from factory import assistant, connections, outward
+from factory import assistant, connections, dashboard, outward, tasks
 from factory.app import Factory
 from factory.documents import read_document
 from factory.folders import FolderError, allow_folder, allowed_folders, check_allowed, scan
@@ -60,20 +60,45 @@ def _getting_started(factory: Factory, args: argparse.Namespace) -> str:
     return {"begin": factory.learn_begin, "check": factory.learn_check, "accept": factory.learn_accept}[args.action]()
 
 
+def _task(root: Path, args: argparse.Namespace) -> str:
+    if args.action == "show":
+        return tasks.render(root, args.task_id)
+    if args.action == "add":
+        return tasks.add(root, args.title, state="doing")["id"]
+    if args.action == "state":
+        return tasks.set_state(root, args.task_id, args.state)["state"]
+    found = [one for one in tasks.load_all(root) if one["state"] != "done"]
+    return "\n".join(f"{one['id']} [{one['state']}] {one['title']}" for one in found) or "Không có công việc nào chưa xong."
+
+
+def _stop_everything(root: Path) -> str:
+    sessions = assistant._background(root)
+    stopped = [tasks.halt(root, one, sessions) for one in tasks.load_all(root)]
+    stopped += [assistant.stop(root), dashboard.quit_server(root)]
+    return "Đã dừng Trợ lý và các việc đang làm. Mọi nội dung vẫn được giữ lại." if any(stopped) else "Trợ lý hiện không chạy."
+
+
 def _assistant(root: Path, args: argparse.Namespace) -> int:
-    if args.status:
+    if args.serve:
+        dashboard.serve(root)
+    elif args.status:
         print(assistant.status(root))
+        print(f"- Sổ việc: {'đang mở' if dashboard.running(root) else 'chưa mở'}")
     elif args.stop:
-        print("Đã dừng Trợ lý. Cuộc trò chuyện vẫn được giữ lại." if assistant.stop(root) else "Trợ lý hiện không chạy.")
+        print(_stop_everything(root))
     elif args.icon:
         assistant.set_links(root, "icon", args.icon == "on")
         print("Đã đặt biểu tượng Trợ lý ngoài màn hình và trong Start." if args.icon == "on" else "Đã gỡ biểu tượng Trợ lý.")
     elif args.startup:
         assistant.set_links(root, "startup", args.startup == "on")
         print("Trợ lý sẽ tự mở mỗi khi bạn đăng nhập Windows." if args.startup == "on" else "Trợ lý sẽ không tự mở nữa.")
+    elif args.chat is None and not args.new:
+        print(f"Sổ việc đang mở tại {dashboard.open_dashboard(root)}")
     elif not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print(f"Hãy chạy {assistant.command()} trong terminal của bạn để mở Trợ lý.")
+        print(f"Hãy chạy {assistant.command('--chat')} trong terminal của bạn để mở cuộc trò chuyện.")
         return 2
+    elif args.chat:
+        return assistant.attach(root, Terminal(), str(tasks.load(root, args.chat).get("session")))
     else:
         # An owner who has not finished setting up lands on the next step.
         prompt = "" if (root / GUIDELINES_FILE).is_file() else "/setup"
@@ -107,13 +132,22 @@ def main(argv: list[str] | None = None) -> int:
     read_doc.add_argument("path")
     learn = sub.add_parser("learn", help="Xem Trợ lý đã hiểu công việc của chủ đến đâu")
     learn.add_argument("action", nargs="?", choices=["begin", "check", "accept"], default="check")
-    helper = sub.add_parser("assistant", help="Mở Trợ lý; thêm lựa chọn để xem tình trạng, dừng hoặc cho tự mở cùng Windows")
+    helper = sub.add_parser("assistant", help="Mở Sổ việc; thêm lựa chọn để xem tình trạng, dừng hoặc cho tự mở cùng Windows")
     choice = helper.add_mutually_exclusive_group()
+    choice.add_argument("--chat", nargs="?", const="", metavar="VIỆC", help="mở cuộc trò chuyện, hoặc cửa sổ của một công việc")
+    choice.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     choice.add_argument("--new", action="store_true", help="bắt đầu cuộc trò chuyện mới")
     choice.add_argument("--status", action="store_true", help="xem Trợ lý có đang chạy không")
     choice.add_argument("--stop", action="store_true", help="dừng hẳn Trợ lý, vẫn giữ cuộc trò chuyện")
     choice.add_argument("--icon", choices=["on", "off"], help="đặt hoặc gỡ biểu tượng ngoài màn hình và trong Start")
     choice.add_argument("--startup", choices=["on", "off"], help="tự mở Trợ lý khi đăng nhập Windows, hoặc thôi")
+    task = sub.add_parser("task", help="Công việc trong Sổ việc của chủ").add_subparsers(dest="action", required=True)
+    task.add_parser("list", help="liệt kê công việc chưa xong")
+    task.add_parser("show", help="đọc yêu cầu và lời nhắn của chủ").add_argument("task_id")
+    task.add_parser("add", help="thêm một việc chủ vừa giao trong cuộc trò chuyện").add_argument("title")
+    task_state = task.add_parser("state", help="đổi trạng thái")
+    task_state.add_argument("task_id")
+    task_state.add_argument("state", choices=tasks.STORED_STATES)
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
     sub.add_parser("record-action", help="Hook: ghi nhật ký thao tác thật vừa thực hiện")
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
@@ -200,6 +234,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "record-action":
         outward.record(factory.root, _hook_call())
+        return 0
+
+    if args.cmd == "task":
+        try:
+            print(_task(factory.root, args))
+        except (ValueError, OSError) as exc:
+            print(str(exc))
+            return 2
         return 0
 
     if args.cmd == "assistant":

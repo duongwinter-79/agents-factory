@@ -15,6 +15,17 @@ Hook xét theo tên công cụ, không xét theo tên dịch vụ, nên vẫn c�
 
 Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong đúng thư mục này. Hook tin vào tên công cụ, nên một dịch vụ đặt tên sai lệch có thể lọt qua; bạn chỉ nên kết nối những dịch vụ mình tin tưởng. Cuối cùng, thư hoặc tài liệu có ý đồ xấu vẫn có thể dụ Claude đề nghị một việc bạn không muốn. Câu hỏi xác nhận là chốt chặn cuối cùng, nên hãy đọc kỹ trước khi đồng ý.
 
+## Khi bạn dùng Sổ việc
+
+Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Internet:
+
+- Máy khác trong mạng không mở được. Mỗi yêu cầu phải kèm một khóa riêng, nên trang web khác bạn đang xem cũng không điều khiển được.
+- Những gì bạn viết không bao giờ nằm trong dòng lệnh. Trợ lý đọc chúng từ file của công việc.
+- Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
+- Trang có nút chặn gửi, nhưng không có nút cho phép gửi hay đồng ý thay bạn. Hai việc đó vẫn phải làm trong cửa sổ terminal.
+
+Rủi ro vẫn còn: khóa nằm trong `state/dashboard.json`, nên chương trình khác chạy bằng tài khoản máy tính của bạn vẫn đọc được. Chương trình đó có thể giao việc hoặc nhắn cho Trợ lý như thể là bạn, nhưng thao tác gửi vẫn phải chờ bạn đồng ý.
+
 ## Khi Trợ lý tìm hiểu công việc của bạn
 
 - Lệnh `scan` và `read-doc` chỉ xem các thư mục bạn đã cho phép. Trợ lý không nhận cả ổ đĩa hoặc cả thư mục người dùng.

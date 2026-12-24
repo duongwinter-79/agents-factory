@@ -1,5 +1,5 @@
 #!/bin/sh
-# Opens the assistant. Options: --new --status --stop
+# Opens the dashboard. Options: --chat --new --status --stop
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 cd "$ROOT" || exit 1
 
