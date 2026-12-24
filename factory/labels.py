@@ -7,8 +7,6 @@ MODES = {"development": "development (thử nghiệm)", "production": "productio
 CONNECTIONS = {
     "connected": "đã kết nối",
     "not_connected": "chưa kết nối",
-    "unconfirmed": "chưa xác nhận",
-    "named_unconnected": "đã khai báo, chưa kết nối",
     "named_paste": "đã khai báo Page, chưa kết nối",
     "error": "không đọc được file cấu hình",
 }
@@ -26,7 +24,6 @@ CHANNELS = {
     "messenger": "Tin nhắn Messenger",
     "facebook_comment": "Bình luận Facebook",
     "facebook_post": "Bài đăng Facebook",
-    "gmail": "Gmail",
 }
 
 KINDS = {

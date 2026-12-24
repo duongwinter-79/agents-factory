@@ -6,7 +6,6 @@ from factory.audit import append_event, read_events
 from factory.facts import FAQ, render_faq
 from factory.knowledge import list_knowledge_files
 from factory.labels import PROMOTION_CHECKS, label
-from factory.lanes import OWNER_ONLY_CHANNELS
 from factory.paths import REPO_ROOT
 from factory.state import load_state, write_owner_state
 
@@ -40,7 +39,7 @@ def _gates_ok(event: dict) -> bool:
     )
 
 
-def _still_sample(root: Path) -> list[str]:
+def still_sample(root: Path) -> list[str]:
     """Fact files that still hold the example shop's hours, prices or address."""
     same = []
     for _template, relative, _placeholder in FAQ.values():
@@ -79,12 +78,10 @@ def check_promotion(root: Path) -> dict:
     )
     knowledge_files = set(list_knowledge_files(root))
     missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files]
-    sample_knowledge = _still_sample(root)
+    sample_knowledge = still_sample(root)
     auto_types = state.lane_config.auto_types
-    # Replies on a channel that never sends by itself say nothing about the ones that will.
-    evidence = [event for event in development_owner_sends if event.get("source") not in OWNER_ONLY_CHANNELS]
-    supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
-    tried_kinds = {event.get("draft_kind") for event in evidence}
+    supervised = {event.get("draft_hash") for event in development_owner_sends if event.get("draft_hash")}
+    tried_kinds = {event.get("draft_kind") for event in development_owner_sends}
     template_problems = [
         reply.problem for kind in auto_types if (reply := render_faq(root, kind)).problem
     ]

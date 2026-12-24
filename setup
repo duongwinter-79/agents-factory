@@ -1,5 +1,5 @@
 #!/bin/sh
-# Terminal setup for the factory. Asks the owner in Vietnamese.
+# Prepares the machine, asks a few questions in Vietnamese, then opens the assistant.
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 cd "$ROOT" || exit 1
 
@@ -18,9 +18,9 @@ missing_runtime() {
 }
 
 if python3 -c "" >/dev/null 2>&1; then
-  exec python3 -m factory setup --init "$@"
+  exec python3 -m factory setup --guide "$@"
 fi
 if python -c "" >/dev/null 2>&1; then
-  exec python -m factory setup --init "$@"
+  exec python -m factory setup --guide "$@"
 fi
 missing_runtime

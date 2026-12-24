@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from factory.doctor import run_doctor
+from factory.doctor import render_doctor, run_doctor
 from factory.setup import confirm_facebook_page
 from tests.helpers import make_root
 
@@ -14,8 +14,8 @@ class FacebookStatusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_root(Path(tmp), kill="on")
             confirm_facebook_page(root, "Trang thử")
-            missing = "\n".join(run_doctor(root)["missing"])
-        self.assertIn("Facebook chưa kết nối", missing)
+            text = render_doctor(run_doctor(root, []))
+        self.assertIn("chưa đọc và chưa trả lời trực tiếp được", text)
 
 
 if __name__ == "__main__":

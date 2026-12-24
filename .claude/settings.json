@@ -1,52 +1,86 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(.claude/run-factory setup)",
+      "Bash(./.claude/run-factory setup)",
+      "PowerShell(.claude/run-factory.cmd setup)",
+      "PowerShell(./.claude/run-factory.cmd setup)",
+      "PowerShell(.\\.claude\\run-factory.cmd setup)",
+      "Bash(.claude/run-factory setup --skip *)",
+      "Bash(./.claude/run-factory setup --skip *)",
+      "PowerShell(.claude/run-factory.cmd setup --skip *)",
+      "PowerShell(./.claude/run-factory.cmd setup --skip *)",
+      "PowerShell(.\\.claude\\run-factory.cmd setup --skip *)",
+      "Bash(.claude/run-factory init)",
+      "Bash(./.claude/run-factory init)",
+      "PowerShell(.claude/run-factory.cmd init)",
+      "PowerShell(./.claude/run-factory.cmd init)",
+      "PowerShell(.\\.claude\\run-factory.cmd init)",
+      "Bash(.claude/run-factory profile *)",
+      "Bash(./.claude/run-factory profile *)",
+      "PowerShell(.claude/run-factory.cmd profile *)",
+      "PowerShell(./.claude/run-factory.cmd profile *)",
+      "PowerShell(.\\.claude\\run-factory.cmd profile *)",
+      "Bash(.claude/run-factory doctor)",
+      "Bash(./.claude/run-factory doctor)",
+      "PowerShell(.claude/run-factory.cmd doctor)",
+      "PowerShell(./.claude/run-factory.cmd doctor)",
+      "PowerShell(.\\.claude\\run-factory.cmd doctor)",
+      "Bash(.claude/run-factory learn)",
+      "Bash(./.claude/run-factory learn)",
+      "PowerShell(.claude/run-factory.cmd learn)",
+      "PowerShell(./.claude/run-factory.cmd learn)",
+      "PowerShell(.\\.claude\\run-factory.cmd learn)",
+      "Bash(.claude/run-factory learn begin)",
+      "Bash(./.claude/run-factory learn begin)",
+      "PowerShell(.claude/run-factory.cmd learn begin)",
+      "PowerShell(./.claude/run-factory.cmd learn begin)",
+      "PowerShell(.\\.claude\\run-factory.cmd learn begin)",
+      "Bash(.claude/run-factory learn check)",
+      "Bash(./.claude/run-factory learn check)",
+      "PowerShell(.claude/run-factory.cmd learn check)",
+      "PowerShell(./.claude/run-factory.cmd learn check)",
+      "PowerShell(.\\.claude\\run-factory.cmd learn check)",
+      "Bash(.claude/run-factory scan)",
+      "Bash(./.claude/run-factory scan)",
+      "PowerShell(.claude/run-factory.cmd scan)",
+      "PowerShell(./.claude/run-factory.cmd scan)",
+      "PowerShell(.\\.claude\\run-factory.cmd scan)",
+      "Bash(.claude/run-factory scan *)",
+      "Bash(./.claude/run-factory scan *)",
+      "PowerShell(.claude/run-factory.cmd scan *)",
+      "PowerShell(./.claude/run-factory.cmd scan *)",
+      "PowerShell(.\\.claude\\run-factory.cmd scan *)",
+      "Bash(.claude/run-factory read-doc *)",
+      "Bash(./.claude/run-factory read-doc *)",
+      "PowerShell(.claude/run-factory.cmd read-doc *)",
+      "PowerShell(./.claude/run-factory.cmd read-doc *)",
+      "PowerShell(.\\.claude\\run-factory.cmd read-doc *)"
+    ],
     "ask": [
-      "Edit(/knowledge/**)"
+      "Edit(/knowledge/**)",
+      "Bash(*run-factory* allow-folder *)",
+      "PowerShell(*run-factory* allow-folder *)",
+      "Bash(*run-factory* learn accept)",
+      "PowerShell(*run-factory* learn accept)",
+      "Bash(*run-factory* connect *)",
+      "PowerShell(*run-factory* connect *)"
     ],
     "deny": [
       "Edit(/state/**)",
       "Edit(/queue/approvals/**)",
-      "Edit(/logs/**)",
-      "Edit(/inbox/**)",
-      "mcp__gmail__create_draft",
-      "mcp__gmail__update_draft",
-      "mcp__gmail__send_message",
-      "mcp__gmail__reply",
-      "mcp__gmail__forward",
-      "mcp__gmail__list_drafts",
-      "mcp__gmail__get_draft",
-      "mcp__gmail__get_message",
-      "mcp__gmail__label_thread",
-      "mcp__gmail__unlabel_thread",
-      "mcp__gmail__apply_sensitive_thread_label",
-      "mcp__gmail__trash_thread",
-      "mcp__gmail__untrash_thread",
-      "mcp__gmail__mark_thread_spam",
-      "mcp__gmail__unmark_thread_spam",
-      "mcp__gmail__list_labels",
-      "mcp__gmail__label_message",
-      "mcp__gmail__update_message_labels",
-      "mcp__gmail__unlabel_message",
-      "mcp__gmail__apply_sensitive_message_label",
-      "mcp__gmail__trash_message",
-      "mcp__gmail__untrash_message",
-      "mcp__gmail__mark_message_spam",
-      "mcp__gmail__unmark_message_spam",
-      "mcp__gmail__create_label",
-      "mcp__gmail__create_filter",
-      "mcp__gmail__update_label",
-      "mcp__gmail__list_filters"
+      "Edit(/logs/**)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^mcp__.*[Gg]mail.*",
+        "matcher": "^mcp__.*",
         "hooks": [
           {
             "type": "command",
             "shell": "bash",
-            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" gmail-guard",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" guard",
             "timeout": 30,
             "onFailure": "block"
           }
@@ -55,12 +89,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "mcp__gmail__get_thread",
+        "matcher": "^mcp__.*",
         "hooks": [
           {
             "type": "command",
             "shell": "bash",
-            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" gmail-capture",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" record-action",
             "timeout": 30
           }
         ]

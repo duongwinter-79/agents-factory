@@ -15,6 +15,7 @@ SKILLS = {
     "language": "language",
     "ads-csv": "ads-csv",
     "gmail": "gmail",
+    "learn": "learn",
 }
 
 

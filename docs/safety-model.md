@@ -2,7 +2,29 @@
 
 Trang này giải thích những rủi ro Trợ lý đã ngăn được và những rủi ro vẫn còn.
 
-## Khi nào Trợ lý được tự trả lời khách
+## Khi Trợ lý thao tác trong các dịch vụ đã kết nối
+
+Gmail và những dịch vụ bạn kết nối đều là tài khoản thật. Mỗi khi Claude muốn dùng một công cụ của chúng, hook `guard` trong `.claude/settings.json` kiểm tra trước:
+
+- Công cụ chỉ đọc, ví dụ tìm thư hay mở thư, được đi tiếp theo quyền bạn đã đặt trong Claude Code.
+- Mọi công cụ khác đều phải hỏi bạn, và câu hỏi nêu rõ người nhận nếu có. Công cụ lạ mà hook chưa biết cũng bị coi là có thể thay đổi dữ liệu.
+- Khi kill switch đang bật, mọi công cụ không chỉ đọc đều bị chặn.
+- Nếu hook không chạy được, thao tác bị chặn.
+
+Hook xét theo tên công cụ, không xét theo tên dịch vụ, nên vẫn có tác dụng dù bạn mở Trợ lý trong terminal hay trong ứng dụng Claude. Sau khi một thao tác hoàn tất, nhật ký ghi tên công cụ và thời điểm, không ghi nội dung thư và địa chỉ người nhận.
+
+Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong đúng thư mục này. Hook tin vào tên công cụ, nên một dịch vụ đặt tên sai lệch có thể lọt qua; bạn chỉ nên kết nối những dịch vụ mình tin tưởng. Cuối cùng, thư hoặc tài liệu có ý đồ xấu vẫn có thể dụ Claude đề nghị một việc bạn không muốn. Câu hỏi xác nhận là chốt chặn cuối cùng, nên hãy đọc kỹ trước khi đồng ý.
+
+## Khi Trợ lý tìm hiểu công việc của bạn
+
+- Lệnh `scan` và `read-doc` chỉ xem các thư mục bạn đã cho phép. Trợ lý không nhận cả ổ đĩa hoặc cả thư mục người dùng.
+- File có tên cho thấy là riêng tư, như mật khẩu, bảng lương hay giấy tờ tùy thân, bị bỏ qua. Cách này chỉ dựa vào tên file, nên bạn đừng cho phép thư mục có chứa thông tin mật.
+- Nội dung những file được đọc sẽ được gửi đến Claude để xử lý.
+- Mỗi thông tin phải ghi rõ nguồn, và chỉ được đưa vào `knowledge/` sau khi bạn xác nhận.
+
+## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
+
+Phần này hiện mới chạy giả lập.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
@@ -20,15 +42,6 @@ Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả l�
 Lệnh `approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
 
 Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
-
-## Khi đọc Gmail
-
-- Trợ lý chỉ xin Google quyền đọc thư, và địa chỉ Gmail MCP đang dùng không có công cụ gửi. Đây là lớp bảo vệ chính.
-- File `.claude/settings.json` cấm tất cả các công cụ Gmail khác. Ngoài ra, hook `gmail-guard` chỉ cho phép tìm và đọc thư, kể cả khi sau này Google bổ sung công cụ mới. Nếu hook này không chạy được, thao tác sẽ bị chặn.
-- Hook `gmail-capture` lưu nguyên văn nội dung Google trả về, nên Claude không phải gõ lại lời của khách.
-- Mọi câu trả lời qua Gmail đều phải chờ bạn duyệt, kể cả ở chế độ chính thức. Các lần gửi giả lập qua Gmail không được tính vào điều kiện để chuyển sang chế độ chính thức.
-
-Rủi ro vẫn còn: Claude phải đọc nội dung thư, nên một lá thư có ý đồ xấu vẫn có thể dụ Claude làm việc khác trong phiên đó. Khi đang chạy `/gmail`, đừng cho phép những lệnh bạn không hiểu rõ. Ngoài ra, hook không nhận ra được connector Gmail nào không có chữ “gmail” trong tên.
 
 ## Những gì chưa ngăn được
 

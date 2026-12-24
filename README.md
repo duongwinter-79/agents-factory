@@ -1,25 +1,52 @@
 # agents-factory
 
-Đây là Trợ lý AI chạy ngay trên máy tính của bạn, giúp soạn câu trả lời cho khách, theo dõi công việc hằng ngày và phân tích quảng cáo. Bạn điều khiển Trợ lý bằng lệnh trong terminal hoặc bằng skill trong Claude Code. Bạn không cần biết Python, cũng không cần lên mạng tìm bộ cài.
+Đây là Trợ lý AI chạy ngay trên máy tính của bạn, trong Claude Code. Trợ lý không được làm sẵn cho riêng một ngành nào: khi cài đặt, nó tìm hiểu công việc của bạn rồi mới bắt đầu làm. Bạn không cần biết lập trình.
+
+## Bắt đầu
+
+Tải thư mục này về máy rồi chạy một lệnh. Trên Windows:
+
+```bash
+setup.cmd
+```
+
+Trên macOS hoặc Linux:
+
+```bash
+./setup
+```
+
+Trợ lý sẽ dẫn bạn đi từng bước:
+
+1. Kiểm tra máy, cài hoặc cập nhật Claude Code nếu bạn đồng ý, và mở trang đăng nhập nếu cần.
+2. Hỏi tên và công việc của bạn.
+3. Hỏi bạn cho xem những thư mục tài liệu nào. Trợ lý không đọc tài liệu ở ngoài các thư mục này.
+4. Hỏi bạn có cho phép gửi thư và thay đổi dữ liệu thật hay không.
+5. Mở Claude Code để kết nối Gmail và các dịch vụ khác, rồi tìm hiểu công việc của bạn bằng `/learn`.
+
+Ở bước cuối, Trợ lý đọc những tài liệu bạn đồng ý cho đọc, tìm thêm trên Internet khi cần, hỏi bạn phần còn thiếu và làm thử vài việc. Sau đó, nó tóm tắt những gì đã hiểu, cho biết như vậy đã đủ chưa, và chỉ lưu lại khi bạn xác nhận.
+
+Nếu dừng giữa chừng, bạn cứ chạy lại `setup` hoặc gõ `/setup` trong Claude Code. Trợ lý sẽ làm tiếp từ bước còn thiếu.
 
 ## Trợ lý đang làm được gì
 
-- **Gmail:** đọc thư và soạn câu trả lời nháp, sau khi bạn kết nối bằng `gmail-connect.cmd` hoặc `./gmail-connect`. Trợ lý chưa gửi thư thật. Bạn cũng cần cho biết hộp thư công việc là địa chỉ nào.
-- **Facebook:** chưa kết nối, nên Trợ lý chưa nhận và chưa trả lời được tin nhắn của khách. Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật, không dùng webhook.
-- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager. Trợ lý chưa đọc số liệu trực tiếp qua Ads Insights.
+- **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Claude Code đều hỏi lại bạn.
+- **Dịch vụ khác:** Google Drive, quảng cáo Meta và những dịch vụ có connector cho Claude. Các dịch vụ này cũng phải hỏi bạn trước khi thay đổi bất cứ điều gì.
+- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
+- **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.
 
-Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `language/style.json`, `state/`, `ads/`, thư đã đọc, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 
 - **Chế độ:** `development`, tức là chế độ thử nghiệm (ghi trong `state/mode`). Nếu thiếu file này, Trợ lý vẫn coi là đang thử nghiệm.
-- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
+- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Khi đó, Trợ lý chỉ đọc và soạn nháp, không gửi và không thay đổi gì trong các dịch vụ đã kết nối. Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
 - **Số câu trả lời tự động:** tối đa 30 câu mỗi ngày.
 - **Giới hạn token/usage:** mặc định không đặt.
 - **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, Trợ lý không tự chuyển.
 - **Khi file cấu hình bị lỗi:** Trợ lý ngừng trả lời tự động.
 
-Mọi câu trả lời đều phải qua một lớp kiểm soát chung gọi là send gate trước khi gửi. Hiện tại, việc gửi mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
+Riêng câu trả lời trên Page Facebook phải qua thêm một lớp kiểm soát gọi là send gate. Hiện tại, việc gửi lên Page mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
 
 ## Các lệnh chính
 
@@ -45,15 +72,17 @@ macOS hoặc Linux:
 ./kill-switch
 ```
 
-- **`setup`** hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail và tên Page. Câu nào chưa có câu trả lời thì bạn có thể để trống. Skill `/setup` cũng chạy lệnh này.
+- **`setup`** dẫn bạn đi qua các bước cài đặt rồi mở Claude Code. Bạn chạy lại lúc nào cũng được.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
-- **`approve`** hiện lần lượt từng bản nháp và yêu cầu bạn gõ mã để duyệt.
+- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page và yêu cầu bạn gõ mã để duyệt.
 - **`kill-switch --off`** tắt kill switch để cho phép gửi.
 - **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
 
 Riêng việc duyệt và tắt kill switch, bạn phải tự làm trong terminal của mình, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
-Khi giá, giờ mở cửa hoặc địa chỉ thay đổi, bạn chỉ cần sửa `knowledge/prices.md`, `hours.md` hoặc `address.md`. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
+Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy gõ `/learn` hoặc nói thẳng với Trợ lý.
+
+Nếu bạn dùng câu trả lời mẫu cho Page Facebook, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
 
 Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng với máy của bạn rồi chạy lại `setup`:
 
@@ -63,9 +92,10 @@ Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng v�
 
 ## Các skill trong Claude Code
 
-- `/setup`: cài đặt và khai báo thông tin ban đầu
+- `/setup`: dẫn bạn đi từng bước cài đặt và kết nối dịch vụ
+- `/learn`: tìm hiểu công việc của bạn, tóm tắt lại và cho biết đã đủ hiểu biết chưa
 - `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
-- `/gmail`: đọc thư mới, tóm tắt và soạn câu trả lời nháp
+- `/gmail`: đọc, soạn, gửi và sắp xếp thư
 - `/language`: học giọng văn tiếng Việt của bạn
 - `/ads-csv`: phân tích file CSV trong `ads/`
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày

@@ -4,7 +4,6 @@ import json
 import subprocess
 import tempfile
 import unittest
-from io import StringIO
 from pathlib import Path
 
 from factory.app import Factory
@@ -19,7 +18,8 @@ IGNORED_PATHS = (
     "logs/audit.jsonl",
     "reports/daily/today.md",
     "state/mode",
-    "connectors/gmail.json",
+    "connectors/facebook.json",
+    "learning/business.md",
     "ads/so-lieu-that.csv",
 )
 
@@ -33,62 +33,20 @@ class InitLocalTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_init_writes_local_files_from_owner_answers(self) -> None:
-        result = Factory(self.root).init_local(
-            interactive=False,
-            industry="ngành chủ nêu",
-            audience="khách chủ nêu",
-            tone="giọng chủ nêu",
-            gmail="viec@example.com",
-            facebook_page="Page chủ nêu",
-        )
+    def test_init_creates_safe_defaults_and_no_example_facts(self) -> None:
+        Factory(self.root).init_local()
+        for name, value in (("mode", "development"), ("kill_switch", "on")):
+            self.assertEqual((self.root / "state" / name).read_text(encoding="utf-8").strip(), value)
+        self.assertEqual(list((self.root / "knowledge").iterdir()), [])
         style = json.loads((self.root / "language" / "style.json").read_text(encoding="utf-8"))
-        self.assertEqual(style["industry"], "ngành chủ nêu")
-        self.assertEqual(style["audience"], "khách chủ nêu")
-        self.assertEqual(style["tone"], "giọng chủ nêu")
-        self.assertTrue((self.root / "knowledge" / "prices.md").is_file())
-        self.assertTrue((self.root / "knowledge" / "hours.md").is_file())
-        self.assertTrue((self.root / "state" / "mode").is_file())
-        self.assertEqual((self.root / "state" / "mode").read_text(encoding="utf-8").strip(), "development")
-        self.assertEqual(
-            (self.root / "state" / "kill_switch").read_text(encoding="utf-8").strip(),
-            "on",
-        )
-        self.assertTrue((self.root / "language" / "corrections.jsonl").is_file())
-        gmail = json.loads((self.root / "connectors" / "gmail.json").read_text(encoding="utf-8"))
-        self.assertEqual(gmail["mailbox"], "viec@example.com")
-        facebook = json.loads((self.root / "connectors" / "facebook.json").read_text(encoding="utf-8"))
-        self.assertEqual(facebook["page"], "Page chủ nêu")
-        self.assertNotIn("Tran Duong", json.dumps(result, ensure_ascii=False))
-        report = Factory(self.root).language_report()
-        self.assertIn("ngành chủ nêu", report)
+        self.assertEqual([style.get(key) for key in ("industry", "audience", "tone")], [None, None, None])
 
-    def test_init_does_not_invent_blank_answers(self) -> None:
-        Factory(self.root).init_local(interactive=False)
-        style = json.loads((self.root / "language" / "style.json").read_text(encoding="utf-8"))
-        self.assertIsNone(style.get("industry"))
-        self.assertIsNone(style.get("audience"))
-        self.assertIsNone(style.get("tone"))
-        gmail = json.loads((self.root / "connectors" / "gmail.json").read_text(encoding="utf-8"))
-        self.assertIsNone(gmail.get("mailbox"))
-
-    def test_interactive_init_asks_short_questions(self) -> None:
-        stdin = StringIO("ngành hỏi\nkhách hỏi\ngiọng hỏi\n\n\n")
-        stdout = StringIO()
-        from factory.init import run_init
-
-        run_init(self.root, interactive=True, stdin=stdin, stdout=stdout)
-        asked = stdout.getvalue()
-        self.assertIn("Bạn kinh doanh trong ngành nào?", asked)
-        self.assertIn("Khách hàng của bạn là ai?", asked)
-        self.assertIn("giọng văn như thế nào?", asked)
-        self.assertIn("Địa chỉ Gmail", asked)
-        self.assertIn("Tên Page Facebook", asked)
-        self.assertIn("Đừng nhập token hay mật khẩu", asked)
-        style = json.loads((self.root / "language" / "style.json").read_text(encoding="utf-8"))
-        self.assertEqual(style["industry"], "ngành hỏi")
-        gmail = json.loads((self.root / "connectors" / "gmail.json").read_text(encoding="utf-8"))
-        self.assertIsNone(gmail.get("mailbox"))
+    def test_init_keeps_what_the_owner_already_has(self) -> None:
+        Factory(self.root).init_local()
+        mine = self.root / "state" / "kill_switch"
+        mine.write_text("off\n", encoding="utf-8")
+        self.assertEqual(Factory(self.root).init_local(), [])
+        self.assertEqual(mine.read_text(encoding="utf-8"), "off\n")
 
     def test_local_paths_are_ignored_by_git(self) -> None:
         for relative in IGNORED_PATHS:

@@ -7,6 +7,7 @@ __pycache__/
 
 # Per-user local context at repo root — not pushed. Samples live under samples/.
 /knowledge/
+/learning/
 /language/style.json
 /language/corrections.jsonl
 /queue/
