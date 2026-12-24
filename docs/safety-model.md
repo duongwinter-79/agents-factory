@@ -21,6 +21,15 @@ Chưa có model nào soạn hay soát tin. Cổng A5 là máy đọc lại tin g
 
 Nếu máy hỏng giữa lúc gửi, bản đó không tự gửi lại. Chủ kiểm trên Page rồi soạn bản mới.
 
+## Đọc Gmail
+
+- Quyền xin từ Google chỉ là đọc, và địa chỉ MCP không có tool gửi. Đây là lớp chặn chính.
+- `.claude/settings.json` cấm mọi tool Gmail khác. Hook `gmail-guard` chỉ cho tìm và đọc thread, kể cả khi Google thêm tool mới. Hook không chạy được thì lệnh bị chặn.
+- Hook `gmail-capture` lưu nguyên văn thread Google trả về. Claude không gõ lại nội dung khách.
+- Mọi trả lời Gmail chờ chủ, kể cả ở production. Gửi thử Gmail không được tính là bằng chứng để promote.
+
+Chưa chặn được: Claude vẫn đọc nội dung thư, nên thư xấu có thể dụ Claude làm việc khác trong phiên. Đừng cho phép lệnh lạ khi đang chạy `/gmail`. Connector Gmail có tên không chứa chữ gmail thì hook không thấy.
+
 ## Chưa chặn được
 
 Duyệt và tắt kill switch cần terminal có người ngồi. `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, và `queue/approvals/`. Hai lớp này chặn nhầm lẫn và chặn tin khách dụ Trợ lý làm thay.

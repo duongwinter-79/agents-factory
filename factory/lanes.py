@@ -23,6 +23,9 @@ REPLY_CHANNELS = frozenset(
     {"facebook_messenger", "messenger", "facebook_comment", "gmail"}
 )
 
+# Read and drafted, but the owner has not opened automatic replies there (plan, section 10).
+OWNER_ONLY_CHANNELS = frozenset({"gmail"})
+
 
 def hard_blocked(draft: dict) -> bool:
     kind = str(draft.get("kind") or "").lower()
@@ -83,6 +86,8 @@ def classify_lane(
     if kind not in state.lane_config.auto_types:
         return "owner", "loại việc chưa được chủ bật cho lane auto"
     channel = str(draft.get("channel") or "")
+    if channel in OWNER_ONLY_CHANNELS:
+        return "owner", "kênh này chưa mở lane auto"
     if channel not in REPLY_CHANNELS:
         return "owner", "không phải reply đúng kênh"
     if not same_thread_recipient(draft):

@@ -148,34 +148,53 @@ Chưa nêu hộp Gmail thì chưa nối. Chỉ một hộp việc. Không nối 
 
 Đường Trợ lý dùng: Gmail MCP của Google. MCP là cầu nối để Claude Code đọc hộp thư sau khi bạn đăng nhập.
 
-Đường Trợ lý không dùng: connector Gmail trên trang claude.ai. Ở chế độ Auto, Claude có thể gửi mail mà không hỏi bạn.
+Đường Trợ lý không dùng: connector Gmail trên trang claude.ai. Connector đó có quyền gửi. Trong thư mục này, Trợ lý chặn tool Gmail không phải của đường trên khi tên tool có chữ gmail. Nếu bạn đã nối connector đó thì tắt nó trong phiên này.
 
-1. Chạy `setup.cmd` hoặc `./setup`.
-2. Khi hỏi hộp Gmail việc, gõ đúng địa chỉ. Dạng địa chỉ là `tên@miền`.
-3. Không gõ mật khẩu Gmail.
-4. Tạo quyền trên Google Cloud. Trình duyệt mở ở đây vì Google bắt tạo quyền trên trang Google Cloud.
-5. Đăng nhập đúng hộp việc.
-6. Bật Gmail API và Gmail MCP API.
-7. Tạo OAuth client. Chọn mục **Use this client for an AI-powered agent**. Nếu bỏ mục này, lần đăng nhập sau sẽ báo lỗi `invalid token`.
-8. Redirect URI với Claude Code là `http://localhost:8080/callback` nếu bạn dùng cổng `8080`.
-9. Không dùng địa chỉ `https://claude.ai/api/mcp/auth_callback`. Địa chỉ đó dành cho Claude trên web.
-10. Copy Client ID. Giữ Client secret trên máy. Không dán secret vào chat.
-11. Trong terminal, tại thư mục trợ lý, gõ:
+Trợ lý chỉ xin quyền đọc (`gmail.readonly`), và dùng địa chỉ `https://gmailmcp.googleapis.com/mcp/v1self`, nơi Google không đặt tool gửi, trả lời, chuyển tiếp.
 
-```bash
-claude mcp add --transport http --scope user --client-id YOUR_CLIENT_ID --client-secret --callback-port 8080 gmail https://gmailmcp.googleapis.com/mcp/v1
-```
+### 2.1 Nêu hộp việc
 
-Thay `YOUR_CLIENT_ID` bằng Client ID. Khi máy hỏi secret, gõ vào ô bị che.
+Chạy `setup.cmd` hoặc `./setup`. Khi hỏi hộp Gmail việc, gõ đúng địa chỉ, dạng `tên@miền`. Không gõ mật khẩu.
 
-12. Gõ `claude mcp list`. Nếu dòng `gmail` hiện `Needs authentication`, gõ `claude mcp login gmail`.
-13. Trình duyệt mở trang Google. Chọn đúng hộp việc.
-14. Hỏi Claude Code tìm một thư đã gửi. So người gửi với hộp bạn đã nêu. Nếu khác, gõ `claude mcp logout gmail` và đăng nhập lại.
-15. Trong phiên mail, chọn chế độ Manual. Không chọn Always allow cho gửi, trả lời, chuyển tiếp, xóa, hoặc spam.
+### 2.2 Tạo Client ID trên trang Google
 
-Nối Gmail xong vẫn chưa có nghĩa Trợ lý được gửi mail thật. Trợ lý hiện vẫn gửi giả.
+Trình duyệt mở ở đây vì Google chỉ cho tạo quyền trên trang của họ. Đăng nhập bằng đúng hộp việc.
 
-Google chưa viết đủ bước Gmail MCP cho Claude Code trên Windows. Các bước trên chưa kiểm trên máy bạn.
+1. Mở trang tạo nhanh cho một người dùng: https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=web&isAgent=true
+2. Chọn hoặc tạo project.
+3. Đặt tên. Loại ứng dụng để **Web application**.
+4. Ở **Authorized redirect URIs**, bấm **Add URI**, gõ `http://localhost:8080/callback`. Google ghi địa chỉ `https://claude.ai/api/mcp/auth_callback` cho Claude trên web. Claude Code trên máy không dùng địa chỉ đó.
+5. Kiểm mục **Use this client for an AI-powered agent** đang được chọn.
+6. Đọc và đồng ý chính sách của Google nếu bạn chấp nhận, rồi bấm **Continue**.
+7. Giữ trang có Client ID và Client secret. Không dán secret vào chat.
+
+Hộp Google Workspace của công ty có thể bị quản trị viên chặn bước này. Khi đó hỏi quản trị viên.
+
+### 2.3 Nối
+
+Trong terminal, tại thư mục trợ lý, chạy `gmail-connect.cmd` hoặc `./gmail-connect`.
+
+1. Dán Client ID.
+2. Claude Code hỏi Client secret vào ô bị che. Dán vào đó.
+3. Trình duyệt mở trang Google. Chọn đúng hộp việc. Trang chỉ được xin quyền xem thư. Nếu thấy xin quyền gửi hay xóa thì dừng.
+
+Báo `gmail` đã tồn tại thì gõ `claude mcp remove gmail` rồi chạy lại. Mở lại Claude Code sau khi nối.
+
+### 2.4 Dùng
+
+Gõ `/gmail`. Trợ lý tìm thư mới, đọc, lưu nguyên văn trên máy bạn, không đưa lên git, và soạn nháp vào hàng chờ. Bạn duyệt bằng `approve.cmd` hoặc `./approve`. Nội dung thư đi qua Claude để tóm tắt.
+
+Trợ lý bỏ qua và nói lý do khi: thư cuối là của bạn, thư tự động, thư không gửi tới hộp đã nêu, hoặc thread dài hơn 50.000 ký tự. Trợ lý chưa đọc file đính kèm.
+
+Trợ lý chưa gửi mail thật. Duyệt xong vẫn chỉ gửi giả.
+
+### 2.5 Khi có lỗi
+
+- `doctor.cmd` hoặc `./doctor` báo đã nối đúng địa chỉ chưa. Claude Code ghi `Connected` cả khi chưa đăng nhập, nên muốn biết chắc thì gõ `/gmail`.
+- Bị bắt đăng nhập lại: gõ `claude mcp login gmail`. Google cho hết hạn sau 7 ngày nếu ứng dụng để chế độ Testing với loại người dùng External. Đổi mật khẩu Google cũng phải đăng nhập lại.
+- Muốn gỡ: gõ `claude mcp logout gmail`, rồi `claude mcp remove gmail`.
+
+Các bước trên trang Google lấy từ tài liệu Google, chưa thử với hộp thật.
 
 Link để đọc thêm:
 

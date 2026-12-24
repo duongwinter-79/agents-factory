@@ -2,7 +2,7 @@
 
 Trợ lý agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Không cần học Python. Không cần mở trình duyệt tìm bộ cài.
 
-Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
+Gmail đọc được thư và soạn nháp sau khi chủ nối (`gmail-connect.cmd` hoặc `./gmail-connect`), chưa gửi thật. Chưa nối Facebook live hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
 
 File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `ads/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
 

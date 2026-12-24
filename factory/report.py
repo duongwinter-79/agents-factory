@@ -7,6 +7,7 @@ from factory.audit import count_auto_sends, events_on, read_events
 from factory.clock import today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
+from factory.gmail import last_read_at
 from factory.ledger import count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
@@ -191,7 +192,8 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     ads = connectors.get("ads") or {}
     lines.append(f"- Facebook: {fb.get('status', 'not_connected')}")
     lines.append(f"- Ads: {ads.get('status', 'not_connected')}")
-    lines.append("- Gmail connector: chưa nối")
+    gmail_read = last_read_at(root)
+    lines.append(f"- Gmail: đọc thư lần cuối {gmail_read}" if gmail_read else "- Gmail: chưa đọc thư nào")
     if percents.get("session_limit_hit"):
         lines.append("- Đã chạm giới hạn phiên 5 giờ.")
     if unread or unread_runs:

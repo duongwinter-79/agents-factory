@@ -42,7 +42,7 @@ def render_setup_status(status: dict) -> str:
         lines.append("- Chưa xác nhận hộp việc. Hỏi chủ nêu đúng địa chỉ. Không bịa.")
     else:
         lines.append(f"- Hộp chủ đã nêu: {status.get('gmail_mailbox')}")
-        lines.append("- Chủ tự kết nối Gmail MCP trên máy. Không dán token vào chat.")
+        lines.append("- Chủ nối trong terminal: `gmail-connect.cmd` hoặc `./gmail-connect`. Chỉ quyền đọc. Không dán token vào chat.")
     lines += [
         "",
         "## Facebook",

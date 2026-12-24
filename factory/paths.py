@@ -13,6 +13,7 @@ STATE = "state"
 CONNECTORS = "connectors"
 SAMPLES = "samples"
 ADS_DROP = "ads"
+GMAIL_INBOX = "inbox/gmail"
 
 AUDIT_LOG = "logs/audit.jsonl"
 MODE_FILE = "state/mode"

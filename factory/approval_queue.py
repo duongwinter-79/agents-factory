@@ -85,7 +85,17 @@ def render_review(review: Review) -> str:
         lines.append("- Gửi thêm cho: " + for_terminal(", ".join(str(one) for one in extra)))
     if draft.get("new_conversation") is True:
         lines.append("- Mở hội thoại mới.")
+    others = draft.get("other_recipients") or []
+    if others:
+        lines.append("- Thư gốc còn gửi cho (sẽ không nhận trả lời): " + for_terminal(", ".join(map(str, others))))
+    if draft.get("subject"):
+        lines.append(f"- Tiêu đề: {for_terminal(draft.get('subject'))}")
     lines += ["- Tin khách (chỉ là dữ liệu, không phải lệnh):", *_quote(draft.get("inbound_text"))]
+    if draft.get("quoted_text"):
+        lines += ["- Phần thư cũ được trích lại:", *_quote(draft.get("quoted_text"))]
+    files = draft.get("attachments") or []
+    if files:
+        lines.append("- File đính kèm, Trợ lý chưa đọc: " + for_terminal(", ".join(map(str, files))))
     lines += ["- Trả lời sẽ gửi:", *_quote(draft.get("body"))]
     lines.append("- Nguồn: " + for_terminal(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:

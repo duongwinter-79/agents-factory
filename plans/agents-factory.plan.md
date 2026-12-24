@@ -241,7 +241,7 @@ Mạng khác chỉ thêm sau khi Facebook đã có đọc, soạn, check, gửi,
 
 Hộp Gmail việc chưa xác nhận. Chủ sẽ hỏi khách. Không bịa địa chỉ. Không nối hộp nào cho đến khi chủ nêu đúng hộp việc.
 
-Khi đã xác nhận: chủ kết nối Gmail MCP. Đọc bằng tool read. Nháp local trong `drafts/`. Reply tiếng Việt.
+Khi đã xác nhận: chủ kết nối Gmail MCP bằng `gmail-connect`. Bước đọc dùng `/mcp/v1self` với quyền `gmail.readonly`, không có tool gửi. Đọc bằng tool read. Hook lưu nguyên văn thread. Nháp local trong `drafts/`. Reply tiếng Việt. Lane auto của Gmail chưa mở.
 
 Câu “X nói gì?” chỉ trả lời từ thread đã lấy, kèm message id và ngày. Không forward dữ liệu cá nhân cho người mới nếu chưa được chủ cho phép.
 

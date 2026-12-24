@@ -1,6 +1,70 @@
 {
   "permissions": {
-    "ask": ["Edit(/knowledge/**)"],
-    "deny": ["Edit(/state/**)", "Edit(/queue/approvals/**)", "Edit(/logs/**)"]
+    "ask": [
+      "Edit(/knowledge/**)"
+    ],
+    "deny": [
+      "Edit(/state/**)",
+      "Edit(/queue/approvals/**)",
+      "Edit(/logs/**)",
+      "Edit(/inbox/**)",
+      "mcp__gmail__create_draft",
+      "mcp__gmail__update_draft",
+      "mcp__gmail__send_message",
+      "mcp__gmail__reply",
+      "mcp__gmail__forward",
+      "mcp__gmail__list_drafts",
+      "mcp__gmail__get_draft",
+      "mcp__gmail__get_message",
+      "mcp__gmail__label_thread",
+      "mcp__gmail__unlabel_thread",
+      "mcp__gmail__apply_sensitive_thread_label",
+      "mcp__gmail__trash_thread",
+      "mcp__gmail__untrash_thread",
+      "mcp__gmail__mark_thread_spam",
+      "mcp__gmail__unmark_thread_spam",
+      "mcp__gmail__list_labels",
+      "mcp__gmail__label_message",
+      "mcp__gmail__update_message_labels",
+      "mcp__gmail__unlabel_message",
+      "mcp__gmail__apply_sensitive_message_label",
+      "mcp__gmail__trash_message",
+      "mcp__gmail__untrash_message",
+      "mcp__gmail__mark_message_spam",
+      "mcp__gmail__unmark_message_spam",
+      "mcp__gmail__create_label",
+      "mcp__gmail__create_filter",
+      "mcp__gmail__update_label",
+      "mcp__gmail__list_filters"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__.*[Gg]mail.*",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" gmail-guard",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__gmail__get_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "\"${CLAUDE_PROJECT_DIR}/.claude/run-factory\" gmail-capture",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

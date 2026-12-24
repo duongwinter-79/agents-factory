@@ -5,8 +5,11 @@ import json
 import sys
 from pathlib import Path
 
+from factory import gmail_mcp
 from factory.app import Factory
-from factory.owner_terminal import OwnerTerminalRequired, confirm
+from factory.connectors import load_connectors
+from factory.gmail import GmailError
+from factory.owner_terminal import OwnerTerminalRequired, ask_owner, confirm
 from factory.paths import REPO_ROOT
 
 
@@ -20,6 +23,31 @@ def _use_utf8_output() -> None:
 
 def _load_json(path: str) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _hook_call() -> object:
+    """The JSON Claude Code sends a hook, or None when it is unreadable."""
+    try:
+        return json.loads(sys.stdin.buffer.read())
+    except ValueError:
+        return None
+
+
+def _gmail_connect(factory: Factory) -> int:
+    mailbox = (load_connectors(factory.root).get("gmail") or {}).get("mailbox")
+    if not mailbox:
+        print("Chủ chưa nêu hộp Gmail việc. Chạy setup.cmd hoặc ./setup trước.")
+        return 2
+    try:
+        client_id = ask_owner(
+            f"Nối hộp {mailbox}, chỉ quyền đọc. Dán Client ID (không phải Client secret): ",
+            "gmail-connect.cmd hoặc ./gmail-connect",
+        )
+        print(f"Tiếp theo Claude Code hỏi Client secret vào ô bị che, rồi mở trang Google. Chọn đúng hộp {mailbox}.")
+        return gmail_mcp.connect(factory.root, client_id)
+    except (OwnerTerminalRequired, ValueError) as exc:
+        print(str(exc))
+        return 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -53,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi tên Page Facebook chủ đã nêu")
     setup_facebook.add_argument("--page", required=True)
     setup_facebook.add_argument("--actor", default="owner")
+    sub.add_parser("gmail-connect", help="Chủ nối Gmail MCP chỉ đọc, chỉ trong terminal của chủ")
+    sub.add_parser("gmail-guard", help="Hook: chặn mọi tool Gmail ngoài tìm và đọc thư")
+    sub.add_parser("gmail-capture", help="Hook: lưu nguyên văn thread vừa đọc")
+    gmail_draft = sub.add_parser("gmail-draft", help="Soạn nháp từ các thread Gmail đã đọc")
+    gmail_draft.add_argument("thread_id", nargs="?")
     sub.add_parser("queue", help="Hiện việc đang chờ chủ")
     sub.add_parser("usage", help="Thông báo usage 5 giờ / tuần và đề xuất cap")
     sub.add_parser("language", help="Xem giọng tiếng Việt đã học")
@@ -149,6 +182,35 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc))
             return 2
         print(json.dumps({"status": result["status"], "mailbox": result["mailbox"]}, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "gmail-connect":
+        return _gmail_connect(factory)
+
+    if args.cmd == "gmail-guard":
+        blocked = gmail_mcp.why_blocked(_hook_call())
+        if blocked:
+            print(blocked, file=sys.stderr)
+            return 2
+        return 0
+
+    if args.cmd == "gmail-capture":
+        try:
+            record = factory.gmail_capture(_hook_call())
+            note = f"Đã lưu nguyên văn thread {record['thread_id']}. Soạn nháp: gmail-draft {record['thread_id']}"
+        except GmailError as exc:
+            note = f"Chưa lưu thread này, đừng soạn trả lời: {exc}"
+        output = {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
+        print(json.dumps(output, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "gmail-draft":
+        try:
+            result = factory.gmail_draft(args.thread_id)
+        except GmailError as exc:
+            print(str(exc))
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "setup-facebook":

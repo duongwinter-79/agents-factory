@@ -10,6 +10,7 @@ from pathlib import Path
 from factory.facts import FAQ, render_faq
 from factory.connectors import load_connectors
 from factory.install import render_missing_runtime, runtime_available, runtime_install_command
+from factory.gmail_mcp import server_problem
 from factory.state import load_state
 
 SECRET_MARKERS = (
@@ -133,11 +134,10 @@ def run_doctor(root: Path) -> dict:
         )
     if not gmail.get("mailbox") or gmail.get("status") in {None, "unconfirmed"}:
         missing.append("Hộp Gmail việc chưa xác nhận. Chủ cần nêu đúng hộp. Không bịa địa chỉ.")
-    gmail_mcp = any("gmail" in item.lower() for item in mcp.get("servers") or [])
-    if gmail.get("mailbox") and not gmail_mcp:
-        missing.append("Gmail MCP chưa thấy trong danh sách MCP local.")
-    if not gmail.get("mailbox"):
-        missing.append("Chưa nối Gmail MCP vì hộp việc còn mở.")
+    elif mcp.get("checked"):
+        problem = server_problem(mcp.get("servers") or [])
+        if problem:
+            missing.append(problem)
     if facebook.get("status") != "connected":
         missing.append(
             "Facebook chưa nối live. Trợ lý chưa đọc tin khách và chưa gửi trả lời thật."

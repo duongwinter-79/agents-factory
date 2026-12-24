@@ -13,6 +13,7 @@ from factory.setup import (
 )
 from factory.allowlist import check_tool
 from factory.audit import append_event
+from factory import gmail
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
@@ -118,6 +119,12 @@ class Factory:
 
     def facebook_draft(self, paste_path: Path) -> dict:
         return draft_from_paste(self.root, Path(paste_path))
+
+    def gmail_capture(self, call: object) -> dict:
+        return gmail.capture(self.root, call)
+
+    def gmail_draft(self, thread_id: str | None = None) -> dict:
+        return gmail.draft_captured(self.root, thread_id)
 
     def facebook_draft_samples(self) -> list[dict]:
         folder = self.root / "samples" / "inbox"

@@ -50,7 +50,7 @@ Hộp Gmail việc **vẫn chưa xác nhận** cho đến khi chủ nêu.
 - Không bịa địa chỉ. Không đoán từ tên người dùng.
 - Không nối Gmail MCP khi chủ chưa nêu đúng hộp.
 - Không yêu cầu chủ dán token, mật khẩu, hay mã OAuth vào chat.
-- Chủ tự kết nối Gmail MCP trên máy sau khi đã nêu hộp.
+- Nêu hộp xong, chủ tự chạy `gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Chỉ quyền đọc. Đọc thư bằng `/gmail`.
 
 Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn mở.
 
@@ -74,7 +74,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
 - Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
-- Skill hữu ích: `/doctor`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+- Skill hữu ích: `/doctor`, `/gmail`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 
