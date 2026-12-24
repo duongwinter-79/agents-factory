@@ -20,9 +20,14 @@ def load_sample_draft(root: Path, name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def seed_from_samples(root: Path) -> None:
-    """Copy sample queue, audit, and usage into runtime folders for a local report."""
+def sample_run_root(root: Path) -> Path:
+    return root / "reports" / "sample-run"
+
+
+def seed_from_samples(root: Path) -> Path:
+    """Build a separate root for the sample report. The owner's own logs and queue are never touched."""
     src = samples_dir(root)
+    root = sample_run_root(root)
     queue_src = src / "queue"
     if queue_src.exists():
         for path in queue_src.glob("*.json"):
@@ -43,3 +48,4 @@ def seed_from_samples(root: Path) -> None:
     ads_csv = src / "ads" / "meta-ads-manager.csv"
     if ads_csv.is_file():
         analyze_and_write(root, ads_csv)
+    return root

@@ -8,7 +8,7 @@ from pathlib import Path
 from factory.allowlist import ToolDenied
 from factory.app import Factory
 from factory.paths import REPO_ROOT
-from tests.helpers import draft, make_root, owner_approval
+from tests.helpers import approve, draft, make_root
 
 
 POST_DRAFT = json.loads(
@@ -33,7 +33,8 @@ class FacebookSupervisedSendTests(unittest.TestCase):
     def test_reply_with_owner_approval_is_fake_send(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
         item = draft()
-        result = Factory(root).facebook_reply(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).facebook_reply(item)
         self.assertTrue(result.allowed, result.reason)
         self.assertEqual(result.result, "sent_fake")
         self.assertEqual(result.lane, "owner")
@@ -42,7 +43,8 @@ class FacebookSupervisedSendTests(unittest.TestCase):
     def test_reply_blocked_when_kill_switch_on(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         item = draft()
-        result = Factory(root).facebook_reply(item, approval=owner_approval(item))
+        approve(root, item)
+        result = Factory(root).facebook_reply(item)
         self.assertFalse(result.allowed)
         self.assertEqual(result.reason, "kill switch đang bật")
 
@@ -53,7 +55,8 @@ class FacebookSupervisedSendTests(unittest.TestCase):
 
     def test_post_with_approval_is_fake_publish(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
-        result = Factory(root).facebook_post(POST_DRAFT, approval=owner_approval(POST_DRAFT))
+        approve(root, POST_DRAFT)
+        result = Factory(root).facebook_post(POST_DRAFT)
         self.assertTrue(result.allowed, result.reason)
         self.assertEqual(result.result, "sent_fake")
         self.assertEqual(result.lane, "owner")

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Chạy setup nhà máy trong terminal, hỏi chủ bằng tiếng Việt, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không xin token. Không bịa địa chỉ. Không bảo chủ tìm trang cài.
+description: Chạy setup trợ lý trong terminal, hỏi chủ bằng tiếng Việt, tạo khung local, rồi cấu hình Gmail việc và Facebook. Không xin token. Không bịa địa chỉ. Không bảo chủ tìm trang cài.
 when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail, Facebook, hoặc bắt đầu chạy agent.
 user-invocable: true
 disable-model-invocation: true
@@ -10,7 +10,7 @@ allowed-tools: Bash(./setup) Bash(./setup *) Bash(setup.cmd) Bash(setup.cmd *) B
 
 # Setup
 
-Mục đích: setup nhà máy bằng lệnh terminal. Nói tiếng Việt. Chủ không cần học Python. Không bảo chủ mở trình duyệt tìm bộ cài.
+Mục đích: setup trợ lý bằng lệnh terminal. Nói tiếng Việt. Chủ không cần học Python. Không bảo chủ mở trình duyệt tìm bộ cài.
 
 File theo chủ máy nằm local và không đẩy git. Mẫu generic nằm trong `samples/`.
 
@@ -58,13 +58,15 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 
 - Hỏi tên Page nếu chủ muốn ghi nhận.
 - Không xin Page access token trong chat.
-- Chưa nối live: chủ dán thread vào file, factory soạn nháp.
+- Mục tiêu là đọc tin Page bằng cách hỏi Meta mỗi 15 phút khi máy bật. Bước này chưa làm. Không nói máy nhà không nhận được tin.
+- Chưa nối thì chưa nhận tin khách và chưa soạn trả lời khách.
 - Không mở webhook. Không làm Instagram.
 
 ## Ads
 
-- Bắt đầu từ CSV Ads Manager.
+- Chủ để CSV Ads Manager vào `ads/`, rồi gõ `/ads-csv`.
 - Không đổi ngân sách, bid, hay trạng thái chiến dịch.
+- Không xin token ads.
 
 ## Chạy agent
 
@@ -72,7 +74,7 @@ Nếu chủ chưa nêu, dừng ở bước hỏi. Để Gmail là mục còn m�
 - Mặc định: mode `development`, kill switch bật.
 - Việc gửi hiện là gửi giả, cần chủ approve từng bản.
 - Kiểm tra máy: `doctor.cmd` hoặc `./doctor`, hoặc `/doctor`.
-- Skill hữu ích: `/doctor`, `/language`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+- Skill hữu ích: `/doctor`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Cấm
 

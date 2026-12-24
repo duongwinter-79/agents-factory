@@ -1,10 +1,10 @@
 ---
 name: daily-report
-description: Tạo hoặc mở báo cáo ngày tiếng Việt của nhà máy agent local. Đọc queue, audit, ads, usage. Không gửi mail. Chủ chỉ gõ /daily-report.
+description: Tạo hoặc mở báo cáo ngày tiếng Việt của trợ lý agent local. Đọc queue, audit, ads, usage. Không gửi mail. Chủ chỉ gõ /daily-report.
 when_to_use: Khi chủ hỏi báo cáo ngày, daily report, hôm nay thế nào, hoặc muốn mở file reports/daily.
 user-invocable: true
 argument-hint: "[mẫu]"
-allowed-tools: Bash(.claude/run-factory report) Bash(.claude/run-factory report *) Bash(.claude/run-factory.cmd report) Bash(.claude/run-factory.cmd report *) Read
+allowed-tools: Bash(.claude/run-factory report) Bash(.claude/run-factory report *) Bash(.claude/run-factory review-sample *) Bash(.claude/run-factory.cmd report) Bash(.claude/run-factory.cmd report *) Bash(.claude/run-factory.cmd review-sample *) Read
 ---
 
 # Daily report
@@ -33,6 +33,13 @@ Cùng ngày còn có:
 - Ads: snapshot CSV hoặc `not read`
 - Lỗi cổng nếu có
 - Mẫu 5 tin cần đọc
+
+## Sau khi chủ đọc mẫu
+
+Hiện nguyên văn câu hỏi và câu trả lời của từng tin mẫu. Hỏi chủ tin đó đúng hay sai. Chỉ ghi theo lời chủ:
+
+- Đúng: `review-sample ID --ok`
+- Sai sự thật hoặc sai người nhận: `review-sample ID --wrong`. Trợ lý hạ về development ngay.
 
 ## Cấm
 

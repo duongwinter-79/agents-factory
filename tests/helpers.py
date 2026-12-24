@@ -4,8 +4,11 @@ import json
 import shutil
 from pathlib import Path
 
+from factory.approval_queue import record_decision
+from factory.facts import render_faq
 from factory.hashutil import draft_hash
 from factory.paths import REPO_ROOT
+from factory.queue import write_item
 
 SAMPLE_DRAFT = json.loads(
     (REPO_ROOT / "samples" / "drafts" / "faq-hours.json").read_text(encoding="utf-8")
@@ -44,10 +47,40 @@ def draft(**overrides) -> dict:
     return item
 
 
-def owner_approval(item: dict) -> dict:
-    return {
-        "draft_id": item["id"],
-        "draft_hash": draft_hash(item),
-        "decision": "approve",
-        "actor": "owner",
-    }
+def approve(root: Path, item: dict) -> dict:
+    """Queue a draft and approve exactly that draft, as the owner does in the terminal."""
+    write_item(root, {**item, "status": "waiting_owner"})
+    return record_decision(root, item["id"], approve=True, actor="owner", seen_hash=draft_hash(item))
+
+
+def own_knowledge(root: Path) -> None:
+    """Replace the example shop's facts, as an owner must before promotion."""
+    for name, text in {
+        "hours.md": "# Giờ\n\n- Mỗi ngày: 09:00–18:00\n",
+        "prices.md": "# Giá\n\n- Gói một: 300.000 đồng\n",
+        "address.md": "# Địa chỉ\n\n- Địa chỉ: 5 Lê Lợi, Huế\n",
+    }.items():
+        (root / "knowledge" / name).write_text(text, encoding="utf-8")
+
+
+QUESTIONS = {
+    "faq_hours": "Shop mở cửa mấy giờ vậy?",
+    "faq_price": "Giá bao nhiêu vậy shop?",
+    "faq_address": "Địa chỉ shop ở đâu vậy?",
+}
+
+
+def faq(root: Path, kind: str = "faq_hours", number: int = 1, **overrides) -> dict:
+    reply = render_faq(root, kind)
+    item = draft(
+        id=f"{kind}-{number}",
+        kind=kind,
+        thread_id=f"thread-{kind}-{number}",
+        inbound_text=QUESTIONS[kind],
+        body=reply.body,
+        claims=reply.claims,
+        sources=reply.sources,
+        template_id=reply.template_id,
+    )
+    item.update(overrides)
+    return item

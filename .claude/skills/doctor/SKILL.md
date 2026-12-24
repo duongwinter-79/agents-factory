@@ -35,7 +35,7 @@ Skill `/doctor` gọi cùng lệnh đó.
   - Máy Linux: `sudo apt-get install -y python3`
 - Mode và kill switch
 - Gmail việc đã xác nhận chưa
-- Facebook / ads đang dán tay hay CSV, chưa live
+- Facebook chưa live: chưa đọc tin khách, chưa gửi thật. Ads chưa live, đang dùng CSV.
 - MCP local nếu kiểm được
 - Danh sách còn thiếu
 

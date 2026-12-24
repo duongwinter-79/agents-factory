@@ -13,6 +13,7 @@ SKILLS = {
     "kill-switch": "kill-switch",
     "usage": "usage",
     "language": "language",
+    "ads-csv": "ads-csv",
 }
 
 
@@ -47,11 +48,44 @@ class SkillFileTests(unittest.TestCase):
         self.assertIn("/language", text)
         self.assertIn("setup.cmd", text)
         self.assertIn("./setup", text)
+        self.assertNotIn("/paste", text)
+        self.assertNotIn("paste.cmd", text)
+        self.assertNotIn("./paste", text)
+        self.assertIn("/ads-csv", text)
+        self.assertIn("ads-csv.cmd", text)
+        self.assertIn("./ads-csv", text)
+        self.assertIn("ads/", text)
         self.assertIn("winget install --id Python.Python.3.12 -e", text)
         self.assertIn("brew install python", text)
         self.assertNotIn("python.org", text)
         self.assertNotIn("trang chính thức", text)
         self.assertNotIn("python -m", text)
+        self.assertIn("Trợ lý", text)
+        self.assertNotIn("Nhà máy", text)
+        self.assertNotIn("nhà máy", text)
+
+    def test_owner_docs_and_skills_use_tro_ly_name(self) -> None:
+        paths = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "docs" / "external-service-setup.md",
+            REPO_ROOT / "ads" / "README.md",
+        ]
+        paths.extend(sorted((REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md")))
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("Nhà máy", text, path)
+            self.assertNotIn("nhà máy", text, path)
+        guide = (REPO_ROOT / "docs" / "external-service-setup.md").read_text(encoding="utf-8")
+        self.assertIn("Trợ lý", guide)
+        self.assertIn("Meta Business Agent", guide)
+        self.assertIn("webhook", guide)
+        self.assertIn("Callback URL", guide)
+        self.assertIn("Conversation routing", guide)
+        self.assertIn("Meta không có bước đóng gói Trợ lý", guide)
+        self.assertNotIn("/paste", guide)
+        self.assertNotIn("paste.cmd", guide)
+        self.assertNotIn("inbox/", guide)
+        self.assertNotIn("Instagram Direct", guide)
 
 
 if __name__ == "__main__":

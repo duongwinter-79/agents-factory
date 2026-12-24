@@ -28,6 +28,7 @@ LOCAL_DIRS = (
     "logs",
     "reports/daily",
     "reports/ads",
+    "ads",
 )
 
 
@@ -115,7 +116,7 @@ def ask_answers(
         return answers
     out = stdout or sys.stdout
     inp = stdin or sys.stdin
-    print("Init nhà máy agent local. Không hỏi token hay mật khẩu. Không bịa câu trả lời.", file=out)
+    print("Init trợ lý agent local. Không hỏi token hay mật khẩu. Không bịa câu trả lời.", file=out)
     for key, prompt in QUESTIONS:
         if answers.get(key):
             continue
@@ -214,6 +215,7 @@ def run_init(
             "drafts/",
             "logs/",
             "reports/",
+            "ads/",
         ],
     }
 

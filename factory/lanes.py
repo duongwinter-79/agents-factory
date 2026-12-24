@@ -54,14 +54,6 @@ def same_thread_recipient(draft: dict) -> bool:
     return recipient == inbound_from
 
 
-def matches_template(draft: dict) -> bool:
-    if not draft.get("template_id"):
-        return False
-    if draft.get("outside_knowledge_promise") is True:
-        return False
-    return True
-
-
 def classify_lane(
     draft: dict,
     state: FactoryState,
@@ -69,12 +61,18 @@ def classify_lane(
     auto_sends_today: int,
     cap_blocked: bool,
     gates_ok: bool,
+    not_routine: str | None,
 ) -> tuple[str, str]:
-    """Return (lane, reason). Development has no auto lane."""
+    """Return (lane, reason). Development has no auto lane.
+
+    ``not_routine`` says why a person should read this message, or is None for a plain FAQ.
+    """
     if state.mode != "production":
         return "owner", "development: mọi gửi đều lane owner"
     if state.kill_switch_on:
         return "owner", "kill switch đang bật"
+    if state.config_error:
+        return "owner", f"cấu hình lỗi, dừng lane auto: {state.config_error}"
     if not gates_ok:
         return "owner", "accuracy check chưa pass"
     if is_public_post(draft) and state.lane_config.public_posts_require_owner:
@@ -89,10 +87,10 @@ def classify_lane(
         return "owner", "không phải reply đúng kênh"
     if not same_thread_recipient(draft):
         return "owner", "không phải reply đúng thread / người nhận"
-    if not matches_template(draft):
-        return "owner", "không khớp template đã duyệt"
+    if not_routine:
+        return "owner", not_routine
     if auto_sends_today >= state.limits.auto_reply_daily_cap:
-        return "owner", "hết hạn mức 30 reply auto"
+        return "owner", f"hết hạn mức {state.limits.auto_reply_daily_cap} reply auto"
     if cap_blocked:
         return "owner", "cap token/usage chủ đã đặt đã chạm hoặc usage not read"
     return "auto", "FAQ/template đã duyệt, đúng thread, còn hạn mức"

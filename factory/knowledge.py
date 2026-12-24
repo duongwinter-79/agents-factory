@@ -38,12 +38,26 @@ def knowledge_blob(root: Path) -> str:
     return "\n".join(parts)
 
 
+def facts_blob(root: Path) -> str:
+    """Knowledge without templates: a template is wording, not proof of a price or an hour."""
+    parts: list[str] = []
+    for relative in list_knowledge_files(root):
+        if relative.startswith(f"{KNOWLEDGE}/templates/"):
+            continue
+        try:
+            parts.append(read_knowledge(root, relative))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return "\n".join(parts)
+
+
 def source_exists(root: Path, source: str, draft: dict) -> bool:
     if source in {"inbound", "tin_goc", "thread"}:
         return bool(draft.get("inbound_text"))
     if source in {"metrics", "so_lieu"}:
         return bool(draft.get("metrics"))
     relative = source.replace("\\", "/")
-    if relative.startswith("knowledge/"):
-        return (root / relative).is_file()
-    return (knowledge_dir(root) / relative).is_file()
+    if not relative.startswith("knowledge/"):
+        relative = f"knowledge/{relative}"
+    path = (root / relative).resolve()
+    return knowledge_dir(root).resolve() in path.parents and path.is_file()

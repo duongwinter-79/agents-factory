@@ -4,14 +4,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.allowlist import ToolDenied, check_tool
-from factory.approval import approval_matches
+from factory.approval import approval_matches, load_approval, retire_approval
 from factory.audit import append_event, count_auto_sends
-from factory.clock import today_iso
+from factory.clock import isoformat, today_iso
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
 from factory.lanes import classify_lane
+from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_slots, take_auto_slot
+from factory.promote import demote_if_gate_error
 from factory.queue import write_item
-from factory.state import load_state
+from factory.routine import why_not_routine
+from factory.safe_id import require_safe_id
+from factory.state import FactoryState, load_state
 from factory.usage import cap_blocks_auto
 
 
@@ -56,137 +60,31 @@ def _refuse(
     return SendResult(False, "refused", reason, lane, gates=gates)
 
 
-def attempt_send(
+def _send(
     root: Path,
     draft: dict,
     *,
-    approval: dict | None = None,
-    tool: str = "fake_send",
-    usage_note: str = "usage not read",
+    state: FactoryState,
+    lane: str,
+    reason: str,
+    gates: dict,
+    usage_note: str,
+    decision: dict,
 ) -> SendResult:
-    state = load_state(root)
-    try:
-        check_tool(tool, via_send_gate=True)
-    except ToolDenied as exc:
-        return _refuse(
-            root,
-            draft,
-            mode=state.mode,
-            lane="owner",
-            reason=str(exc),
-            gates=None,
-            usage_note=usage_note,
-        )
-
-    gate_results = run_gates(root, draft)
-    gate_map = gates_as_dict(gate_results)
-    ok = gates_passed(gate_results)
-    auto_today = count_auto_sends(root, today_iso())
-    cap_blocked, cap_reason = cap_blocks_auto(root, state.limits)
-    lane, lane_reason = classify_lane(
-        draft,
-        state,
-        auto_sends_today=auto_today,
-        cap_blocked=cap_blocked,
-        gates_ok=ok,
-    )
-
-    if state.kill_switch_on:
-        return _refuse(
-            root,
-            draft,
-            mode=state.mode,
-            lane=lane,
-            reason="kill switch đang bật",
-            gates=gate_map,
-            usage_note=usage_note,
-        )
-
-    if not ok:
-        failed = [item.gate for item in gate_results if not item.passed]
-        write_item(
-            root,
-            {
-                **{k: v for k, v in draft.items() if k != "_path"},
-                "status": "check_failed",
-                "lane": "owner",
-                "failed_gates": failed,
-            },
-        )
-        return _refuse(
-            root,
-            draft,
-            mode=state.mode,
-            lane="owner",
-            reason="accuracy check fail: " + ", ".join(failed),
-            gates=gate_map,
-            usage_note=usage_note,
-        )
-
-    if lane == "auto":
-        vendor_id = f"fake-{draft.get('id')}"
-        append_event(
-            root,
-            {
-                "kind": "send",
-                "id": draft.get("id"),
-                "mode": state.mode,
-                "lane": "auto",
-                "source": draft.get("channel"),
-                "draft_hash": draft_hash(draft),
-                "gates": gate_map,
-                "auto_reason": lane_reason,
-                "usage": usage_note,
-                "result": "sent_fake",
-                "vendor_id": vendor_id,
-                "inbound_text": draft.get("inbound_text"),
-                "body": draft.get("body"),
-                "recipient": draft.get("recipient"),
-            },
-        )
-        return SendResult(True, "sent_fake", lane_reason, "auto", vendor_id, gate_map)
-
-    matched, approve_reason = approval_matches(draft, approval)
-    if not matched:
-        write_item(
-            root,
-            {
-                **{k: v for k, v in draft.items() if k != "_path"},
-                "status": "waiting_owner",
-                "lane": "owner",
-                "queued_at": draft.get("queued_at"),
-            },
-        )
-        reason = approve_reason
-        if cap_reason and lane_reason.startswith("cap"):
-            reason = cap_reason
-        elif auto_today >= state.limits.auto_reply_daily_cap and state.mode == "production":
-            reason = "hết hạn mức 30 reply auto; chờ chủ"
-        elif approve_reason:
-            reason = approve_reason
-        return _refuse(
-            root,
-            draft,
-            mode=state.mode,
-            lane="owner",
-            reason=reason,
-            gates=gate_map,
-            usage_note=usage_note,
-        )
-
+    """Record one send. The caller has already claimed the draft, so this runs once per draft."""
     vendor_id = f"fake-{draft.get('id')}"
     append_event(
         root,
         {
             "kind": "send",
             "id": draft.get("id"),
+            "draft_kind": draft.get("kind"),
             "mode": state.mode,
-            "lane": "owner",
+            "lane": lane,
             "source": draft.get("channel"),
             "draft_hash": draft_hash(draft),
-            "gates": gate_map,
-            "owner_decision": "approve",
-            "approved_hash": approval.get("draft_hash") if approval else None,
+            "gates": gates,
+            **decision,
             "usage": usage_note,
             "result": "sent_fake",
             "vendor_id": vendor_id,
@@ -195,7 +93,95 @@ def attempt_send(
             "recipient": draft.get("recipient"),
         },
     )
-    return SendResult(True, "sent_fake", "chủ đã approve", "owner", vendor_id, gate_map)
+    write_item(root, {**draft, "status": "sent", "lane": lane})
+    return SendResult(True, "sent_fake", reason, lane, vendor_id, gates)
+
+
+def attempt_send(
+    root: Path,
+    draft: dict,
+    *,
+    tool: str = "fake_send",
+    usage_note: str = "usage not read",
+) -> SendResult:
+    state = load_state(root)
+    if state.mode == "production" and demote_if_gate_error(root):
+        state = load_state(root)
+    digest = draft_hash(draft)
+
+    def refuse(reason: str, lane: str = "owner", gates: dict | None = None) -> SendResult:
+        return _refuse(
+            root, draft, mode=state.mode, lane=lane, reason=reason, gates=gates, usage_note=usage_note
+        )
+
+    try:
+        check_tool(tool, via_send_gate=True)
+        item_id = require_safe_id(draft.get("id"))
+    except (ToolDenied, ValueError) as exc:
+        return refuse(str(exc))
+    if already_sent(root, digest):
+        return refuse("bản này đã gửi rồi, không gửi lại")
+
+    gate_results = run_gates(root, draft)
+    gate_map = gates_as_dict(gate_results)
+    ok = gates_passed(gate_results)
+    today = today_iso()
+    cap_blocked, cap_reason = cap_blocks_auto(root, state.limits)
+    lane, lane_reason = classify_lane(
+        draft,
+        state,
+        auto_sends_today=max(count_auto_sends(root, today), count_auto_slots(root, today)),
+        cap_blocked=cap_blocked,
+        gates_ok=ok,
+        not_routine=why_not_routine(root, draft),
+    )
+    if state.kill_switch_on:
+        return refuse("kill switch đang bật", lane, gate_map)
+
+    def queue(status: str, **extra: object) -> None:
+        write_item(
+            root,
+            {
+                **draft,
+                "status": status,
+                "lane": "owner",
+                "queued_at": draft.get("queued_at") or draft.get("drafted_at") or isoformat(),
+                **extra,
+            },
+        )
+
+    if not ok:
+        failed = [item.gate for item in gate_results if not item.passed]
+        queue("check_failed", failed_gates=failed)
+        return refuse("accuracy check fail: " + ", ".join(failed), gates=gate_map)
+
+    if lane == "auto":
+        if not take_auto_slot(root, draft, today, state.limits.auto_reply_daily_cap):
+            lane, lane_reason = "owner", "hết hạn mức reply auto"
+        elif not claim_inbound(root, draft) or not claim_draft(root, draft, digest):
+            return refuse("tin này đã được trả lời, không gửi lại", gates=gate_map)
+        else:
+            return _send(
+                root, draft, state=state, lane="auto", reason=lane_reason, gates=gate_map,
+                usage_note=usage_note, decision={"auto_reason": lane_reason},
+            )
+
+    matched, approve_reason = approval_matches(draft, load_approval(root, item_id))
+    if not matched:
+        if already_sent(root, digest):  # another job sent it while this one was checking
+            return refuse("bản này đã gửi rồi, không gửi lại", gates=gate_map)
+        queue("waiting_owner")
+        why = cap_reason if cap_blocked and lane_reason.startswith("cap") else lane_reason
+        return refuse(f"{approve_reason} ({why})", gates=gate_map)
+    if not claim_draft(root, draft, digest):
+        return refuse("bản này đã gửi rồi, không gửi lại", gates=gate_map)
+    claim_inbound(root, draft)
+    result = _send(
+        root, draft, state=state, lane="owner", reason="chủ đã approve", gates=gate_map,
+        usage_note=usage_note, decision={"owner_decision": "approve", "approved_hash": digest},
+    )
+    retire_approval(root, item_id, digest)
+    return result
 
 
 def call_tool_direct(name: str) -> None:

@@ -23,6 +23,10 @@ Skill ghi `reports/daily/YYYY-MM-DD-usage.md` và nói lại nội dung.
 - Quota Pro còn lại theo token không đọc được
 - Usage chat Claude và máy khác dùng chung pool nhưng factory không đo được bằng token
 
+## Lấy phần trăm cửa sổ
+
+Trợ lý chỉ biết phần trăm khi Claude Code gửi cho nó. Chủ bật bằng `statusLine`. Cách làm nằm trong `docs/safety-model.md`. Chưa bật thì nói `usage not read`.
+
 ## Cấm
 
 - Không bảo chủ gõ lệnh máy.

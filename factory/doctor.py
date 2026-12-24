@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from factory.facts import FAQ, render_faq
 from factory.connectors import load_connectors
 from factory.install import render_missing_runtime, runtime_available, runtime_install_command
 from factory.state import load_state
@@ -33,6 +34,8 @@ def _run_version(command: list[str]) -> str | None:
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=8,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -64,6 +67,8 @@ def _mcp_status() -> dict:
             check=False,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=12,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -133,17 +138,25 @@ def run_doctor(root: Path) -> dict:
         missing.append("Gmail MCP chưa thấy trong danh sách MCP local.")
     if not gmail.get("mailbox"):
         missing.append("Chưa nối Gmail MCP vì hộp việc còn mở.")
-    if facebook.get("status") in {None, "not_connected"}:
-        missing.append("Facebook chưa nối live. Hiện dùng thread dán tay.")
+    if facebook.get("status") != "connected":
+        missing.append(
+            "Facebook chưa nối live. Trợ lý chưa đọc tin khách và chưa gửi trả lời thật."
+        )
     if ads.get("status") in {None, "not_connected"}:
         missing.append("Ads Insights chưa nối. Hiện dùng CSV Ads Manager.")
+    if state.config_error:
+        missing.append(f"Cấu hình lỗi, lane auto dừng: {state.config_error}")
+    for kind in FAQ:
+        problem = render_faq(root, kind).problem
+        if problem:
+            missing.append(problem + " Tin loại này sẽ chờ chủ.")
     if not mcp.get("checked"):
         missing.append("Chưa kiểm được MCP: " + str(mcp.get("reason") or "không rõ"))
 
     leaks = _connector_secret_leak(root)
     missing.extend(leaks)
 
-    folders = ["knowledge", "drafts", "queue", "logs", "reports/daily", "state", "connectors"]
+    folders = ["knowledge", "drafts", "queue", "logs", "reports/daily", "state", "connectors", "ads"]
     missing_folders = [name for name in folders if not (root / name).exists()]
     for name in missing_folders:
         missing.append(f"Thiếu thư mục {name}/")
@@ -175,7 +188,7 @@ def run_doctor(root: Path) -> dict:
 
 def render_doctor(report: dict) -> str:
     lines = [
-        "# Doctor nhà máy agent",
+        "# Doctor trợ lý agent",
         "",
         f"- Hệ điều hành: {report.get('os')}",
         f"- Bộ chạy nội bộ: {'sẵn' if report.get('runtime_ok') else 'thiếu'}",

@@ -34,7 +34,7 @@ def setup_status(root: Path) -> dict:
 
 def render_setup_status(status: dict) -> str:
     lines = [
-        "# Setup nhà máy agent",
+        "# Setup trợ lý agent",
         "",
         "## Gmail việc",
     ]
@@ -48,11 +48,12 @@ def render_setup_status(status: dict) -> str:
         "## Facebook",
         f"- Trạng thái: {status.get('facebook_status')}",
         f"- Page: {status.get('facebook_page') or 'chưa nêu'}",
-        "- Giai đoạn đầu: chủ dán thread. Không mở webhook.",
+        "- Mục tiêu: đọc tin Page bằng cách hỏi Meta mỗi 15 phút khi máy bật. Bước này chưa làm.",
+        "- Chưa nối thì chưa nhận tin khách và chưa soạn trả lời khách.",
         "",
         "## Ads",
         f"- Trạng thái: {status.get('ads_status')}",
-        "- Bắt đầu từ CSV Ads Manager. Không đổi ngân sách.",
+        "- Để CSV Ads Manager vào `ads/`, rồi chạy lệnh phân tích. Không đổi ngân sách.",
         "",
         "## Chạy agent",
         f"- Chủ chạy `{setup_command()}` trong terminal. Câu hỏi init hỏi bằng tiếng Việt.",

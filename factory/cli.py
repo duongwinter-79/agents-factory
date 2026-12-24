@@ -2,10 +2,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from factory.app import Factory
+from factory.owner_terminal import OwnerTerminalRequired, confirm
 from factory.paths import REPO_ROOT
+
+
+def _use_utf8_output() -> None:
+    # Piped output on Windows defaults to a legacy code page that cannot encode Vietnamese.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def _load_json(path: str) -> dict:
@@ -13,7 +23,8 @@ def _load_json(path: str) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Nhà máy agent local")
+    _use_utf8_output()
+    parser = argparse.ArgumentParser(description="Trợ lý agent local")
     parser.add_argument("--root", default=str(REPO_ROOT))
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -62,12 +73,16 @@ def main(argv: list[str] | None = None) -> int:
     kill = sub.add_parser("kill-switch", help="Xem kill switch; chủ bật hoặc tắt")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
-    kill.add_argument("--actor", default="owner")
-    decide = sub.add_parser("decide", help="Chủ ghi yes hoặc no cho một việc")
-    decide.add_argument("item_id")
-    decide.add_argument("--yes", action="store_true")
-    decide.add_argument("--no", action="store_true")
-    decide.add_argument("--actor", default="owner")
+    approve = sub.add_parser("approve", help="Chủ xem và duyệt từng nháp, chỉ trong terminal của chủ")
+    approve.add_argument("item_id", nargs="?")
+    reject = sub.add_parser("reject", help="Ghi no cho một việc")
+    reject.add_argument("item_id")
+    sample = sub.add_parser("review-sample", help="Ghi chủ đã đọc một tin mẫu; --wrong thì hạ development")
+    sample.add_argument("item_id")
+    verdict = sample.add_mutually_exclusive_group(required=True)
+    verdict.add_argument("--ok", action="store_true")
+    verdict.add_argument("--wrong", action="store_true")
+    sub.add_parser("usage-record", help="Đọc JSON status line của Claude Code từ stdin, ghi phần trăm usage")
     report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
     report.add_argument("--from-samples", action="store_true")
     report.add_argument("--date")
@@ -77,10 +92,11 @@ def main(argv: list[str] | None = None) -> int:
 
     send = sub.add_parser("send", help="Gửi giả qua send gate")
     send.add_argument("draft")
-    send.add_argument("--approve", help="File approve của chủ")
 
     ads = sub.add_parser("ads", help="Phân tích ads từ CSV local")
     ads.add_argument("--csv", default="samples/ads/meta-ads-manager.csv")
+    ads_csv = sub.add_parser("ads-csv", help="Chủ phân tích CSV Ads Manager trong ads/")
+    ads_csv.add_argument("filename", nargs="?", default="")
 
     fb_read = sub.add_parser("facebook-read", help="Đọc thread Facebook dán tay")
     fb_read.add_argument("paste")
@@ -91,15 +107,12 @@ def main(argv: list[str] | None = None) -> int:
 
     fb_reply = sub.add_parser("facebook-reply", help="Reply Facebook giả, cần duyệt ở development")
     fb_reply.add_argument("draft")
-    fb_reply.add_argument("--approve")
 
     fb_post = sub.add_parser("facebook-post", help="Đăng bài Facebook giả, cần duyệt")
     fb_post.add_argument("draft")
-    fb_post.add_argument("--approve")
 
     sub.add_parser("promote-check", help="Kiểm tra điều kiện promote")
-    promote = sub.add_parser("promote", help="Chủ promote production nếu đủ điều kiện")
-    promote.add_argument("--actor", default="owner")
+    sub.add_parser("promote", help="Chủ promote production nếu đủ điều kiện, chỉ trong terminal của chủ")
 
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
@@ -202,10 +215,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         if args.on or args.off:
             try:
-                factory.owner_set_kill_switch(args.on, actor=args.actor)
-            except PermissionError as exc:
+                if args.off and not confirm(
+                    "Tắt kill switch thì Trợ lý gửi được các bản đã duyệt, và tự trả lời FAQ nếu đang ở production.",
+                    "kill-switch.cmd --off hoặc ./kill-switch --off",
+                ):
+                    print("Không đổi gì. Kill switch giữ nguyên.")
+                    return 2
+            except OwnerTerminalRequired as exc:
                 print(str(exc))
                 return 2
+            factory.owner_set_kill_switch(args.on)
         state = factory.state()
         print("# Kill switch")
         print(f"- Trạng thái: {'bật' if state.kill_switch_on else 'tắt'}")
@@ -213,21 +232,34 @@ def main(argv: list[str] | None = None) -> int:
         if state.kill_switch_on:
             print("- Gửi, đăng, forward, xóa, đổi ads đang bị chặn.")
             print("- Chỉ chủ được tắt. Agent không tự tắt.")
-            print("- Chỉ chủ được tắt. Chủ nói rõ trong `/kill-switch` khi muốn tắt.")
+            print("- Chủ tắt trong terminal của mình: `kill-switch.cmd --off` hoặc `./kill-switch --off`.")
         else:
             print("- Kill switch đang tắt. Chủ có thể bật lại bằng `/kill-switch`.")
         return 0
 
-    if args.cmd == "decide":
-        if args.yes == args.no:
-            print("Cần đúng một lựa chọn: --yes hoặc --no.")
-            return 2
+    if args.cmd in {"approve", "reject"}:
         try:
-            result = factory.decide(args.item_id, approve=args.yes, actor=args.actor)
-        except (PermissionError, FileNotFoundError) as exc:
+            if args.cmd == "approve":
+                return factory.approve_in_terminal(args.item_id)
+            result = factory.reject(args.item_id)
+        except (PermissionError, FileNotFoundError, ValueError) as exc:
             print(str(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "review-sample":
+        result = factory.review_sample(args.item_id, wrong=args.wrong)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.cmd == "usage-record":
+        try:
+            found = factory.record_windows(json.loads(sys.stdin.buffer.read()))
+        except ValueError:
+            found = {}
+        five = found.get("five_hour_percent")
+        print("usage not read" if five is None else f"5 giờ: {five:g}%")
         return 0
 
     if args.cmd == "status":
@@ -236,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"kill_switch={'on' if state.kill_switch_on else 'off'}")
         print(f"token_cap={state.limits.token_cap}")
         print(f"auto_reply_daily_cap={state.limits.auto_reply_daily_cap}")
+        if state.config_error:
+            print(f"config_error={state.config_error}")
         return 0
 
     if args.cmd == "report":
@@ -254,10 +288,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "send":
         draft = _load_json(args.draft)
-        approval = _load_json(args.approve) if args.approve else None
-        result = factory.send(draft, approval=approval)
+        result = factory.send(draft)
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return 0 if result.allowed else 2
+
+    if args.cmd == "ads-csv":
+        code, text = factory.owner_ads(args.filename or None)
+        print(text)
+        return code
 
     if args.cmd == "ads":
         csv_path = Path(args.csv)
@@ -288,15 +326,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "facebook-reply":
         draft = _load_json(args.draft)
-        approval = _load_json(args.approve) if args.approve else None
-        result = factory.facebook_reply(draft, approval=approval)
+        result = factory.facebook_reply(draft)
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return 0 if result.allowed else 2
 
     if args.cmd == "facebook-post":
         draft = _load_json(args.draft)
-        approval = _load_json(args.approve) if args.approve else None
-        result = factory.facebook_post(draft, approval=approval)
+        result = factory.facebook_post(draft)
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return 0 if result.allowed else 2
 
@@ -306,7 +342,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "promote":
         try:
-            result = factory.promote(actor=args.actor)
+            if not confirm(
+                "Production cho phép Trợ lý tự gửi câu trả lời FAQ.",
+                "chạy lệnh promote trong terminal",
+            ):
+                print("Không đổi gì.")
+                return 2
+            result = factory.promote()
         except PermissionError as exc:
             print(str(exc))
             return 2

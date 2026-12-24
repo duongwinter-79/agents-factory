@@ -12,6 +12,7 @@ REPORTS = "reports/daily"
 STATE = "state"
 CONNECTORS = "connectors"
 SAMPLES = "samples"
+ADS_DROP = "ads"
 
 AUDIT_LOG = "logs/audit.jsonl"
 MODE_FILE = "state/mode"

@@ -7,7 +7,9 @@ from factory.audit import count_auto_sends, events_on, read_events
 from factory.clock import today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
+from factory.ledger import count_auto_slots
 from factory.paths import DRAFTS, REPORTS
+from factory.promote import demote_if_gate_error
 from factory.queue import is_overdue, list_items
 from factory.state import load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
@@ -43,7 +45,8 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     tokens, unread = tokens_today(root, day)
     percents = latest_percents(root)
     suggestion = suggest_cap(root)
-    remaining = max(state.limits.auto_reply_daily_cap - count_auto_sends(root, day), 0)
+    used = max(count_auto_sends(root, day), count_auto_slots(root, day))
+    remaining = max(state.limits.auto_reply_daily_cap - used, 0)
     usage_runs = [run for run in load_usage(root).get("runs", []) if run.get("date") == day]
     unread_runs = [run for run in usage_runs if run.get("usage") == "usage not read"]
 
@@ -56,6 +59,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         "## Mode",
         f"- Mode: {state.mode}",
         f"- Kill switch: {_kill_label(state.kill_switch_on)}",
+        *([f"- Cấu hình lỗi, lane auto dừng: {state.config_error}"] if state.config_error else []),
         "",
         "## Chờ chủ",
     ]
@@ -209,6 +213,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     else:
         for event in sample:
             lines.append(f"- id {event.get('id')}")
+        lines.append(f"- Nội dung đầy đủ: `reports/daily/{day}-sample.json`. Có tin sai thì nói với Trợ lý để hạ development.")
         if len(sample) < 5:
             lines.append(f"- Có {len(sample)} tin auto-send; mẫu tối đa 5.")
     lines.append("")
@@ -261,6 +266,7 @@ def write_daily_report(root: Path, day: str | None = None) -> Path:
     day = day or today_iso()
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
+    demote_if_gate_error(root)
     write_daily_sample(root, day)
     write_usage_notice(root, day)
     path = folder / f"{day}.md"

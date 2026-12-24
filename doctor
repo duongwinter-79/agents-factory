@@ -4,7 +4,7 @@ ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 cd "$ROOT" || exit 1
 
 missing_runtime() {
-  echo "Máy chưa có bộ chạy nội bộ của nhà máy."
+  echo "Máy chưa có bộ chạy nội bộ của trợ lý."
   case "$(uname -s)" in
     Darwin)
       echo "Mở terminal và chạy một lệnh này: brew install python"
@@ -17,10 +17,10 @@ missing_runtime() {
   exit 2
 }
 
-if command -v python3 >/dev/null 2>&1; then
+if python3 -c "" >/dev/null 2>&1; then
   exec python3 -m factory doctor "$@"
 fi
-if command -v python >/dev/null 2>&1; then
+if python -c "" >/dev/null 2>&1; then
   exec python -m factory doctor "$@"
 fi
 missing_runtime
