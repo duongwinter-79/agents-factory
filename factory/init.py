@@ -5,16 +5,17 @@ import shutil
 import sys
 from pathlib import Path
 
+from factory.labels import MODES, label
 from factory.language import default_style, save_style
 from factory.paths import REPO_ROOT
 from factory.setup import TOKENISH_RE, confirm_facebook_page, confirm_gmail_mailbox
 
 QUESTIONS = (
-    ("industry", "Ngành của bạn là gì? (để trống nếu chưa nêu)"),
-    ("audience", "Bạn phục vụ ai? (để trống nếu chưa nêu)"),
-    ("tone", "Giọng nói với khách thế nào? (để trống nếu chưa nêu)"),
-    ("gmail", "Hộp Gmail việc, chỉ nếu bạn muốn nêu (để trống nếu chưa nêu)"),
-    ("facebook_page", "Tên Page Facebook, chỉ nếu bạn muốn nêu (để trống nếu chưa nêu)"),
+    ("industry", "Bạn kinh doanh trong ngành nào? (có thể để trống)"),
+    ("audience", "Khách hàng của bạn là ai? (có thể để trống)"),
+    ("tone", "Bạn muốn nói chuyện với khách bằng giọng văn như thế nào? (có thể để trống)"),
+    ("gmail", "Địa chỉ Gmail bạn dùng cho công việc là gì? (có thể để trống)"),
+    ("facebook_page", "Tên Page Facebook của bạn là gì? (có thể để trống)"),
 )
 
 LOCAL_DIRS = (
@@ -97,7 +98,7 @@ def _clean_answer(value: str | None) -> str | None:
     if not text:
         return None
     if TOKENISH_RE.search(text):
-        raise ValueError("Không nhận token, mật khẩu, hay secret. Chỉ ghi những gì chủ nêu.")
+        raise ValueError("Đừng nhập token, mật khẩu hay thông tin bí mật vào đây.")
     return text
 
 
@@ -117,7 +118,7 @@ def ask_answers(
         return answers
     out = stdout or sys.stdout
     inp = stdin or sys.stdin
-    print("Init trợ lý agent local. Không hỏi token hay mật khẩu. Không bịa câu trả lời.", file=out)
+    print("Cài đặt Trợ lý. Bạn sẽ trả lời vài câu hỏi ngắn; câu nào chưa có câu trả lời thì nhấn Enter để bỏ qua. Đừng nhập token hay mật khẩu.", file=out)
     for key, prompt in QUESTIONS:
         if answers.get(key):
             continue
@@ -131,7 +132,7 @@ def ask_answers(
 
 def apply_answers(root: Path, answers: dict[str, str | None], actor: str = "owner") -> dict:
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được chạy init.")
+        raise PermissionError("Chỉ chủ máy mới được chạy phần cài đặt.")
     style_path = root / "language" / "style.json"
     style = default_style()
     if style_path.is_file():
@@ -149,7 +150,7 @@ def apply_answers(root: Path, answers: dict[str, str | None], actor: str = "owne
             changed = True
     if changed:
         style["sample"] = False
-        style["note"] = "Giọng local của chủ hiện tại. Không đẩy file này lên git."
+        style["note"] = "Giọng văn của chủ hiện tại. Đừng đưa file này lên git."
     save_style(root, style, actor)
     gmail = None
     page = None
@@ -224,18 +225,18 @@ def run_init(
 def render_init(result: dict) -> str:
     answers = result.get("answers") or {}
     lines = [
-        "# Init local",
+        "# Đã cài đặt xong",
         "",
-        "Đã tạo khung local. File theo chủ máy không đưa lên git.",
-        f"- Ngành: {answers.get('industry') or 'chưa nêu'}",
-        f"- Đối tượng: {answers.get('audience') or 'chưa nêu'}",
-        f"- Giọng: {answers.get('tone') or 'chưa nêu'}",
-        f"- Gmail việc: {answers.get('gmail') or 'chưa nêu'}",
-        f"- Page Facebook: {answers.get('facebook_page') or 'chưa nêu'}",
-        f"- Mode: {answers.get('mode')}",
-        f"- Kill switch: {answers.get('kill_switch')}",
+        "Trợ lý đã tạo các thư mục cần thiết. Dữ liệu của bạn chỉ nằm trên máy này, không đưa lên git.",
+        f"- Ngành nghề: {answers.get('industry') or 'chưa có'}",
+        f"- Đối tượng khách hàng: {answers.get('audience') or 'chưa có'}",
+        f"- Giọng văn: {answers.get('tone') or 'chưa có'}",
+        f"- Gmail công việc: {answers.get('gmail') or 'chưa có'}",
+        f"- Page Facebook: {answers.get('facebook_page') or 'chưa có'}",
+        f"- Chế độ: {label(MODES, answers.get('mode'))}",
+        f"- Kill switch: {'đang tắt' if answers.get('kill_switch') == 'off' else 'đang bật'}",
         "",
-        "Không hỏi token hay mật khẩu. Không bịa câu trả lời.",
+        "Bạn có thể chạy lại lệnh này bất cứ lúc nào để bổ sung phần còn trống.",
         "",
     ]
     return "\n".join(lines)

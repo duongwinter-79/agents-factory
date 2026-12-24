@@ -50,17 +50,17 @@ def render_faq(root: Path, kind: str) -> FaqReply:
     )
     facts = fact_lines(root, fact_file)
     if not text:
-        return FaqReply(template_id, problem=f"Thiếu template {source}.")
+        return FaqReply(template_id, problem=f"Thiếu file câu trả lời mẫu {source}.")
     if placeholder not in text:
         return FaqReply(
             template_id,
-            problem=f"{source} chưa có {placeholder}, nên câu trả lời có thể khác {fact_file}.",
+            problem=f"File {source} chưa có chỗ điền {placeholder}, nên câu trả lời có thể không khớp với {fact_file}.",
         )
     if not facts:
-        return FaqReply(template_id, problem=f"{fact_file} chưa có dòng dữ kiện nào (dòng bắt đầu bằng `- `).")
+        return FaqReply(template_id, problem=f"File {fact_file} chưa có thông tin nào. Mỗi thông tin cần nằm trên một dòng bắt đầu bằng `- `.")
     body = text.replace(placeholder, "; ".join(facts))
     if "{{" in body:
-        return FaqReply(template_id, problem=f"{source} còn chỗ trống chưa điền được.")
+        return FaqReply(template_id, problem=f"File {source} còn chỗ trống mà Trợ lý chưa điền được.")
     return FaqReply(
         template_id,
         body,

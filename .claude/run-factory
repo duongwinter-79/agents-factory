@@ -8,5 +8,5 @@ fi
 if python -c "" >/dev/null 2>&1; then
   exec python -m factory "$@"
 fi
-echo "Máy chưa có bộ chạy nội bộ của trợ lý."
+echo "Máy chưa có Python, phần mềm mà Trợ lý cần để chạy."
 exit 2

@@ -5,6 +5,7 @@ from pathlib import Path
 from factory.audit import append_event, read_events
 from factory.facts import FAQ, render_faq
 from factory.knowledge import list_knowledge_files
+from factory.labels import PROMOTION_CHECKS, label
 from factory.lanes import OWNER_ONLY_CHANNELS
 from factory.paths import REPO_ROOT
 from factory.state import load_state, write_owner_state
@@ -118,30 +119,30 @@ def check_promotion(root: Path) -> dict:
 
 
 def render_promotion_report(result: dict) -> str:
-    lines = ["# Kiểm tra promote production", ""]
-    lines.append("- Sẵn sàng: " + ("có" if result.get("ready") else "chưa"))
+    lines = ["# Kiểm tra điều kiện chuyển sang production", ""]
+    lines.append("- Kết quả: " + ("đã đủ điều kiện" if result.get("ready") else "chưa đủ điều kiện"))
     for name, passed in (result.get("checks") or {}).items():
-        lines.append(f"- {name}: {'đạt' if passed else 'chưa đạt'}")
+        lines.append(f"- {label(PROMOTION_CHECKS, name)}: {'đạt' if passed else 'chưa đạt'}")
     if result.get("missing_knowledge"):
-        lines.append("- Thiếu knowledge: " + ", ".join(result["missing_knowledge"]))
+        lines.append("- Các file còn thiếu: " + ", ".join(result["missing_knowledge"]))
     lines.append(
-        f"- Bản khác nhau đã gửi có duyệt: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
+        f"- Số bản khác nhau đã duyệt và gửi giả lập: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
     )
     if result.get("sample_knowledge"):
-        lines.append("- Còn là dữ kiện mẫu, chủ thay bằng thật: " + ", ".join(result["sample_knowledge"]))
+        lines.append("- Các file vẫn là dữ liệu mẫu, bạn cần thay bằng thông tin thật: " + ", ".join(result["sample_knowledge"]))
     for problem in result.get("template_problems") or []:
         lines.append(f"- {problem}")
     if result.get("config_error"):
-        lines.append(f"- Cấu hình lỗi: {result['config_error']}")
-    lines.append("- Cap token/usage không bắt buộc lúc promote.")
-    lines.append("- Factory không tự promote.")
+        lines.append(f"- File cấu hình bị lỗi: {result['config_error']}")
+    lines.append("- Không bắt buộc phải đặt giới hạn token/usage.")
+    lines.append("- Trợ lý không tự chuyển sang production. Chỉ chủ máy mới làm được việc này.")
     lines.append("")
     return "\n".join(lines)
 
 
 def owner_promote(root: Path, actor: str = "owner") -> dict:
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được promote.")
+        raise PermissionError("Chỉ chủ máy mới được chuyển sang production.")
     result = check_promotion(root)
     if not result["ready"]:
         append_event(
@@ -149,11 +150,12 @@ def owner_promote(root: Path, actor: str = "owner") -> dict:
             {
                 "kind": "promote_refused",
                 "result": "refused",
-                "reason": "chưa đủ điều kiện promote",
+                "reason": "chưa đủ điều kiện chuyển sang production",
                 "missing": result["missing"],
             },
         )
-        raise PermissionError("Chưa đủ điều kiện promote: " + ", ".join(result["missing"]))
+        raise PermissionError("Chưa đủ điều kiện chuyển sang production. Còn thiếu: "
+            + "; ".join(label(PROMOTION_CHECKS, name) for name in result["missing"]))
     write_owner_state(root, "state/mode", "production\n", actor)
     append_event(root, {"kind": "mode_change", "mode": "production", "actor": actor})
     result["mode"] = "production"
@@ -162,7 +164,7 @@ def owner_promote(root: Path, actor: str = "owner") -> dict:
 
 def demote(root: Path, *, actor: str, reason: str) -> None:
     if actor not in {"owner", "sample_review", "gate_error"}:
-        raise PermissionError("Không được tự hạ mode từ actor này.")
+        raise PermissionError("Tác nhân này không được phép chuyển về development.")
     write_owner_state(root, "state/mode", "development\n", "owner")
     append_event(
         root,
@@ -177,7 +179,7 @@ def demote(root: Path, *, actor: str, reason: str) -> None:
 
 def review_sample_item(root: Path, item_id: str, *, wrong: bool, actor: str = "owner") -> dict:
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được duyệt mẫu.")
+        raise PermissionError("Chỉ chủ máy mới được đánh giá tin mẫu.")
     append_event(
         root,
         {
@@ -188,7 +190,7 @@ def review_sample_item(root: Path, item_id: str, *, wrong: bool, actor: str = "o
         },
     )
     if wrong:
-        demote(root, actor="sample_review", reason="mẫu ngày có tin sai")
+        demote(root, actor="sample_review", reason="có tin sai trong số tin mẫu hằng ngày")
         return {"demoted": True, "mode": "development"}
     return {"demoted": False, "mode": load_state(root).mode}
 
@@ -205,9 +207,9 @@ def demote_if_gate_error(root: Path) -> bool:
     ]
     for event in _sent(events[promoted[-1] + 1 if promoted else 0 :]):
         if not _gates_ok(event):
-            demote(root, actor="gate_error", reason="phát hiện gửi thiếu cổng")
+            demote(root, actor="gate_error", reason="phát hiện một lần gửi thiếu bước kiểm tra")
             return True
         if event.get("lane") == "owner" and event.get("owner_decision") != "approve":
-            demote(root, actor="gate_error", reason="phát hiện gửi thiếu approve")
+            demote(root, actor="gate_error", reason="phát hiện một lần gửi khi chủ chưa duyệt")
             return True
     return False

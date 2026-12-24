@@ -23,7 +23,7 @@ Mục đích: tạo hoặc mở báo cáo ngày bằng tiếng Việt, rồi tó
 - Những việc đang chờ chủ, trong đó nêu rõ tin nào đã chờ quá 4 giờ.
 - Số câu trả lời tự động trong ngày, so với hạn mức 30 câu.
 - Mức sử dụng trong 5 giờ và trong tuần, nếu đọc được.
-- Tình trạng Gmail. Nếu chủ chưa cho biết hộp thư công việc, hãy ghi “chưa xác nhận hộp việc”.
+- Tình trạng Gmail. Nếu chủ chưa cho biết hộp thư công việc, hãy ghi “chưa xác nhận hộp thư công việc”.
 - Số liệu quảng cáo từ file CSV, hoặc `not read` nếu chưa có.
 - Các lỗi ở bước kiểm tra trước khi gửi, nếu có.
 - 5 tin mẫu chủ cần đọc lại.

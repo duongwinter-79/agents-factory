@@ -20,7 +20,7 @@ class OwnerTerminalRequired(PermissionError):
 def _require_terminal(stdin, stdout, command: str) -> None:
     if not (stdin.isatty() and stdout.isatty()):
         raise OwnerTerminalRequired(
-            f"Việc này cần chủ tự làm trong cửa sổ terminal của mình: {command}. Trợ lý không làm thay."
+            f"Chủ máy phải tự làm việc này trong terminal của mình, Trợ lý không thể làm thay. Lệnh cần chạy: {command}"
         )
 
 
@@ -40,7 +40,7 @@ def confirm(warning: str, command: str, stdin=None, stdout=None) -> bool:
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     _require_terminal(stdin, stdout, command)
     code = f"{secrets.randbelow(10000):04d}"
-    return _ask(stdin, stdout, f"{warning}\nGõ {code} để xác nhận, Enter để thôi: ") == code
+    return _ask(stdin, stdout, f"{warning}\nGõ {code} để xác nhận, hoặc nhấn Enter để hủy: ") == code
 
 
 def approve_in_terminal(root: Path, item_id: str | None = None, stdin=None, stdout=None) -> int:
@@ -48,21 +48,21 @@ def approve_in_terminal(root: Path, item_id: str | None = None, stdin=None, stdo
     _require_terminal(stdin, stdout, "approve.cmd hoặc ./approve")
     ids = [item_id] if item_id else [str(item.get("id")) for item in waiting_items(root)]
     if not ids:
-        print("Không có việc chờ.", file=stdout)
+        print("Hiện không có bản nháp nào đang chờ duyệt.", file=stdout)
     for one in ids:
         review = review_item(root, one)
         print(render_review(review), file=stdout)
         if review.approvable:
-            prompt = f"Gõ {review.code} để duyệt, no để từ chối, Enter để bỏ qua: "
+            prompt = f"Gõ {review.code} để duyệt, gõ no để từ chối, hoặc nhấn Enter để bỏ qua: "
         else:
-            prompt = "Chưa duyệt được. Gõ no để từ chối, Enter để bỏ qua: "
+            prompt = "Bản này chưa duyệt được. Gõ no để từ chối, hoặc nhấn Enter để bỏ qua: "
         answer = _ask(stdin, stdout, prompt)
         if review.approvable and answer == review.code:
             record_decision(root, one, approve=True, actor="owner", seen_hash=review.digest)
-            print("Đã duyệt đúng bản vừa hiện. Bản duyệt này dùng được một lần.\n", file=stdout)
+            print("Bạn đã duyệt bản vừa hiện. Bản này chỉ được gửi một lần.\n", file=stdout)
         elif answer == "no":
             record_decision(root, one, approve=False, actor="owner")
-            print("Đã từ chối.\n", file=stdout)
+            print("Bạn đã từ chối bản này.\n", file=stdout)
         else:
-            print("Bỏ qua.\n", file=stdout)
+            print("Đã bỏ qua, bản này vẫn ở trong hàng chờ.\n", file=stdout)
     return 0

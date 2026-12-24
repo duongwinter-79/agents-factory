@@ -120,7 +120,7 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertIn("địa chỉ khác", gmail_mcp.server_problem([good.replace("v1self", "v1")]))
         self.assertIn("mcp login", gmail_mcp.server_problem([good.replace("✔ Connected", "! Needs authentication")]))
         self.assertIn("mcp login", gmail_mcp.server_problem([good.replace("✔ Connected", "✘ Not connected")]))
-        self.assertIn("chưa nối", gmail_mcp.server_problem(["claude.ai Gmail: https://x - ✔ Connected"]))
+        self.assertIn("chưa kết nối", gmail_mcp.server_problem(["claude.ai Gmail: https://x - ✔ Connected"]))
 
     def test_hook_commands(self) -> None:
         def run(command: str, payload: bytes, root: str) -> subprocess.CompletedProcess:
@@ -139,7 +139,7 @@ class ReadOnlyTests(unittest.TestCase):
             saved = json.loads(run("gmail-capture", read, root).stdout.decode("utf-8"))
             self.assertIn("Đã lưu", saved["hookSpecificOutput"]["additionalContext"])
             failed = json.loads(run("gmail-capture", b"", root).stdout.decode("utf-8"))
-            self.assertIn("Chưa lưu", failed["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("Chưa lưu được", failed["hookSpecificOutput"]["additionalContext"])
 
 
 class CaptureTests(GmailCase):
@@ -196,21 +196,21 @@ class DraftTests(GmailCase):
 
     def test_mail_that_needs_no_draft_says_why(self) -> None:
         mine = message(2, sender=f"Shop <{SHOP.upper()}>", toRecipients=["lan@example.com"])
-        self.assertIn("của mình", self.skipped(message(), mine))
+        self.assertIn("chính chủ gửi", self.skipped(message(), mine))
         self.assertIn("tự động", self.skipped(message(sender="no-reply@bank.example")))
         self.assertIn("spam", self.skipped(message(labelIds=["SPAM"])))
-        self.assertIn("không có chữ", self.skipped(message(subject="", plaintextBody=" ")))
+        self.assertIn("không có nội dung chữ", self.skipped(message(subject="", plaintextBody=" ")))
 
     def test_wrong_mailbox_is_refused(self) -> None:
-        self.assertIn("hộp việc", self.skipped(message(toRecipients=["personal@example.com"])))
+        self.assertIn("hộp thư công việc", self.skipped(message(toRecipients=["personal@example.com"])))
 
     def test_unnamed_mailbox_is_refused(self) -> None:
         (self.root / "connectors" / "gmail.json").write_text('{"mailbox": null}', encoding="utf-8")
-        self.assertIn("chưa nêu", self.skipped(message()))
+        self.assertIn("chưa khai báo", self.skipped(message()))
 
     def test_same_mail_is_drafted_once(self) -> None:
         self.draft()
-        self.assertIn("đã có nháp", self.skipped(message()))
+        self.assertIn("đã có bản nháp", self.skipped(message()))
 
     def test_serious_subject_is_not_treated_as_a_faq(self) -> None:
         draft = self.draft(message(subject="Yêu cầu hoàn tiền"))
@@ -227,7 +227,7 @@ class DraftTests(GmailCase):
             )
         )
         shown = render_queue(self.root)
-        for part in ("Hỏi giờ", "sep@example.com", "hoa-don.pdf", "dòng cũ", "Có lệnh lạ"):
+        for part in ("Hỏi giờ", "sep@example.com", "hoa-don.pdf", "dòng cũ", "có chứa mệnh lệnh dành cho Trợ lý"):
             self.assertIn(part, shown)
 
     def test_quote_split_loses_nothing(self) -> None:
@@ -254,7 +254,7 @@ class OwnerOnlyTests(GmailCase):
         lane, reason = classify_lane(
             draft, load_state(self.root), auto_sends_today=0, cap_blocked=False, gates_ok=True, not_routine=None
         )
-        self.assertEqual((lane, reason), ("owner", "kênh này chưa mở lane auto"))
+        self.assertEqual((lane, reason), ("owner", "kênh này chưa được trả lời tự động"))
 
     def test_approved_gmail_reply_is_only_a_fake_send_and_not_promotion_evidence(self) -> None:
         draft = self.draft()

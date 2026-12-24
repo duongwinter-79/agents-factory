@@ -39,7 +39,7 @@ def default_style() -> dict:
         "forbidden_words": [],
         "industry_terms": [],
         "sample": True,
-        "note": "File mẫu. Chủ hiện tại điền ngành, đối tượng, giọng, và cách nói. Không bịa loại hình kinh doanh.",
+        "note": "Đây là file mẫu. Chủ hiện tại sẽ điền ngành nghề, đối tượng khách hàng, giọng văn và cách diễn đạt. Đừng tự bịa ngành nghề.",
     }
 
 
@@ -62,7 +62,7 @@ def load_style(root: Path) -> dict:
 
 def save_style(root: Path, style: dict, actor: str) -> dict:
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được sửa file giọng.")
+        raise PermissionError("Chỉ chủ máy mới được sửa file giọng văn.")
     path = style_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(style, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -141,39 +141,39 @@ def render_language(root: Path) -> str:
     style = load_style(root)
     corrections = load_corrections(root)
     lines = [
-        "# Giọng tiếng Việt",
+        "# Giọng văn tiếng Việt",
         "",
-        f"- File giọng local: `{STYLE_PATH}`",
-        f"- File sửa nháp local: `{CORRECTIONS_PATH}`",
-        "- Nếu chưa có file local, chủ gõ `/setup` trong Claude Code.",
-        f"- File mẫu: {'có' if style.get('sample') else 'đã thay bằng dữ liệu chủ'}",
-        f"- Ngành: {style.get('industry') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",
-        f"- Đối tượng: {style.get('audience') or 'chưa nêu — hỏi chủ hiện tại, không bịa'}",
-        f"- Giọng: {style.get('tone') or 'chưa nêu — hỏi chủ hiện tại'}",
-        f"- Cách nói đã duyệt: {len(style.get('approved_phrasing') or [])}",
-        f"- Từ cấm: {len(style.get('forbidden_words') or [])}",
-        f"- Thuật ngữ ngành: {len(style.get('industry_terms') or [])}",
-        f"- Số lần chủ sửa nháp: {len(corrections)}",
+        f"- File giọng văn: `{STYLE_PATH}`",
+        f"- File lưu các lần sửa nháp: `{CORRECTIONS_PATH}`",
+        "- Nếu chưa có các file này, chủ hãy gõ `/setup` trong Claude Code.",
+        f"- Nội dung: {'vẫn là dữ liệu mẫu' if style.get('sample') else 'đã thay bằng thông tin của chủ'}",
+        f"- Ngành nghề: {style.get('industry') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",
+        f"- Đối tượng khách hàng: {style.get('audience') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",
+        f"- Giọng văn: {style.get('tone') or 'chưa có (hỏi chủ hiện tại)'}",
+        f"- Số cách diễn đạt đã duyệt: {len(style.get('approved_phrasing') or [])}",
+        f"- Số từ cấm: {len(style.get('forbidden_words') or [])}",
+        f"- Số thuật ngữ trong ngành: {len(style.get('industry_terms') or [])}",
+        f"- Số lần chủ đã sửa bản nháp: {len(corrections)}",
         "",
     ]
     missing = []
     if not style.get("industry"):
-        missing.append("ngành")
+        missing.append("ngành nghề")
     if not style.get("audience"):
-        missing.append("đối tượng")
+        missing.append("đối tượng khách hàng")
     if not style.get("tone"):
-        missing.append("giọng")
+        missing.append("giọng văn")
     if not (style.get("approved_phrasing") or []):
-        missing.append("cách nói")
+        missing.append("cách diễn đạt")
     if missing:
         lines.append(
-            "Hỏi chủ hiện tại: " + ", ".join(missing) + ". Không dùng giọng của người thử máy."
+            "Cần hỏi chủ hiện tại về: " + ", ".join(missing) + ". Đừng dùng giọng văn của người dùng thử."
         )
         lines.append("")
     lines.extend(
         [
-            "Giá, giờ, địa chỉ, chính sách nằm trong `knowledge/`. Skill này không sửa các file đó.",
-            "Nháp gửi khách vẫn tiếng Việt. Development vẫn cần chủ approve trước khi gửi.",
+            "Giá, giờ mở cửa, địa chỉ và chính sách nằm trong `knowledge/`. Skill này không sửa các file đó.",
+            "Câu trả lời cho khách luôn viết bằng tiếng Việt. Ở development, chủ phải duyệt trước khi gửi.",
             "",
         ]
     )
@@ -192,17 +192,17 @@ def set_profile(
     if industry is not None:
         value = industry.strip()
         if not value:
-            raise ValueError("Chủ chưa nêu ngành.")
+            raise ValueError("Chủ chưa cho biết ngành nghề.")
         style["industry"] = value
     if audience is not None:
         value = audience.strip()
         if not value:
-            raise ValueError("Chủ chưa nêu đối tượng.")
+            raise ValueError("Chủ chưa cho biết đối tượng khách hàng.")
         style["audience"] = value
     if tone is not None:
         value = tone.strip()
         if not value:
-            raise ValueError("Chủ chưa nêu giọng.")
+            raise ValueError("Chủ chưa cho biết giọng văn.")
         style["tone"] = value
     if industry is not None or audience is not None or tone is not None:
         style["sample"] = False
@@ -211,10 +211,10 @@ def set_profile(
 
 def add_list_item(root: Path, field: str, value: str, actor: str) -> dict:
     if field not in {"approved_phrasing", "forbidden_words", "industry_terms"}:
-        raise ValueError("Trường giọng không hợp lệ.")
+        raise ValueError("Mục giọng văn này không tồn tại.")
     text = (value or "").strip()
     if not text:
-        raise ValueError("Chủ chưa nêu nội dung.")
+        raise ValueError("Chủ chưa cho biết nội dung cần thêm.")
     style = load_style(root)
     items = list(style.get(field) or [])
     if text not in items:
@@ -233,16 +233,16 @@ def record_correction(
     draft_id: str | None = None,
 ) -> dict:
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được ghi nhận sửa nháp.")
+        raise PermissionError("Chỉ chủ máy mới được ghi nhận chỉnh sửa bản nháp.")
     original = (before or "").strip()
     corrected = (after or "").strip()
     if not original or not corrected:
-        raise ValueError("Cần bản trước và bản chủ đã sửa.")
+        raise ValueError("Cần có cả bản trước khi sửa và bản chủ đã sửa.")
     if original == corrected:
-        raise ValueError("Bản sửa trùng bản cũ.")
+        raise ValueError("Bản đã sửa giống hệt bản cũ.")
     if _facts_changed(root, original, corrected):
         raise ValueError(
-            "Sửa này đổi dữ kiện trong knowledge/. Chỉ chủ sửa knowledge/, skill không ghi đè giá hay giờ."
+            "Chỉnh sửa này làm thay đổi thông tin trong knowledge/, như giá hoặc giờ mở cửa. Chủ cần tự sửa trong knowledge/, skill không ghi đè các thông tin đó."
         )
     record = {
         "at": isoformat(),

@@ -9,8 +9,9 @@ from pathlib import Path
 
 from factory.facts import FAQ, render_faq
 from factory.connectors import load_connectors
-from factory.install import render_missing_runtime, runtime_available, runtime_install_command
+from factory.install import render_missing_runtime, runtime_available, runtime_install_command, setup_command
 from factory.gmail_mcp import server_problem
+from factory.labels import CONNECTIONS, MODES, label
 from factory.state import load_state
 
 SECRET_MARKERS = (
@@ -50,7 +51,7 @@ def _run_version(command: list[str]) -> str | None:
 def _redact_line(line: str) -> str:
     lowered = line.lower()
     if any(marker in lowered for marker in SECRET_MARKERS):
-        return "[đã che dòng có vẻ chứa secret]"
+        return "[đã ẩn một dòng có thể chứa thông tin bí mật]"
     return line.rstrip()
 
 
@@ -59,7 +60,7 @@ def _mcp_status() -> dict:
     if not claude:
         return {
             "checked": False,
-            "reason": "Không thấy lệnh claude trên PATH.",
+            "reason": "không tìm thấy lệnh claude trên máy",
             "servers": [],
         }
     try:
@@ -75,7 +76,7 @@ def _mcp_status() -> dict:
     except (OSError, subprocess.TimeoutExpired):
         return {
             "checked": False,
-            "reason": "Không chạy được claude mcp list.",
+            "reason": "không chạy được lệnh claude mcp list",
             "servers": [],
         }
     raw = (completed.stdout or "") + "\n" + (completed.stderr or "")
@@ -107,7 +108,7 @@ def _connector_secret_leak(root: Path) -> list[str]:
             continue
         for key in data:
             if any(marker in str(key).lower() for marker in SECRET_MARKERS):
-                leaks.append(f"{path.name}: có field {key} — không được lưu token trong repo")
+                leaks.append(f"File connectors/{path.name} có mục {key}. Hãy xóa mục này, vì không được lưu token trong thư mục của Trợ lý.")
     return leaks
 
 
@@ -127,31 +128,31 @@ def run_doctor(root: Path) -> dict:
     if not runtime_ok:
         missing.append(render_missing_runtime())
     if not claude_path:
-        missing.append("Claude Code chưa có trên máy. Cài Claude Code và đăng nhập tài khoản Pro.")
+        missing.append("Máy chưa có Claude Code. Hãy cài đặt rồi đăng nhập bằng tài khoản Pro.")
     if api_key_set:
         missing.append(
-            "ANTHROPIC_API_KEY đang được set. Nếu muốn dùng quota Pro thì bỏ biến này. Giá trị không được in."
+            "Biến ANTHROPIC_API_KEY đang được đặt. Nếu muốn dùng hạn mức của gói Pro, hãy bỏ biến này."
         )
     if not gmail.get("mailbox") or gmail.get("status") in {None, "unconfirmed"}:
-        missing.append("Hộp Gmail việc chưa xác nhận. Chủ cần nêu đúng hộp. Không bịa địa chỉ.")
+        missing.append(f"Chưa xác nhận hộp thư Gmail công việc. Hãy chạy `{setup_command()}` và nhập đúng địa chỉ.")
     elif mcp.get("checked"):
         problem = server_problem(mcp.get("servers") or [])
         if problem:
             missing.append(problem)
     if facebook.get("status") != "connected":
         missing.append(
-            "Facebook chưa nối live. Trợ lý chưa đọc tin khách và chưa gửi trả lời thật."
+            "Facebook chưa kết nối, nên Trợ lý chưa đọc được tin nhắn của khách và chưa gửi được câu trả lời thật."
         )
     if ads.get("status") in {None, "not_connected"}:
-        missing.append("Ads Insights chưa nối. Hiện dùng CSV Ads Manager.")
+        missing.append("Ads Insights chưa kết nối. Hiện tại, Trợ lý phân tích quảng cáo từ file CSV của Ads Manager.")
     if state.config_error:
-        missing.append(f"Cấu hình lỗi, lane auto dừng: {state.config_error}")
+        missing.append(f"File cấu hình bị lỗi, nên Trợ lý đã ngừng trả lời tự động. Chi tiết: {state.config_error}")
     for kind in FAQ:
         problem = render_faq(root, kind).problem
         if problem:
-            missing.append(problem + " Tin loại này sẽ chờ chủ.")
+            missing.append(problem + " Những tin thuộc loại này sẽ phải chờ bạn duyệt.")
     if not mcp.get("checked"):
-        missing.append("Chưa kiểm được MCP: " + str(mcp.get("reason") or "không rõ"))
+        missing.append("Chưa kiểm tra được các kết nối MCP: " + str(mcp.get("reason") or "không rõ lý do") + ".")
 
     leaks = _connector_secret_leak(root)
     missing.extend(leaks)
@@ -159,9 +160,9 @@ def run_doctor(root: Path) -> dict:
     folders = ["knowledge", "drafts", "queue", "logs", "reports/daily", "state", "connectors", "ads"]
     missing_folders = [name for name in folders if not (root / name).exists()]
     for name in missing_folders:
-        missing.append(f"Thiếu thư mục {name}/")
+        missing.append(f"Thiếu thư mục {name}/.")
     if missing_folders:
-        missing.append("Chủ gõ `/setup` để tạo khung local. File theo chủ máy không đưa lên git.")
+        missing.append("Để tạo các thư mục còn thiếu, hãy gõ `/setup`. Dữ liệu của bạn chỉ nằm trên máy, không đưa lên git.")
 
     return {
         "os": platform.platform(),
@@ -188,46 +189,46 @@ def run_doctor(root: Path) -> dict:
 
 def render_doctor(report: dict) -> str:
     lines = [
-        "# Doctor trợ lý agent",
+        "# Kết quả kiểm tra máy",
         "",
         f"- Hệ điều hành: {report.get('os')}",
-        f"- Bộ chạy nội bộ: {'sẵn' if report.get('runtime_ok') else 'thiếu'}",
-        f"- Claude Code: {'có' if report.get('claude_cli') else 'thiếu'}",
+        f"- Python: {'đã có' if report.get('runtime_ok') else 'chưa có'}",
+        f"- Claude Code: {'đã có' if report.get('claude_cli') else 'chưa có'}",
     ]
     if report.get("claude_version"):
         lines.append(f"- Phiên bản Claude Code: {report.get('claude_version')}")
     lines.append(
         "- ANTHROPIC_API_KEY: "
-        + ("đang set (không in giá trị)" if report.get("anthropic_api_key_set") else "không set")
+        + ("đang được đặt (giá trị không hiển thị)" if report.get("anthropic_api_key_set") else "không đặt")
     )
-    lines.append(f"- Mode: {report.get('mode')}")
-    lines.append(f"- Kill switch: {report.get('kill_switch')}")
+    lines.append(f"- Chế độ: {label(MODES, report.get('mode'))}")
+    lines.append(f"- Kill switch: {'đang tắt' if report.get('kill_switch') == 'off' else 'đang bật'}")
     gmail = report.get("gmail") or {}
     lines.append(
-        "- Gmail việc: "
-        + ("đã có tên hộp" if gmail.get("mailbox_confirmed") else "chưa xác nhận hộp việc")
+        "- Hộp thư Gmail công việc: "
+        + ("đã khai báo" if gmail.get("mailbox_confirmed") else "chưa xác nhận")
     )
     facebook = report.get("facebook") or {}
     ads = report.get("ads") or {}
-    lines.append(f"- Facebook: {facebook.get('status')}")
-    lines.append(f"- Ads: {ads.get('status')}")
+    lines.append(f"- Facebook: {label(CONNECTIONS, facebook.get('status'))}")
+    lines.append(f"- Quảng cáo: {label(CONNECTIONS, ads.get('status'))}")
     mcp = report.get("mcp") or {}
     if mcp.get("checked"):
-        lines.append("- MCP local: đã kiểm, không in secret.")
+        lines.append("- Các kết nối MCP liên quan:")
         servers = mcp.get("servers") or []
         if servers:
             for item in servers:
                 lines.append(f"  - {item}")
         else:
-            lines.append("  - Chưa thấy MCP Gmail/Facebook/Meta trong danh sách đã lọc.")
+            lines.append("  - Chưa có kết nối nào với Gmail, Facebook hay Meta.")
     else:
-        lines.append(f"- MCP local: chưa kiểm được ({mcp.get('reason')})")
+        lines.append(f"- Các kết nối MCP: chưa kiểm tra được ({mcp.get('reason')})")
     lines += ["", "## Còn thiếu"]
     missing = report.get("missing") or []
     if not missing:
-        lines.append("- Không thấy mục thiếu trong lần kiểm này.")
+        lines.append("- Không thiếu gì.")
     else:
         for item in missing:
             lines.append(f"- {item}")
-    lines += ["", "Không in token, mật khẩu, hay nội dung `.env`.", ""]
+    lines += ["", "Kết quả này không hiển thị token, mật khẩu hay nội dung file `.env`.", ""]
     return "\n".join(lines)

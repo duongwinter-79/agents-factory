@@ -33,13 +33,13 @@ def retire_approval(root: Path, item_id: str, draft_digest: str) -> None:
 
 def approval_matches(draft: dict, approval: dict | None) -> tuple[bool, str]:
     if not approval:
-        return False, "thiếu duyệt của chủ"
+        return False, "chủ chưa duyệt"
     if str(approval.get("actor") or "") != "owner":
-        return False, "approve chỉ nhận từ chủ, không lấy từ tin khách hay tool"
+        return False, "chỉ chủ mới có quyền đồng ý, không lấy từ tin nhắn của khách hay từ công cụ"
     if str(approval.get("decision") or "") != "approve":
-        return False, "thiếu duyệt của chủ: chủ chưa approve"
+        return False, "chủ chưa duyệt bản này"
     if str(approval.get("draft_id") or "") != str(draft.get("id") or ""):
-        return False, "approve không đúng việc"
+        return False, "lời đồng ý này dành cho một việc khác"
     if str(approval.get("draft_hash") or "") != draft_hash(draft):
-        return False, "bản đã duyệt không khớp bản hiện tại"
-    return True, "chủ đã approve đúng bản này"
+        return False, "nội dung đã thay đổi so với bản chủ đã duyệt"
+    return True, "chủ đã duyệt đúng bản này"

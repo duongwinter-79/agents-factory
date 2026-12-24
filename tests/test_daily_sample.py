@@ -46,12 +46,12 @@ class DailySampleTests(unittest.TestCase):
         sample = json.loads((path.parent / f"{day}-sample.json").read_text(encoding="utf-8"))
         usage = (path.parent / f"{day}-usage.md").read_text(encoding="utf-8")
         self.assertEqual(sample["size"], 5)
-        self.assertIn("Thông báo usage", usage)
-        self.assertIn("Cap token/usage: chưa đặt", usage)
+        self.assertIn("Mức sử dụng Claude Code", usage)
+        self.assertIn("Giới hạn token/usage: chưa đặt", usage)
         text = path.read_text(encoding="utf-8")
-        self.assertIn("## Ads", text)
-        self.assertIn("## Mẫu cần đọc", text)
-        self.assertIn("Gmail: chưa xác nhận hộp việc", text)
+        self.assertIn("## Quảng cáo", text)
+        self.assertIn("## Tin mẫu bạn cần đọc lại", text)
+        self.assertIn("Gmail: chưa xác nhận hộp thư công việc", text)
 
 
 if __name__ == "__main__":

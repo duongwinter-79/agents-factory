@@ -9,7 +9,7 @@ from factory.audit import append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
-from factory.lanes import classify_lane
+from factory.lanes import CAP_REACHED, classify_lane
 from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_slots, take_auto_slot
 from factory.promote import demote_if_gate_error
 from factory.queue import write_item
@@ -120,7 +120,7 @@ def attempt_send(
     except (ToolDenied, ValueError) as exc:
         return refuse(str(exc))
     if already_sent(root, digest):
-        return refuse("bản này đã gửi rồi, không gửi lại")
+        return refuse("bản này đã được gửi, nên không gửi lại")
 
     gate_results = run_gates(root, draft)
     gate_map = gates_as_dict(gate_results)
@@ -153,13 +153,13 @@ def attempt_send(
     if not ok:
         failed = [item.gate for item in gate_results if not item.passed]
         queue("check_failed", failed_gates=failed)
-        return refuse("accuracy check fail: " + ", ".join(failed), gates=gate_map)
+        return refuse("chưa qua các bước kiểm tra: " + ", ".join(failed), gates=gate_map)
 
     if lane == "auto":
         if not take_auto_slot(root, draft, today, state.limits.auto_reply_daily_cap):
-            lane, lane_reason = "owner", "hết hạn mức reply auto"
+            lane, lane_reason = "owner", "đã hết hạn mức câu trả lời tự động trong ngày"
         elif not claim_inbound(root, draft) or not claim_draft(root, draft, digest):
-            return refuse("tin này đã được trả lời, không gửi lại", gates=gate_map)
+            return refuse("tin nhắn này đã được trả lời, nên không gửi lại", gates=gate_map)
         else:
             return _send(
                 root, draft, state=state, lane="auto", reason=lane_reason, gates=gate_map,
@@ -169,15 +169,15 @@ def attempt_send(
     matched, approve_reason = approval_matches(draft, load_approval(root, item_id))
     if not matched:
         if already_sent(root, digest):  # another job sent it while this one was checking
-            return refuse("bản này đã gửi rồi, không gửi lại", gates=gate_map)
+            return refuse("bản này đã được gửi, nên không gửi lại", gates=gate_map)
         queue("waiting_owner")
-        why = cap_reason if cap_blocked and lane_reason.startswith("cap") else lane_reason
+        why = cap_reason if cap_blocked and lane_reason == CAP_REACHED else lane_reason
         return refuse(f"{approve_reason} ({why})", gates=gate_map)
     if not claim_draft(root, draft, digest):
-        return refuse("bản này đã gửi rồi, không gửi lại", gates=gate_map)
+        return refuse("bản này đã được gửi, nên không gửi lại", gates=gate_map)
     claim_inbound(root, draft)
     result = _send(
-        root, draft, state=state, lane="owner", reason="chủ đã approve", gates=gate_map,
+        root, draft, state=state, lane="owner", reason="chủ đã duyệt", gates=gate_map,
         usage_note=usage_note, decision={"owner_decision": "approve", "approved_hash": digest},
     )
     retire_approval(root, item_id, digest)

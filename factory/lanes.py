@@ -57,6 +57,9 @@ def same_thread_recipient(draft: dict) -> bool:
     return recipient == inbound_from
 
 
+CAP_REACHED = "đã chạm giới hạn token/usage do chủ đặt, hoặc không đọc được mức sử dụng (usage not read)"
+
+
 def classify_lane(
     draft: dict,
     state: FactoryState,
@@ -71,31 +74,31 @@ def classify_lane(
     ``not_routine`` says why a person should read this message, or is None for a plain FAQ.
     """
     if state.mode != "production":
-        return "owner", "development: mọi gửi đều lane owner"
+        return "owner", "đang ở development, mọi lần gửi đều cần chủ đồng ý"
     if state.kill_switch_on:
         return "owner", "kill switch đang bật"
     if state.config_error:
-        return "owner", f"cấu hình lỗi, dừng lane auto: {state.config_error}"
+        return "owner", f"file cấu hình lỗi, đã ngừng trả lời tự động: {state.config_error}"
     if not gates_ok:
-        return "owner", "accuracy check chưa pass"
+        return "owner", "chưa qua các bước kiểm tra độ chính xác"
     if is_public_post(draft) and state.lane_config.public_posts_require_owner:
-        return "owner", "bài đăng public mặc định chờ chủ"
+        return "owner", "bài đăng công khai mặc định phải chờ chủ"
     if hard_blocked(draft):
-        return "owner", "thuộc nhóm cứng, không vào lane auto"
+        return "owner", "nội dung nhạy cảm, không được trả lời tự động"
     kind = str(draft.get("kind") or "")
     if kind not in state.lane_config.auto_types:
-        return "owner", "loại việc chưa được chủ bật cho lane auto"
+        return "owner", "chủ chưa bật trả lời tự động cho loại việc này"
     channel = str(draft.get("channel") or "")
     if channel in OWNER_ONLY_CHANNELS:
-        return "owner", "kênh này chưa mở lane auto"
+        return "owner", "kênh này chưa được trả lời tự động"
     if channel not in REPLY_CHANNELS:
-        return "owner", "không phải reply đúng kênh"
+        return "owner", "kênh này không phải kênh trả lời khách"
     if not same_thread_recipient(draft):
-        return "owner", "không phải reply đúng thread / người nhận"
+        return "owner", "không phải câu trả lời cho đúng cuộc trò chuyện hoặc đúng người nhận"
     if not_routine:
         return "owner", not_routine
     if auto_sends_today >= state.limits.auto_reply_daily_cap:
-        return "owner", f"hết hạn mức {state.limits.auto_reply_daily_cap} reply auto"
+        return "owner", f"đã hết hạn mức {state.limits.auto_reply_daily_cap} câu trả lời tự động trong ngày"
     if cap_blocked:
-        return "owner", "cap token/usage chủ đã đặt đã chạm hoặc usage not read"
-    return "auto", "FAQ/template đã duyệt, đúng thread, còn hạn mức"
+        return "owner", CAP_REACHED
+    return "auto", "câu hỏi thường gặp, trả lời theo mẫu đã duyệt, đúng cuộc trò chuyện, còn hạn mức"

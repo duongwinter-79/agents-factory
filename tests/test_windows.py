@@ -45,6 +45,14 @@ class OutputEncodingTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
+    def test_vietnamese_in_cmd_files_is_readable(self) -> None:
+        # cmd.exe shows these lines as garbage in the usual console code page (437, 1258).
+        for name in CMD_LAUNCHERS:
+            text = (REPO_ROOT / name).read_text(encoding="utf-8")
+            switch = text.find("chcp 65001 >nul")
+            self.assertNotEqual(switch, -1, name)
+            self.assertTrue(text[:switch].isascii(), name)
+
     def test_line_endings_are_pinned(self) -> None:
         names = CMD_LAUNCHERS + SH_LAUNCHERS
         done = subprocess.run(

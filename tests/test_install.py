@@ -45,7 +45,7 @@ class InstallCommandTests(unittest.TestCase):
     def test_doctor_report_can_name_install_command(self) -> None:
         report = run_doctor(REPO_ROOT)
         text = render_doctor(report)
-        self.assertIn("Bộ chạy nội bộ", text)
+        self.assertIn("- Python: ", text)
         if not report.get("runtime_ok"):
             self.assertIn(report.get("runtime_install_command"), text)
 

@@ -47,9 +47,9 @@ def _result_object(response: object) -> dict:
         try:
             response = json.loads(response)
         except ValueError:
-            raise GmailError("Không nhận được nội dung thread. Thread quá dài hoặc Gmail báo lỗi.") from None
+            raise GmailError("Không nhận được nội dung chuỗi thư. Có thể chuỗi thư quá dài hoặc Gmail báo lỗi.") from None
     if not isinstance(response, dict):
-        raise GmailError("Gmail trả về dạng lạ.")
+        raise GmailError("Gmail trả về dữ liệu không đúng định dạng.")
     return response
 
 
@@ -61,18 +61,18 @@ def capture(root: Path, call: object) -> dict:
     """Save the result of one get_thread call, taken from the hook and not retyped by a model."""
     blocked = why_blocked(call)
     if blocked or call.get("tool_name") != THREAD_TOOL:
-        raise GmailError(blocked or "Chỉ lưu kết quả đọc thread.")
+        raise GmailError(blocked or "Chỉ lưu được kết quả đọc một chuỗi thư.")
     wanted = str((call.get("tool_input") or {}).get("threadId") or "")
     thread = _result_object(call.get("tool_response"))
     messages = thread.get("messages")
     if not wanted or str(thread.get("id") or "") != wanted:
-        raise GmailError("Thread trả về không đúng thread đã hỏi.")
+        raise GmailError("Gmail trả về một chuỗi thư khác với chuỗi được yêu cầu.")
     if not isinstance(messages, list) or not messages or not all(isinstance(one, dict) for one in messages):
-        raise GmailError("Thread không có thư nào.")
+        raise GmailError("Chuỗi thư này không có thư nào.")
     kept = []
     for message in messages:
         if not all(isinstance(message.get(key), str) and message[key] for key in ("id", "sender", "date")):
-            raise GmailError("Thư thiếu mã, người gửi, hoặc ngày.")
+            raise GmailError("Có thư bị thiếu mã, người gửi hoặc ngày gửi.")
         names = [str(one.get("filename") or "không tên") for one in message.get("attachments") or []]
         kept.append({**{key: message[key] for key in KEPT_FIELDS if key in message}, "attachments": names})
     record = {"thread_id": wanted, "captured_at": isoformat(), "messages": kept}
@@ -125,26 +125,26 @@ def draft_from_thread(root: Path, record: dict) -> dict:
     check_tool("read_gmail_capture")
     mailbox = _address((load_connectors(root).get("gmail") or {}).get("mailbox"))
     if not mailbox:
-        raise GmailError("Chủ chưa nêu hộp Gmail việc.")
+        raise GmailError("Chủ chưa khai báo hộp thư Gmail công việc.")
     messages = sorted(record["messages"], key=lambda one: one["date"])
     latest = messages[-1]
     sender = _address(latest["sender"])
     if sender == mailbox:
-        raise GmailError("Thư cuối là của mình, không có gì phải trả lời.")
+        raise GmailError("Thư gần nhất là do chính chủ gửi, nên chưa cần trả lời.")
     if not any(mailbox == _address(one["sender"]) or mailbox in _addresses(one) for one in messages):
-        raise GmailError("Thread này không gửi tới hộp việc chủ đã nêu. Kiểm lại tài khoản Google đã đăng nhập.")
+        raise GmailError("Chuỗi thư này không gửi đến hộp thư công việc đã khai báo. Hãy kiểm tra lại tài khoản Google đang đăng nhập.")
     if not sender or AUTOMATED_RE.match(sender):
-        raise GmailError("Thư tự động, không soạn trả lời.")
+        raise GmailError("Đây là thư tự động, nên không cần trả lời.")
     if {"SPAM", "TRASH"} & set(latest.get("labelIds") or []):
-        raise GmailError("Thư nằm trong spam hoặc thùng rác.")
+        raise GmailError("Thư này nằm trong mục spam hoặc thùng rác.")
     draft_id = make_safe_id("gm-", latest["id"])
     if draft_file(root, draft_id).exists():
-        raise GmailError("Thư này đã có nháp.")
+        raise GmailError("Thư này đã có bản nháp.")
     subject = str(latest.get("subject") or "").strip()
     inbound, quoted = split_quote(str(latest.get("plaintextBody") or ""))
     inbound = inbound or subject
     if not inbound:
-        raise GmailError("Thư không có chữ. Chủ mở Gmail để xem.")
+        raise GmailError("Thư này không có nội dung chữ. Hãy mở Gmail để xem trực tiếp.")
     kind = _kind(subject, inbound)
     draft = {
         "id": draft_id,
@@ -179,7 +179,7 @@ def draft_captured(root: Path, thread_id: str | None = None) -> dict:
     """Draft every saved thread, or one. Threads that need no draft are listed with the reason."""
     records = [one for one in captures(root) if thread_id in {None, one["thread_id"]}]
     if thread_id and not records:
-        raise GmailError("Chưa đọc thread này. Đọc bằng get_thread trước.")
+        raise GmailError("Chưa đọc chuỗi thư này. Hãy đọc bằng get_thread trước.")
     result: dict = {"drafted": [], "skipped": []}
     for record in records:
         try:
@@ -190,6 +190,6 @@ def draft_captured(root: Path, thread_id: str | None = None) -> dict:
         summary = {key: draft[key] for key in ("id", "kind", "thread_id", "message_id", "message_date")}
         problem = render_faq(root, draft["kind"]).problem if draft["kind"] in FAQ else None
         if problem:
-            summary["note"] = f"Chưa dùng được câu trả lời mẫu: {problem}"
+            summary["note"] = f"Chưa dùng được câu trả lời mẫu. {problem}"
         result["drafted"].append(summary)
     return result

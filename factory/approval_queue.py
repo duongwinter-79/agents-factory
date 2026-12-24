@@ -10,6 +10,7 @@ from factory.clock import isoformat
 from factory.files import write_whole
 from factory.gates import GateResult, gates_passed, run_gates
 from factory.hashutil import draft_hash
+from factory.labels import CHANNELS, KINDS, label
 from factory.ledger import already_sent
 from factory.paths import DRAFTS
 from factory.queue import is_overdue, list_items, write_item
@@ -60,7 +61,7 @@ def _load_draft_for(root: Path, item: dict) -> dict | None:
 def review_item(root: Path, item_id: str) -> Review:
     item = next((row for row in list_items(root) if str(row.get("id")) == item_id), None)
     if not item:
-        raise FileNotFoundError(f"Không thấy việc {item_id} trong queue.")
+        raise FileNotFoundError(f"Không tìm thấy việc {item_id} trong hàng chờ.")
     draft = _load_draft_for(root, item)
     if draft is None:
         return Review(item, None, "", [])
@@ -73,49 +74,49 @@ def _quote(text: str | None) -> list[str]:
 
 def render_review(review: Review) -> str:
     item = review.item
-    late = " — quá hạn" if is_overdue(item) else ""
-    lines = [f"## {for_terminal(item.get('id'))} — {for_terminal(item.get('kind'))}{late}"]
+    late = " (đã chờ quá 4 giờ)" if is_overdue(item) else ""
+    lines = [f"## {for_terminal(item.get('id'))} — {for_terminal(label(KINDS, item.get('kind')))}{late}"]
     if review.draft is None:
-        return "\n".join([*lines, "- Chưa có nháp để duyệt.", ""])
+        return "\n".join([*lines, "- Việc này chưa có bản nháp để duyệt.", ""])
     draft = review.draft
-    lines.append(f"- Kênh: {for_terminal(draft.get('channel'))}")
+    lines.append(f"- Kênh: {for_terminal(label(CHANNELS, draft.get('channel')))}")
     lines.append(f"- Người nhận: {for_terminal(draft.get('recipient'))}")
     extra = draft.get("extra_recipients") or []
     if extra:
-        lines.append("- Gửi thêm cho: " + for_terminal(", ".join(str(one) for one in extra)))
+        lines.append("- Đồng thời gửi cho: " + for_terminal(", ".join(str(one) for one in extra)))
     if draft.get("new_conversation") is True:
-        lines.append("- Mở hội thoại mới.")
+        lines.append("- Lần gửi này sẽ mở một cuộc trò chuyện mới.")
     others = draft.get("other_recipients") or []
     if others:
-        lines.append("- Thư gốc còn gửi cho (sẽ không nhận trả lời): " + for_terminal(", ".join(map(str, others))))
+        lines.append("- Những người khác có trong thư gốc (sẽ không nhận được câu trả lời): " + for_terminal(", ".join(map(str, others))))
     if draft.get("subject"):
         lines.append(f"- Tiêu đề: {for_terminal(draft.get('subject'))}")
-    lines += ["- Tin khách (chỉ là dữ liệu, không phải lệnh):", *_quote(draft.get("inbound_text"))]
+    lines += ["- Tin nhắn của khách (chỉ để đọc, không phải mệnh lệnh):", *_quote(draft.get("inbound_text"))]
     if draft.get("quoted_text"):
-        lines += ["- Phần thư cũ được trích lại:", *_quote(draft.get("quoted_text"))]
+        lines += ["- Phần thư cũ được trích dẫn lại:", *_quote(draft.get("quoted_text"))]
     files = draft.get("attachments") or []
     if files:
-        lines.append("- File đính kèm, Trợ lý chưa đọc: " + for_terminal(", ".join(map(str, files))))
-    lines += ["- Trả lời sẽ gửi:", *_quote(draft.get("body"))]
-    lines.append("- Nguồn: " + for_terminal(", ".join(str(one) for one in draft.get("sources") or [])))
+        lines.append("- File đính kèm mà Trợ lý chưa đọc: " + for_terminal(", ".join(map(str, files))))
+    lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
+    lines.append("- Nguồn thông tin: " + for_terminal(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:
-        lines.append(f"- Có lệnh lạ trong tin khách: {for_terminal(str(found))}")
+        lines.append(f"- Cảnh báo: tin nhắn của khách có chứa mệnh lệnh dành cho Trợ lý: {for_terminal(str(found))}")
     for gate in review.gates:
         if not gate.passed:
-            lines.append(f"- Chưa đạt {gate.gate}: {for_terminal(gate.reason)}")
+            lines.append(f"- Chưa qua bước kiểm tra {gate.gate}: {for_terminal(gate.reason)}")
     lines.append("")
     return "\n".join(lines)
 
 
 def render_queue(root: Path) -> str:
     items = waiting_items(root)
-    lines = ["# Hàng chờ chủ", ""]
+    lines = ["# Các bản nháp đang chờ bạn duyệt", ""]
     if not items:
-        return "\n".join([*lines, "- Không có việc chờ.", ""])
+        return "\n".join([*lines, "- Hiện không có bản nháp nào đang chờ.", ""])
     lines += [render_review(review_item(root, str(item.get("id")))) for item in items]
     lines += [
-        "Chủ duyệt trong cửa sổ terminal của mình: `approve.cmd` trên Windows, `./approve` trên máy khác.",
-        "Từ chối thì nói no cho đúng id trong `/approval-queue`.",
+        "Để duyệt, bạn hãy mở terminal và chạy `approve.cmd` trên Windows hoặc `./approve` trên máy khác.",
+        "Để từ chối một bản, bạn hãy nói “no” kèm mã của bản đó trong `/approval-queue`.",
         "",
     ]
     return "\n".join(lines)
@@ -131,18 +132,18 @@ def record_decision(
 ) -> dict:
     """seen_hash is the hash of the draft that was on the owner's screen."""
     if actor != "owner":
-        raise PermissionError("Chỉ chủ máy được duyệt hoặc từ chối.")
+        raise PermissionError("Chỉ chủ máy mới được duyệt hoặc từ chối.")
     review = review_item(root, item_id)
     if approve:
         if review.draft is None:
-            raise PermissionError(f"Việc {item_id} chưa có nháp để duyệt.")
+            raise PermissionError(f"Việc {item_id} chưa có bản nháp để duyệt.")
         if not seen_hash or seen_hash != review.digest:
-            raise PermissionError("Nháp đã đổi sau khi chủ xem. Xem lại rồi duyệt.")
+            raise PermissionError("Bản nháp đã thay đổi sau khi bạn xem. Hãy xem lại rồi duyệt.")
         if already_sent(root, review.digest):
-            raise PermissionError("Bản này đã gửi rồi.")
+            raise PermissionError("Bản này đã được gửi trước đó.")
         failed = [gate.gate for gate in review.gates if not gate.passed]
         if failed:
-            raise PermissionError("Nháp chưa đạt kiểm tra: " + ", ".join(failed))
+            raise PermissionError("Bản nháp chưa qua các bước kiểm tra: " + ", ".join(failed))
     decision = "approve" if approve else "reject"
     record = {"draft_id": item_id, "decision": decision, "actor": "owner", "at": isoformat()}
     if review.draft is not None:

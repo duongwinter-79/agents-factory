@@ -40,10 +40,10 @@ class AdsCsvTests(unittest.TestCase):
     def test_analyze_writes_vietnamese_commentary_with_source(self) -> None:
         snapshot = Factory(self.root).analyze_ads(self.csv)
         report = Path(snapshot["report_path"]).read_text(encoding="utf-8")
-        self.assertIn("Phân tích ads", report)
+        self.assertIn("Phân tích quảng cáo", report)
         self.assertIn("meta-ads-manager.csv", report)
         self.assertIn("2026-12-20", report)
-        self.assertIn("Không đổi ngân sách", report)
+        self.assertIn("không thay đổi ngân sách", report)
         self.assertIn("3700000", report)
 
     def test_budget_change_is_always_refused(self) -> None:

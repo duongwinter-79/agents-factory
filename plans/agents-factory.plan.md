@@ -445,7 +445,7 @@ Chủ mở một file tiếng Việt trên máy và thấy các phần sau:
 | Mức sử dụng | Thông báo đều đặn. Phần trăm của cửa sổ 5 giờ và của tuần nếu đọc được. Giới hạn token/usage nếu chủ đã đặt, mặc định là không có. Mức đề xuất sau vài lần chạy, khi đã có số liệu thật. |
 | Hạn mức | Số câu trả lời tự động còn lại trên tổng số 30. Giới hạn token/usage chỉ hiện khi chủ đã đặt. |
 | Đã gửi sau khi duyệt | Các mục trong lane owner đã gửi. |
-| Hộp thư | Các cuộc trao đổi mới, chưa soạn hoặc đang chờ. Với Gmail, ghi “chưa xác nhận hộp việc” nếu vẫn chưa có địa chỉ. |
+| Hộp thư | Các cuộc trao đổi mới, chưa soạn hoặc đang chờ. Với Gmail, ghi “chưa xác nhận hộp thư công việc” nếu vẫn chưa có địa chỉ. |
 | Quảng cáo | Số liệu tại thời điểm báo cáo, hoặc “not read”. |
 | Bài đăng | Bản nháp, bài đang chờ, bài đã đăng và bài bị lỗi. Facebook trước. |
 | Tình trạng hệ thống | Các connector bị lỗi. Cảnh báo khi gần chạm hoặc đã chạm giới hạn 5 giờ hoặc giới hạn tuần. Các lần chạy “usage not read”. |

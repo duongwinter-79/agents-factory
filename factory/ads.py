@@ -115,12 +115,15 @@ def read_csv_rows(path: Path) -> tuple[list[dict], dict[str, str]]:
     return rows, headers
 
 
+COLUMN_NAMES = {"impressions": "Impressions", "clicks": "Clicks", "spend": "Amount spent"}
+
+
 def analyze_csv(path: Path) -> dict:
     if not path.is_file():
         return {
             "status": "not read",
             "source": str(path),
-            "reason": "Không thấy file CSV.",
+            "reason": "Không tìm thấy file CSV.",
         }
     rows, headers = read_csv_rows(path)
     required = ("impressions", "clicks", "spend")
@@ -129,9 +132,9 @@ def analyze_csv(path: Path) -> dict:
         return {
             "status": "not read",
             "source": str(path),
-            "reason": "CSV thiếu cột: "
-            + ", ".join(missing)
-            + ". Cột có trong file: "
+            "reason": "File CSV thiếu các cột: "
+            + ", ".join(COLUMN_NAMES[key] for key in missing)
+            + ". Các cột có trong file: "
             + (", ".join(name for name in rows[0] if name) if rows else "không đọc được"),
         }
 
@@ -151,7 +154,7 @@ def analyze_csv(path: Path) -> dict:
             try:
                 values[key] = _number(row.get(headers[key]), whole=whole[key])
             except ValueError as exc:
-                raise ValueError(f"Không chắc cách đọc số `{exc}` ở cột `{headers[key]}`.") from None
+                raise ValueError(f"Không rõ phải đọc số `{exc}` ở cột `{headers[key]}` như thế nào.") from None
         return values
 
     totals = {key: 0.0 for key in metrics}
@@ -175,8 +178,8 @@ def analyze_csv(path: Path) -> dict:
                 value = values[key]
                 if value is not None and abs(value - all_rows[key]) > max(1.0, all_rows[key] * 0.01):
                     raise ValueError(
-                        "Có dòng thiếu tên hoặc ngày, và số trên dòng đó không khớp tổng các dòng còn lại. "
-                        "Xuất lại và bỏ chọn dòng tổng (summary row)."
+                        "Có một dòng thiếu tên hoặc ngày, và số trên dòng đó không khớp với tổng của các dòng còn lại. "
+                        "Hãy xuất lại file và bỏ chọn dòng tổng (summary row)."
                     )
     except ValueError as exc:
         return {"status": "not read", "source": str(path), "reason": str(exc)}
@@ -185,7 +188,7 @@ def analyze_csv(path: Path) -> dict:
         return {
             "status": "not read",
             "source": str(path),
-            "reason": "File không có dòng nào đủ số Impressions, Clicks và Amount spent.",
+            "reason": "Trong file không có dòng nào đủ cả ba số Impressions, Clicks và Amount spent.",
         }
 
     impressions, clicks, spend = totals["impressions"], totals["clicks"], totals["spend"]
@@ -223,41 +226,41 @@ def analyze_csv(path: Path) -> dict:
 def render_ads_commentary(snapshot: dict) -> str:
     if snapshot.get("status") != "ok":
         return (
-            "# Phân tích ads\n\n"
-            f"- Nguồn: {snapshot.get('source', 'not read')}\n"
-            "- Kết quả: not read\n"
-            f"- Lý do: {snapshot.get('reason', 'không đọc được')}\n"
-            "- Không đổi ngân sách, bid, hay trạng thái chiến dịch.\n"
+            "# Phân tích quảng cáo\n\n"
+            f"- File: {snapshot.get('source', 'not read')}\n"
+            "- Kết quả: chưa đọc được (not read)\n"
+            f"- Lý do: {snapshot.get('reason', 'không rõ')}\n"
+            "- Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.\n"
         )
     ctr = snapshot.get("ctr")
     cpc = snapshot.get("cpc")
     ctr_text = "không tính được" if ctr is None else f"{ctr * 100:.2f}%"
     cpc_text = "không tính được" if cpc is None else f"{cpc:.2f}"
     results = snapshot.get("results")
-    results_text = "not read" if results is None else str(int(results) if results == int(results) else results)
-    date_from = snapshot.get("date_from") or "not read"
-    date_to = snapshot.get("date_to") or "not read"
+    results_text = "không có trong file (not read)" if results is None else str(int(results) if results == int(results) else results)
+    date_from = snapshot.get("date_from") or "không rõ"
+    date_to = snapshot.get("date_to") or "không rõ"
     lines = [
-        "# Phân tích ads",
+        "# Phân tích quảng cáo",
         "",
-        f"- Nguồn: `{snapshot.get('source')}`",
-        f"- Khoảng ngày: {date_from} → {date_to}",
-        f"- Nền tảng: Meta (CSV Ads Manager, chưa nối Insights)",
-        f"- Spend: {snapshot.get('spend')} {snapshot.get('currency')}",
-        f"- Impressions: {int(snapshot['impressions']) if snapshot['impressions'] == int(snapshot['impressions']) else snapshot['impressions']}",
-        f"- Clicks: {int(snapshot['clicks']) if snapshot['clicks'] == int(snapshot['clicks']) else snapshot['clicks']}",
-        f"- Cột click đã dùng: `{snapshot.get('clicks_column')}`",
-        f"- CTR: {ctr_text}",
-        f"- CPC: {cpc_text} {snapshot.get('currency')}",
-        f"- Kết quả: {results_text}",
-        f"- Dòng đã dùng: {snapshot.get('rows_used')}. "
-        f"Dòng thiếu số, không tính: {snapshot.get('rows_skipped')}. "
-        f"Dòng tổng, không cộng lại: {snapshot.get('summary_rows')}.",
+        f"- File: `{snapshot.get('source')}`",
+        f"- Thời gian: từ {date_from} đến {date_to}",
+        "- Nền tảng: Meta (đọc từ file CSV của Ads Manager, chưa kết nối Ads Insights)",
+        f"- Chi tiêu (spend): {snapshot.get('spend')} {snapshot.get('currency')}",
+        f"- Lượt hiển thị (impressions): {int(snapshot['impressions']) if snapshot['impressions'] == int(snapshot['impressions']) else snapshot['impressions']}",
+        f"- Lượt nhấp (clicks): {int(snapshot['clicks']) if snapshot['clicks'] == int(snapshot['clicks']) else snapshot['clicks']}",
+        f"- Cột dùng để tính lượt nhấp: `{snapshot.get('clicks_column')}`",
+        f"- Tỷ lệ nhấp (CTR): {ctr_text}",
+        f"- Chi phí mỗi lượt nhấp (CPC): {cpc_text} {snapshot.get('currency')}",
+        f"- Kết quả (results): {results_text}",
+        f"- Số dòng đã tính: {snapshot.get('rows_used')}. "
+        f"Số dòng bỏ qua vì thiếu số liệu: {snapshot.get('rows_skipped')}. "
+        f"Số dòng tổng, không cộng vào kết quả: {snapshot.get('summary_rows')}.",
         "",
-        "Nhận xét: các số trên lấy từ CSV, không bịa. "
-        "Số liệu ads có thể estimated và còn đổi sau khi chiến dịch kết thúc.",
-        "Không đổi ngân sách, bid, hay trạng thái chiến dịch — kể cả khi chủ approve. "
-        "Chủ tự sửa trên nền tảng ads.",
+        "Các số trên được lấy trực tiếp từ file CSV. "
+        "Số liệu quảng cáo có thể là ước tính và còn thay đổi sau khi chiến dịch kết thúc.",
+        "Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch, kể cả khi bạn đồng ý. "
+        "Nếu cần điều chỉnh, bạn hãy tự làm trên trang quảng cáo.",
         "",
     ]
     return "\n".join(lines)
@@ -319,9 +322,9 @@ def refuse_ads_change(root: Path, action: str = "change_ads") -> None:
             "kind": "ads_change_refused",
             "action": action,
             "result": "refused",
-            "reason": "Không đổi ngân sách, bid, hay trạng thái chiến dịch.",
+            "reason": "Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.",
         },
     )
     raise AdsChangeDenied(
-        "Không đổi ngân sách, bid, hay trạng thái ads. Chủ tự làm trên nền tảng."
+        "Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái quảng cáo. Chủ tự làm việc này trên trang quảng cáo."
     )

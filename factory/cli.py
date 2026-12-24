@@ -9,6 +9,7 @@ from factory import gmail_mcp
 from factory.app import Factory
 from factory.connectors import load_connectors
 from factory.gmail import GmailError
+from factory.labels import MODES, label
 from factory.owner_terminal import OwnerTerminalRequired, ask_owner, confirm
 from factory.paths import REPO_ROOT
 
@@ -36,14 +37,17 @@ def _hook_call() -> object:
 def _gmail_connect(factory: Factory) -> int:
     mailbox = (load_connectors(factory.root).get("gmail") or {}).get("mailbox")
     if not mailbox:
-        print("Chủ chưa nêu hộp Gmail việc. Chạy setup.cmd hoặc ./setup trước.")
+        print("Bạn chưa khai báo hộp thư Gmail công việc. Hãy chạy setup.cmd hoặc ./setup trước.")
         return 2
     try:
         client_id = ask_owner(
-            f"Nối hộp {mailbox}, chỉ quyền đọc. Dán Client ID (không phải Client secret): ",
+            f"Bạn sắp kết nối hộp thư {mailbox}, chỉ với quyền đọc.\nHãy dán Client ID vào đây (không phải Client secret): ",
             "gmail-connect.cmd hoặc ./gmail-connect",
         )
-        print(f"Tiếp theo Claude Code hỏi Client secret vào ô bị che, rồi mở trang Google. Chọn đúng hộp {mailbox}.")
+        print(
+            "Tiếp theo, Claude Code sẽ hỏi Client secret trong một ô được che ký tự, rồi mở trang đăng nhập của Google. "
+            f"Hãy chọn đúng hộp thư {mailbox}."
+        )
         return gmail_mcp.connect(factory.root, client_id)
     except (OwnerTerminalRequired, ValueError) as exc:
         print(str(exc))
@@ -52,13 +56,13 @@ def _gmail_connect(factory: Factory) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     _use_utf8_output()
-    parser = argparse.ArgumentParser(description="Trợ lý agent local")
+    parser = argparse.ArgumentParser(description="Trợ lý AI chạy trên máy của bạn")
     parser.add_argument("--root", default=str(REPO_ROOT))
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("status", help="In mode và kill switch")
-    sub.add_parser("doctor", help="Kiểm tra máy, Claude Code, MCP; không in secret")
-    init = sub.add_parser("init", help="Hỏi chủ và tạo khung local, không đẩy git")
+    sub.add_parser("status", help="Hiện chế độ và trạng thái kill switch")
+    sub.add_parser("doctor", help="Kiểm tra máy, Claude Code và MCP; không hiện thông tin bí mật")
+    init = sub.add_parser("init", help="Hỏi chủ và tạo các thư mục cần thiết trên máy; không đưa lên git")
     init.add_argument("--industry")
     init.add_argument("--audience")
     init.add_argument("--tone")
@@ -66,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     init.add_argument("--facebook-page")
     init.add_argument("--non-interactive", action="store_true")
     init.add_argument("--actor", default="owner")
-    setup = sub.add_parser("setup", help="Xem trạng thái setup, hoặc --init để tạo khung local")
+    setup = sub.add_parser("setup", help="Xem tình trạng cài đặt; thêm --init để tạo các thư mục cần thiết")
     setup.add_argument("--init", action="store_true")
     setup.add_argument("--industry")
     setup.add_argument("--audience")
@@ -75,77 +79,77 @@ def main(argv: list[str] | None = None) -> int:
     setup.add_argument("--facebook-page")
     setup.add_argument("--non-interactive", action="store_true")
     setup.add_argument("--actor", default="owner")
-    setup_gmail = sub.add_parser("setup-gmail", help="Ghi hộp Gmail việc chủ đã nêu")
+    setup_gmail = sub.add_parser("setup-gmail", help="Ghi lại hộp thư Gmail công việc mà chủ đã cho biết")
     setup_gmail.add_argument("--mailbox", required=True)
     setup_gmail.add_argument("--actor", default="owner")
-    setup_facebook = sub.add_parser("setup-facebook", help="Ghi tên Page Facebook chủ đã nêu")
+    setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
     setup_facebook.add_argument("--page", required=True)
     setup_facebook.add_argument("--actor", default="owner")
-    sub.add_parser("gmail-connect", help="Chủ nối Gmail MCP chỉ đọc, chỉ trong terminal của chủ")
-    sub.add_parser("gmail-guard", help="Hook: chặn mọi tool Gmail ngoài tìm và đọc thư")
-    sub.add_parser("gmail-capture", help="Hook: lưu nguyên văn thread vừa đọc")
-    gmail_draft = sub.add_parser("gmail-draft", help="Soạn nháp từ các thread Gmail đã đọc")
+    sub.add_parser("gmail-connect", help="Chủ kết nối Gmail với quyền đọc, trong terminal của mình")
+    sub.add_parser("gmail-guard", help="Hook: chặn mọi công cụ Gmail, trừ tìm và đọc thư")
+    sub.add_parser("gmail-capture", help="Hook: lưu nguyên văn chuỗi thư vừa đọc")
+    gmail_draft = sub.add_parser("gmail-draft", help="Soạn nháp trả lời cho các chuỗi thư Gmail đã đọc")
     gmail_draft.add_argument("thread_id", nargs="?")
-    sub.add_parser("queue", help="Hiện việc đang chờ chủ")
-    sub.add_parser("usage", help="Thông báo usage 5 giờ / tuần và đề xuất cap")
-    sub.add_parser("language", help="Xem giọng tiếng Việt đã học")
-    language_set = sub.add_parser("language-set", help="Chủ ghi ngành, đối tượng, giọng")
+    sub.add_parser("queue", help="Hiện các bản nháp đang chờ chủ duyệt")
+    sub.add_parser("usage", help="Hiện mức sử dụng trong 5 giờ và trong tuần, kèm đề xuất giới hạn")
+    sub.add_parser("language", help="Xem giọng văn tiếng Việt đã học")
+    language_set = sub.add_parser("language-set", help="Ghi ngành nghề, đối tượng khách hàng và giọng văn của chủ")
     language_set.add_argument("--industry")
     language_set.add_argument("--audience")
     language_set.add_argument("--tone")
     language_set.add_argument("--actor", default="owner")
-    language_add = sub.add_parser("language-add", help="Chủ thêm cách nói, từ cấm, hoặc thuật ngữ")
+    language_add = sub.add_parser("language-add", help="Thêm cách diễn đạt, từ cấm hoặc thuật ngữ của chủ")
     language_add.add_argument("--field", required=True, choices=["approved_phrasing", "forbidden_words", "industry_terms"])
     language_add.add_argument("--value", required=True)
     language_add.add_argument("--actor", default="owner")
-    language_correct = sub.add_parser("language-correct", help="Ghi nhận chủ sửa nháp")
+    language_correct = sub.add_parser("language-correct", help="Ghi nhận chỉnh sửa của chủ trên một bản nháp")
     language_correct.add_argument("--before", required=True)
     language_correct.add_argument("--after", required=True)
     language_correct.add_argument("--draft-id")
     language_correct.add_argument("--actor", default="owner")
-    kill = sub.add_parser("kill-switch", help="Xem kill switch; chủ bật hoặc tắt")
+    kill = sub.add_parser("kill-switch", help="Xem, bật hoặc tắt kill switch; chỉ chủ mới tắt được")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
-    approve = sub.add_parser("approve", help="Chủ xem và duyệt từng nháp, chỉ trong terminal của chủ")
+    approve = sub.add_parser("approve", help="Chủ xem và duyệt từng bản nháp, trong terminal của mình")
     approve.add_argument("item_id", nargs="?")
-    reject = sub.add_parser("reject", help="Ghi no cho một việc")
+    reject = sub.add_parser("reject", help="Ghi nhận chủ từ chối một bản nháp")
     reject.add_argument("item_id")
-    sample = sub.add_parser("review-sample", help="Ghi chủ đã đọc một tin mẫu; --wrong thì hạ development")
+    sample = sub.add_parser("review-sample", help="Ghi nhận chủ đã đọc một tin mẫu; thêm --wrong nếu tin sai để quay về development")
     sample.add_argument("item_id")
     verdict = sample.add_mutually_exclusive_group(required=True)
     verdict.add_argument("--ok", action="store_true")
     verdict.add_argument("--wrong", action="store_true")
-    sub.add_parser("usage-record", help="Đọc JSON status line của Claude Code từ stdin, ghi phần trăm usage")
-    report = sub.add_parser("report", help="Ghi báo cáo ngày tiếng Việt")
+    sub.add_parser("usage-record", help="Đọc số liệu Claude Code gửi cho status line và ghi lại phần trăm đã dùng")
+    report = sub.add_parser("report", help="Tạo báo cáo ngày bằng tiếng Việt")
     report.add_argument("--from-samples", action="store_true")
     report.add_argument("--date")
 
-    check = sub.add_parser("check", help="Chạy cổng A1–A7")
+    check = sub.add_parser("check", help="Chạy các bước kiểm tra A1–A7")
     check.add_argument("draft")
 
-    send = sub.add_parser("send", help="Gửi giả qua send gate")
+    send = sub.add_parser("send", help="Gửi giả lập qua send gate")
     send.add_argument("draft")
 
-    ads = sub.add_parser("ads", help="Phân tích ads từ CSV local")
+    ads = sub.add_parser("ads", help="Phân tích quảng cáo từ một file CSV trên máy")
     ads.add_argument("--csv", default="samples/ads/meta-ads-manager.csv")
-    ads_csv = sub.add_parser("ads-csv", help="Chủ phân tích CSV Ads Manager trong ads/")
+    ads_csv = sub.add_parser("ads-csv", help="Phân tích file CSV của Ads Manager trong thư mục ads/")
     ads_csv.add_argument("filename", nargs="?", default="")
 
-    fb_read = sub.add_parser("facebook-read", help="Đọc thread Facebook dán tay")
+    fb_read = sub.add_parser("facebook-read", help="Đọc nội dung Facebook được dán vào file")
     fb_read.add_argument("paste")
 
-    fb_draft = sub.add_parser("facebook-draft", help="Soạn nháp từ thread dán tay")
+    fb_draft = sub.add_parser("facebook-draft", help="Soạn nháp từ nội dung được dán vào file")
     fb_draft.add_argument("paste", nargs="?", default="")
     fb_draft.add_argument("--samples", action="store_true")
 
-    fb_reply = sub.add_parser("facebook-reply", help="Reply Facebook giả, cần duyệt ở development")
+    fb_reply = sub.add_parser("facebook-reply", help="Trả lời Facebook giả lập, cần duyệt ở development")
     fb_reply.add_argument("draft")
 
-    fb_post = sub.add_parser("facebook-post", help="Đăng bài Facebook giả, cần duyệt")
+    fb_post = sub.add_parser("facebook-post", help="Đăng bài Facebook giả lập, cần duyệt")
     fb_post.add_argument("draft")
 
-    sub.add_parser("promote-check", help="Kiểm tra điều kiện promote")
-    sub.add_parser("promote", help="Chủ promote production nếu đủ điều kiện, chỉ trong terminal của chủ")
+    sub.add_parser("promote-check", help="Kiểm tra điều kiện để chuyển sang production")
+    sub.add_parser("promote", help="Chủ chuyển sang production khi đủ điều kiện, trong terminal của mình")
 
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
@@ -197,9 +201,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "gmail-capture":
         try:
             record = factory.gmail_capture(_hook_call())
-            note = f"Đã lưu nguyên văn thread {record['thread_id']}. Soạn nháp: gmail-draft {record['thread_id']}"
+            note = f"Đã lưu nguyên văn chuỗi thư {record['thread_id']}. Để soạn nháp, chạy: gmail-draft {record['thread_id']}"
         except GmailError as exc:
-            note = f"Chưa lưu thread này, đừng soạn trả lời: {exc}"
+            note = f"Chưa lưu được chuỗi thư này, nên đừng soạn câu trả lời. Lý do: {exc}"
         output = {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
         print(json.dumps(output, ensure_ascii=False))
         return 0
@@ -273,15 +277,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "kill-switch":
         if args.on and args.off:
-            print("Chọn --on hoặc --off, không chọn cả hai.")
+            print("Hãy chọn --on hoặc --off, không dùng cả hai cùng lúc.")
             return 2
         if args.on or args.off:
             try:
                 if args.off and not confirm(
-                    "Tắt kill switch thì Trợ lý gửi được các bản đã duyệt, và tự trả lời FAQ nếu đang ở production.",
+                    "Khi tắt kill switch, Trợ lý sẽ gửi được các bản bạn đã duyệt. "
+                    "Nếu đang ở production, Trợ lý còn tự trả lời các câu hỏi thường gặp.",
                     "kill-switch.cmd --off hoặc ./kill-switch --off",
                 ):
-                    print("Không đổi gì. Kill switch giữ nguyên.")
+                    print("Kill switch vẫn giữ nguyên, không có gì thay đổi.")
                     return 2
             except OwnerTerminalRequired as exc:
                 print(str(exc))
@@ -290,13 +295,12 @@ def main(argv: list[str] | None = None) -> int:
         state = factory.state()
         print("# Kill switch")
         print(f"- Trạng thái: {'bật' if state.kill_switch_on else 'tắt'}")
-        print(f"- Mode: {state.mode}")
+        print(f"- Chế độ: {label(MODES, state.mode)}")
         if state.kill_switch_on:
-            print("- Gửi, đăng, forward, xóa, đổi ads đang bị chặn.")
-            print("- Chỉ chủ được tắt. Agent không tự tắt.")
-            print("- Chủ tắt trong terminal của mình: `kill-switch.cmd --off` hoặc `./kill-switch --off`.")
+            print("- Mọi thao tác gửi, đăng bài, chuyển tiếp, xóa và thay đổi quảng cáo đều đang bị chặn.")
+            print("- Chỉ chủ máy mới tắt được, bằng cách chạy `kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.")
         else:
-            print("- Kill switch đang tắt. Chủ có thể bật lại bằng `/kill-switch`.")
+            print("- Trợ lý có thể gửi. Để dừng gửi, chạy `kill-switch.cmd --on` hoặc `./kill-switch --on`.")
         return 0
 
     if args.cmd in {"approve", "reject"}:
@@ -321,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             found = {}
         five = found.get("five_hour_percent")
-        print("usage not read" if five is None else f"5 giờ: {five:g}%")
+        print("usage not read" if five is None else f"Đã dùng {five:g}% hạn mức 5 giờ")
         return 0
 
     if args.cmd == "status":
@@ -405,10 +409,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "promote":
         try:
             if not confirm(
-                "Production cho phép Trợ lý tự gửi câu trả lời FAQ.",
-                "chạy lệnh promote trong terminal",
+                "Ở chế độ production, Trợ lý được tự gửi câu trả lời cho các câu hỏi thường gặp.",
+                "lệnh promote",
             ):
-                print("Không đổi gì.")
+                print("Chế độ vẫn giữ nguyên, không có gì thay đổi.")
                 return 2
             result = factory.promote()
         except PermissionError as exc:

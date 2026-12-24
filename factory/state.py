@@ -88,7 +88,7 @@ def _read_json(path: Path) -> tuple[dict, str | None]:
     except json.JSONDecodeError:
         parsed = None
     if not isinstance(parsed, dict):
-        return {}, f"{path.name} không đọc được"
+        return {}, f"không đọc được file {path.name}"
     return parsed, None
 
 
@@ -100,13 +100,13 @@ def load_limits(root: Path) -> Limits:
     data, error = _read_json(root / LIMITS_FILE)
     cap = data.get("auto_reply_daily_cap", DEFAULT_AUTO_REPLY_CAP)
     if not isinstance(cap, int) or isinstance(cap, bool) or cap < 0:
-        error = error or "limits.json: auto_reply_daily_cap phải là số nguyên từ 0"
+        error = error or "limits.json: auto_reply_daily_cap phải là số nguyên, từ 0 trở lên"
     token_cap = data.get("token_cap")
     if token_cap is not None and (not isinstance(token_cap, int) or isinstance(token_cap, bool) or token_cap < 0):
-        error = error or "limits.json: token_cap phải là số nguyên từ 0 hoặc null"
+        error = error or "limits.json: token_cap phải là số nguyên từ 0 trở lên, hoặc null"
     usage_cap = data.get("usage_percent_cap")
     if usage_cap is not None and not (_is_number(usage_cap) and 0 <= usage_cap <= 100):
-        error = error or "limits.json: usage_percent_cap phải từ 0 đến 100 hoặc null"
+        error = error or "limits.json: usage_percent_cap phải là số từ 0 đến 100, hoặc null"
     if error:
         return Limits(0, None, None, error)
     return Limits(cap, token_cap, usage_cap)
@@ -117,10 +117,10 @@ def load_lane_config(root: Path) -> LaneConfig:
     data, error = _read_json(root / LANE_CONFIG_FILE)
     types = data.get("auto_types", [])
     if not isinstance(types, list):
-        types, error = [], error or "lane_config.json: auto_types phải là danh sách"
+        types, error = [], error or "lane_config.json: auto_types phải là một danh sách"
     unknown = [str(item) for item in types if item not in AUTO_TYPES]
     if unknown:
-        error = error or "lane_config.json: loại không tự gửi được: " + ", ".join(unknown)
+        error = error or "lane_config.json: có loại việc không được phép trả lời tự động: " + ", ".join(unknown)
     if error:
         types = []
     return LaneConfig(tuple(types), data.get("public_posts_require_owner") is not False, error)
@@ -148,7 +148,7 @@ def load_state(root: Path) -> FactoryState:
 
 def write_owner_state(root: Path, relative: str, content: str, actor: str) -> None:
     if actor not in OWNER_ACTORS:
-        raise PermissionError("Chỉ chủ máy được sửa file state.")
+        raise PermissionError("Chỉ chủ máy mới được sửa các file trong state/.")
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")

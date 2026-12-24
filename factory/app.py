@@ -88,13 +88,13 @@ class Factory:
 
     def owner_set_mode(self, mode: str, actor: str = "owner") -> None:
         if mode not in {"development", "production"}:
-            raise ValueError("Mode chỉ nhận development hoặc production.")
+            raise ValueError("Chế độ chỉ có thể là development hoặc production.")
         if mode == "production":
             owner_promote(self.root, actor=actor)
             return
         if actor != "owner":
-            raise PermissionError("Chỉ chủ máy được sửa file state.")
-        demote(self.root, actor="owner", reason="chủ hạ về development")
+            raise PermissionError("Chỉ chủ máy mới được sửa các file trong state/.")
+        demote(self.root, actor="owner", reason="chủ chuyển về development")
 
     def owner_set_kill_switch(self, on: bool, actor: str = "owner") -> None:
         write_owner_state(

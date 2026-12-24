@@ -177,13 +177,13 @@ def cap_blocks_auto(root: Path, limits: Limits) -> tuple[bool, str | None]:
     percents = latest_percents(root)
     if limits.token_cap is not None:
         if tokens is None or unread:
-            return True, "usage not read"
+            return True, "không đọc được mức sử dụng (usage not read)"
         if tokens >= limits.token_cap:
-            return True, "token cap đã chạm"
+            return True, "đã chạm giới hạn token do chủ đặt"
     if limits.usage_percent_cap is not None:
         percent = percents.get("five_hour_percent")
         if percent is None:
-            return True, "usage not read"
+            return True, "không đọc được mức sử dụng (usage not read)"
         if float(percent) >= limits.usage_percent_cap:
-            return True, "usage cap đã chạm"
+            return True, "đã chạm giới hạn mức sử dụng do chủ đặt"
     return False, None
