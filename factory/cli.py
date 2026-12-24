@@ -5,14 +5,14 @@ import json
 import sys
 from pathlib import Path
 
-from factory import connections, outward
+from factory import assistant, connections, outward
 from factory.app import Factory
 from factory.documents import read_document
 from factory.folders import FolderError, allow_folder, allowed_folders, check_allowed, scan
-from factory.guide import run_guide
+from factory.guide import Terminal, run_guide
 from factory.labels import MODES, label
 from factory.owner_terminal import OwnerTerminalRequired, confirm
-from factory.paths import REPO_ROOT
+from factory.paths import GUIDELINES_FILE, REPO_ROOT
 from factory.setup import save_profile, skip
 
 
@@ -60,6 +60,27 @@ def _getting_started(factory: Factory, args: argparse.Namespace) -> str:
     return {"begin": factory.learn_begin, "check": factory.learn_check, "accept": factory.learn_accept}[args.action]()
 
 
+def _assistant(root: Path, args: argparse.Namespace) -> int:
+    if args.status:
+        print(assistant.status(root))
+    elif args.stop:
+        print("Đã dừng Trợ lý. Cuộc trò chuyện vẫn được giữ lại." if assistant.stop(root) else "Trợ lý hiện không chạy.")
+    elif args.icon:
+        assistant.set_links(root, "icon", args.icon == "on")
+        print("Đã đặt biểu tượng Trợ lý ngoài màn hình và trong Start." if args.icon == "on" else "Đã gỡ biểu tượng Trợ lý.")
+    elif args.startup:
+        assistant.set_links(root, "startup", args.startup == "on")
+        print("Trợ lý sẽ tự mở mỗi khi bạn đăng nhập Windows." if args.startup == "on" else "Trợ lý sẽ không tự mở nữa.")
+    elif not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print(f"Hãy chạy {assistant.command()} trong terminal của bạn để mở Trợ lý.")
+        return 2
+    else:
+        # An owner who has not finished setting up lands on the next step.
+        prompt = "" if (root / GUIDELINES_FILE).is_file() else "/setup"
+        return assistant.open_window(root, Terminal(), prompt=prompt, new=args.new)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _use_utf8_output()
     parser = argparse.ArgumentParser(description="Trợ lý AI chạy trên máy của bạn")
@@ -86,6 +107,13 @@ def main(argv: list[str] | None = None) -> int:
     read_doc.add_argument("path")
     learn = sub.add_parser("learn", help="Xem Trợ lý đã hiểu công việc của chủ đến đâu")
     learn.add_argument("action", nargs="?", choices=["begin", "check", "accept"], default="check")
+    helper = sub.add_parser("assistant", help="Mở Trợ lý; thêm lựa chọn để xem tình trạng, dừng hoặc cho tự mở cùng Windows")
+    choice = helper.add_mutually_exclusive_group()
+    choice.add_argument("--new", action="store_true", help="bắt đầu cuộc trò chuyện mới")
+    choice.add_argument("--status", action="store_true", help="xem Trợ lý có đang chạy không")
+    choice.add_argument("--stop", action="store_true", help="dừng hẳn Trợ lý, vẫn giữ cuộc trò chuyện")
+    choice.add_argument("--icon", choices=["on", "off"], help="đặt hoặc gỡ biểu tượng ngoài màn hình và trong Start")
+    choice.add_argument("--startup", choices=["on", "off"], help="tự mở Trợ lý khi đăng nhập Windows, hoặc thôi")
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
     sub.add_parser("record-action", help="Hook: ghi nhật ký thao tác thật vừa thực hiện")
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
@@ -173,6 +201,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "record-action":
         outward.record(factory.root, _hook_call())
         return 0
+
+    if args.cmd == "assistant":
+        try:
+            return _assistant(factory.root, args)
+        except (ValueError, OSError) as exc:
+            print(str(exc))
+            return 2
 
     if args.cmd == "setup" and args.guide and sys.stdin.isatty() and sys.stdout.isatty():
         return run_guide(factory.root)

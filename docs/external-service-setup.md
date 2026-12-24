@@ -50,6 +50,8 @@ Lệnh này kiểm tra máy, hỏi tên và công việc của bạn, hỏi Tr�
 
 Trong Claude Code, Trợ lý sẽ dẫn bạn đi nốt các bước còn lại, mỗi lần một bước. Bước quan trọng nhất là `/learn`: Trợ lý tìm hiểu công việc của bạn, tóm tắt lại để bạn kiểm tra và cho biết đã hiểu đủ để làm việc chưa.
 
+Sau này, bạn mở lại Trợ lý bằng biểu tượng **Trợ lý** ngoài màn hình, hoặc chạy `tro-ly.cmd` hay `./tro-ly`. Đóng cửa sổ không làm mất cuộc trò chuyện.
+
 Bất cứ lúc nào, bạn cũng có thể kiểm tra xem còn thiếu gì.
 
 Windows:
@@ -153,7 +155,7 @@ Trợ lý dùng connector có sẵn trong tài khoản Claude của bạn. Bạn
 1. Trong Claude Code, gõ `/setup gmail`. Trợ lý sẽ mở trang kết nối trong trình duyệt. Bạn cũng có thể tự mở https://claude.ai/customize/connectors rồi tìm Gmail.
 2. Đăng nhập Claude bằng đúng tài khoản bạn dùng cho Claude Code, rồi bấm **Connect**.
 3. Trang của Google hiện ra. Hãy chọn đúng hộp thư công việc và đọc kỹ các quyền được yêu cầu trước khi đồng ý. Để Trợ lý gửi và sắp xếp được thư, connector cần cả quyền gửi và quyền thay đổi hộp thư.
-4. Quay lại Claude Code và gõ `/reload-plugins`, hoặc đóng rồi mở lại Claude Code.
+4. Quay lại Claude Code và gõ `/reload-plugins`, hoặc bắt đầu cuộc trò chuyện mới bằng `tro-ly.cmd --new`.
 5. Gõ `/gmail` để xem thử vài thư mới nhất và chắc chắn rằng bạn đã kết nối đúng hộp thư.
 
 Các dịch vụ khác cũng làm như vậy, ví dụ `/setup google-drive` hoặc `/setup meta-ads`. Mục `meta-ads` dùng để xem và quản lý quảng cáo, không đọc được tin nhắn của Page.

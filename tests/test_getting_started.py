@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 import zipfile
@@ -9,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from factory import connections, learning, outward
+from factory import assistant, connections, learning, outward, shortcut
 from factory.audit import read_events
 from factory.documents import DocumentError, read_document
 from factory.folders import FolderError, allow_folder, allowed_folders, check_allowed, scan
@@ -288,30 +289,102 @@ class StepTests(Rooted):
 class GuideTests(Rooted):
     def guide(self, answers: str, version=(2, 1, 340), signed=True) -> tuple[int, str, list]:
         ran: list = []
+        self.links: list = []
         out = StringIO()
         term = Terminal(StringIO(answers), out, lambda command, **_: ran.append(command) or SimpleNamespace(returncode=0))
         with mock.patch.object(connections, "claude_version", return_value=version), \
              mock.patch.object(connections, "signed_in", return_value=signed), \
-             mock.patch("factory.guide.usual_folders", return_value=[self.docs]):
+             mock.patch("factory.guide.usual_folders", return_value=[self.docs]), \
+             mock.patch("factory.guide.machine_kind", return_value="windows"), \
+             mock.patch.object(assistant, "has_links", return_value=False), \
+             mock.patch.object(assistant, "set_links", side_effect=lambda _root, kind, on: self.links.append(kind)), \
+             mock.patch.object(assistant, "_background", side_effect=assistant.AssistantError):
             return run_guide(self.root, term), out.getvalue(), ran
 
     def test_a_new_owner_ends_up_in_the_assistant(self) -> None:
-        code, _text, ran = self.guide("chị Mai\nKế toán\n1\ny\n")
+        code, _text, ran = self.guide("chị Mai\nKế toán\n1\ny\ny\n\n")
         self.assertEqual((code, ran[-1][1:]), (0, ["/setup"]))
         self.assertEqual(load_profile(self.root), {"name": "chị Mai", "work": "Kế toán"})
         self.assertEqual(allowed_folders(self.root), [self.docs])
         self.assertFalse(load_state(self.root).kill_switch_on)
+        self.assertEqual(self.links, ["icon"])
 
     def test_pressing_enter_grants_nothing(self) -> None:
-        self.guide("\n\n\n\n")
+        self.guide("\n" * 6)
         self.assertEqual(allowed_folders(self.root), [])
         self.assertTrue(load_state(self.root).kill_switch_on)
+        self.assertEqual(self.links, [])
 
     def test_old_version_and_missing_sign_in_are_handled_first(self) -> None:
         code, text, ran = self.guide("y\n", version=(2, 1, 326), signed=False)
         self.assertEqual([one[1:] for one in ran], [["update"], ["auth", "login"]])
         self.assertEqual(code, 2)
-        self.assertNotIn("Bước 2/4", text)
+        self.assertNotIn("Bước 2/5", text)
+
+
+
+class AssistantTests(Rooted):
+    """A stand-in for `claude agents`, `--bg`, `attach` and `stop`, shaped like the real output."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.sessions = [{"id": "other", "kind": "background", "state": "done"}, {"pid": 1, "kind": "interactive"}]
+        self.ran: list = []
+        self.out = StringIO()
+        for patch in (
+            mock.patch.object(connections, "_claude", side_effect=self.claude),
+            mock.patch.object(assistant.shutil, "which", return_value="claude"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def claude(self, *args: str, **_) -> SimpleNamespace:
+        if args[0] == "stop":
+            next(one for one in self.sessions if one.get("id") == args[1])["state"] = "stopped"
+        return SimpleNamespace(returncode=0, stdout=json.dumps(self.sessions), stderr="")
+
+    def run_program(self, command: list, **_) -> SimpleNamespace:
+        self.ran.append(command[1:])
+        if "--bg" in command:
+            self.sessions.append({"id": f"new{len(self.sessions)}", "kind": "background", "state": "done"})
+        return SimpleNamespace(returncode=0)
+
+    def open(self, **options) -> int:
+        self.ran.clear()
+        return assistant.open_window(self.root, Terminal(StringIO(), self.out, self.run_program), **options)
+
+    def test_opening_again_returns_to_the_same_conversation(self) -> None:
+        self.open(prompt="/setup")
+        self.assertEqual(self.ran, [["--bg", "--name", "Trợ lý", "/setup"], ["attach", "new2"]])
+        self.open()
+        self.assertEqual(self.ran, [["attach", "new2"]])
+        self.assertTrue(assistant.stop(self.root))
+        self.assertFalse(assistant.stop(self.root))
+        self.open()
+        self.assertEqual(self.ran, [["attach", "new2"]])
+
+    def test_a_new_conversation_leaves_other_sessions_alone(self) -> None:
+        self.open()
+        self.open(new=True)
+        self.assertEqual(self.ran[-1], ["attach", "new3"])
+        self.assertEqual([one.get("state") for one in self.sessions], ["done", None, "stopped", "done"])
+
+    def test_a_failed_start_is_reported(self) -> None:
+        with mock.patch.object(self, "run_program", return_value=SimpleNamespace(returncode=1)):
+            self.assertEqual(self.open(), 2)
+        self.assertIn("Chưa khởi động được", self.out.getvalue())
+
+    def test_background_work_is_saved_in_this_folder(self) -> None:
+        settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(settings["worktree"]["bgIsolation"], "none")
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_icon_works_in_a_vietnamese_folder(self) -> None:
+        link = self.base / "Màn hình của Dương" / "Trợ lý.lnk"
+        target = self.root / "tro-ly.cmd"
+        target.write_text("", encoding="utf-8")
+        shortcut.make_shortcut(link, target)
+        self.assertIn("tro-ly.cmd".encode("utf-16-le"), link.read_bytes())
 
 
 if __name__ == "__main__":

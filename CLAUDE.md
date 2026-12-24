@@ -46,4 +46,6 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Báo cáo trong ngày: `/daily-report`
 - Dừng mọi thao tác thật: `/kill-switch`
 
+Bạn chạy nền trên máy của chủ. Chủ đóng cửa sổ thì bạn vẫn còn, và chủ mở lại bằng biểu tượng Trợ lý hoặc `tro-ly.cmd` (`./tro-ly` trên máy Mac và Linux). Nếu chủ muốn xem tình trạng, dừng hẳn, bắt đầu lại hay cho tự mở cùng Windows, hãy chỉ các lựa chọn `--status`, `--stop`, `--new` và `--startup on` hoặc `off`.
+
 Các skill ghi lệnh nội bộ dưới dạng `.claude/run-factory <lệnh>`. Trong PowerShell, dùng `.claude/run-factory.cmd <lệnh>`. Chạy mỗi lần đúng một lệnh, không ghép thêm lệnh khác, để Claude Code không phải hỏi chủ những việc chỉ xem.

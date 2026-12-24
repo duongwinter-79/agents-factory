@@ -22,11 +22,30 @@ Trợ lý sẽ dẫn bạn đi từng bước:
 2. Hỏi tên và công việc của bạn.
 3. Hỏi bạn cho xem những thư mục tài liệu nào. Trợ lý không đọc tài liệu ở ngoài các thư mục này.
 4. Hỏi bạn có cho phép gửi thư và thay đổi dữ liệu thật hay không.
-5. Mở Claude Code để kết nối Gmail và các dịch vụ khác, rồi tìm hiểu công việc của bạn bằng `/learn`.
+5. Hỏi bạn có muốn đặt biểu tượng Trợ lý ngoài màn hình và cho Trợ lý tự mở cùng Windows hay không.
+6. Mở Trợ lý để kết nối Gmail và các dịch vụ khác, rồi tìm hiểu công việc của bạn bằng `/learn`.
 
 Ở bước cuối, Trợ lý đọc những tài liệu bạn đồng ý cho đọc, tìm thêm trên Internet khi cần, hỏi bạn phần còn thiếu và làm thử vài việc. Sau đó, nó tóm tắt những gì đã hiểu, cho biết như vậy đã đủ chưa, và chỉ lưu lại khi bạn xác nhận.
 
 Nếu dừng giữa chừng, bạn cứ chạy lại `setup` hoặc gõ `/setup` trong Claude Code. Trợ lý sẽ làm tiếp từ bước còn thiếu.
+
+## Mở, dừng và cho tự khởi động
+
+Trợ lý chạy nền trên máy, tách khỏi cửa sổ bạn đang xem. Bạn đóng cửa sổ thì cuộc trò chuyện vẫn còn, và mở lại là làm tiếp từ chỗ cũ.
+
+| Việc cần làm | Windows | macOS hoặc Linux |
+|---|---|---|
+| Mở Trợ lý | Bấm biểu tượng **Trợ lý**, hoặc `tro-ly.cmd` | `./tro-ly` |
+| Bắt đầu cuộc trò chuyện mới | `tro-ly.cmd --new` | `./tro-ly --new` |
+| Xem Trợ lý có đang chạy không | `tro-ly.cmd --status` | `./tro-ly --status` |
+| Dừng hẳn | `tro-ly.cmd --stop` | `./tro-ly --stop` |
+| Đặt hoặc gỡ biểu tượng | `tro-ly.cmd --icon on` hoặc `off` | chưa có |
+| Tự mở khi đăng nhập Windows, hoặc thôi | `tro-ly.cmd --startup on` hoặc `off` | chưa có |
+
+- Nếu Trợ lý đang làm dở một việc, nó vẫn làm tiếp sau khi bạn đóng cửa sổ. Khi cần bạn đồng ý, nó dừng lại và chờ bạn mở ra.
+- Khi bạn tắt máy, Trợ lý cũng dừng. Lần sau mở lại, cuộc trò chuyện cũ vẫn còn, nhưng việc đang làm dở thì bạn cần nhắc nó làm tiếp.
+- Sau khi `/learn` lưu hiểu biết mới, hãy dùng `--new` để Trợ lý áp dụng đầy đủ.
+- Biểu tượng trỏ đến thư mục này. Nếu bạn chuyển thư mục đi chỗ khác, hãy chạy lại `tro-ly.cmd --icon on`, và cả `--startup on` nếu bạn đang dùng.
 
 ## Trợ lý đang làm được gì
 
@@ -56,6 +75,7 @@ Windows:
 
 ```bash
 setup.cmd
+tro-ly.cmd
 doctor.cmd
 ads-csv.cmd
 approve.cmd
@@ -66,6 +86,7 @@ macOS hoặc Linux:
 
 ```bash
 ./setup
+./tro-ly
 ./doctor
 ./ads-csv
 ./approve

@@ -89,7 +89,7 @@ Chạy `learn check` lần cuối, rồi trình bày cho chủ:
 
 Hỏi chủ có gì sai hoặc thiếu không. Sửa cho đến khi chủ đồng ý, rồi chạy `.claude/run-factory learn accept`. Claude Code sẽ hỏi chủ xác nhận. Nếu chủ muốn bắt đầu dù còn thiếu, vẫn lưu được; hãy nhắc những điểm còn thiếu khi làm việc có liên quan.
 
-Hiểu biết mới có tác dụng đầy đủ từ phiên sau. Trong phiên này, hãy dùng luôn những gì vừa học.
+Hiểu biết mới có tác dụng đầy đủ từ cuộc trò chuyện sau, mở bằng `tro-ly.cmd --new` hoặc `./tro-ly --new`. Trong phiên này, hãy dùng luôn những gì vừa học.
 
 ## Những điều không được làm
 

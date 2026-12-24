@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from factory import connections
+from factory import assistant, connections
 from factory.audit import append_event
 from factory.folders import FolderError, allow_folder, allowed_folders, scan, usual_folders
 from factory.init import ensure_local_skeleton
@@ -58,7 +58,7 @@ def _install_claude(term: Terminal) -> bool:
 
 
 def _check_claude(term: Terminal) -> bool:
-    term.say("\nBước 1/4: Kiểm tra máy")
+    term.say("\nBước 1/5: Kiểm tra máy")
     version = connections.claude_version()
     if version is None:
         return _install_claude(term)
@@ -80,7 +80,7 @@ def _check_claude(term: Terminal) -> bool:
 
 
 def _ask_profile(root: Path, term: Terminal) -> None:
-    term.say("\nBước 2/4: Giới thiệu ngắn")
+    term.say("\nBước 2/5: Giới thiệu ngắn")
     profile = load_profile(root)
     if profile.get("work"):
         term.say(f"- Công việc bạn đã cho biết: {profile['work']}")
@@ -97,7 +97,7 @@ def _ask_profile(root: Path, term: Terminal) -> None:
 
 
 def _ask_folders(root: Path, term: Terminal) -> None:
-    term.say("\nBước 3/4: Tài liệu công việc")
+    term.say("\nBước 3/5: Tài liệu công việc")
     current = allowed_folders(root)
     if current:
         term.say("- Trợ lý đang được xem: " + ", ".join(str(one) for one in current))
@@ -123,7 +123,7 @@ def _ask_folders(root: Path, term: Terminal) -> None:
 
 
 def _ask_sending(root: Path, term: Terminal) -> None:
-    term.say("\nBước 4/4: Thao tác thật")
+    term.say("\nBước 4/5: Thao tác thật")
     if not load_state(root).kill_switch_on:
         term.say("- Trợ lý đang được phép thao tác thật, sau khi bạn đồng ý từng lần.")
         return
@@ -136,6 +136,24 @@ def _ask_sending(root: Path, term: Terminal) -> None:
         term.say("- Trợ lý sẽ chỉ đọc và soạn nháp. Bạn có thể đổi ý bằng cách chạy lại lệnh này.")
 
 
+def _ask_icons(root: Path, term: Terminal) -> None:
+    if machine_kind() != "windows":
+        return
+    term.say("\nBước 5/5: Mở Trợ lý hằng ngày")
+    try:
+        for kind, question, done in (
+            ("icon", "Đặt biểu tượng Trợ lý ngoài màn hình và trong Start?", "- Đã đặt biểu tượng Trợ lý."),
+            ("startup", "Tự mở Trợ lý mỗi khi bạn đăng nhập Windows?", "- Trợ lý sẽ tự mở. Muốn thôi, chạy tro-ly.cmd --startup off."),
+        ):
+            if assistant.has_links(kind):
+                term.say(done)
+            elif term.yes(question):
+                assistant.set_links(root, kind, True)
+                term.say(done)
+    except (assistant.AssistantError, OSError) as exc:
+        term.say(f"- {exc}")
+
+
 def run_guide(root: Path, term: Terminal | None = None) -> int:
     term = term or Terminal()
     ensure_local_skeleton(root)
@@ -145,5 +163,9 @@ def run_guide(root: Path, term: Terminal | None = None) -> int:
     _ask_profile(root, term)
     _ask_folders(root, term)
     _ask_sending(root, term)
+    _ask_icons(root, term)
     term.say("\nXong phần chuẩn bị. Trợ lý sẽ mở ra ngay bây giờ. Nếu Claude Code hỏi có tin tưởng thư mục này không, hãy chọn đồng ý.")
-    return term.run(shutil.which("claude") or "claude", "/setup", cwd=root)
+    try:
+        return assistant.open_window(root, term, prompt="/setup")
+    except assistant.AssistantError:  # an older Claude Code, without background sessions
+        return term.run(shutil.which("claude") or "claude", "/setup", cwd=root)
