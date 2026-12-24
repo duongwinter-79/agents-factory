@@ -10,7 +10,8 @@ if not defined PY goto missing
 exit /b %ERRORLEVEL%
 
 :missing
-echo Máy chưa có bộ chạy nội bộ của trợ lý.
-echo Mở terminal và chạy một lệnh này: winget install --id Python.Python.3.12 -e
-echo Không cần tìm trang cài. Không cần học Python.
+chcp 65001 >nul
+echo Máy chưa có Python, phần mềm mà Trợ lý cần để chạy.
+echo Hãy mở terminal và chạy lệnh này để cài: winget install --id Python.Python.3.12 -e
+echo Cài xong, hãy chạy lại lệnh vừa rồi. Bạn không cần biết cách dùng Python.
 exit /b 2

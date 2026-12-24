@@ -15,7 +15,7 @@ def is_safe_id(value: object) -> bool:
 def require_safe_id(value: object) -> str:
     """Ids become file names, and thread ids come from outside."""
     if not is_safe_id(value):
-        raise ValueError(f"Mã việc không hợp lệ: {value!r}")
+        raise ValueError(f"Mã của việc này không hợp lệ: {value!r}")
     return str(value)
 
 

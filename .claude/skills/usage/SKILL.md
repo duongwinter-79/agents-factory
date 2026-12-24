@@ -1,36 +1,36 @@
 ---
 name: usage
-description: Hiện thông báo usage cửa sổ 5 giờ và tuần, token đã đo, và đề xuất cap sau vài vòng chạy. Không bịa giá Pro theo token. Chủ chỉ gõ /usage.
-when_to_use: Khi chủ hỏi usage, quota, cửa sổ 5 giờ, giới hạn tuần, hoặc đề xuất cap token.
+description: Cho chủ biết mức sử dụng Claude Code trong 5 giờ và trong tuần, số token đã đo được, và đề xuất giới hạn (cap) sau vài lần chạy. Không bịa giá token của gói Pro. Chủ chỉ cần gõ /usage.
+when_to_use: Khi chủ hỏi về usage, quota, cửa sổ 5 giờ, giới hạn tuần, hoặc muốn được đề xuất cap token.
 user-invocable: true
 allowed-tools: Bash(.claude/run-factory usage) Bash(.claude/run-factory.cmd usage) Read
 ---
 
-# Usage
+# Mức sử dụng
 
-Mục đích: báo usage cho chủ bằng tiếng Việt — cửa sổ 5 giờ, cửa sổ tuần, token đã đo, và đề xuất cap sau vài vòng. Chủ chỉ gõ `/usage`. Không bảo chủ gõ lệnh máy.
+Mục đích: báo cho chủ bằng tiếng Việt về mức sử dụng trong 5 giờ và trong tuần, số token đã đo được, và đề xuất giới hạn sau vài lần chạy. Chủ chỉ cần gõ `/usage`; đừng yêu cầu chủ tự gõ lệnh.
 
-Skill ghi `reports/daily/YYYY-MM-DD-usage.md` và nói lại nội dung.
+Skill ghi kết quả vào `reports/daily/YYYY-MM-DD-usage.md` rồi tóm tắt lại cho chủ.
 
-## Nói với chủ
+## Nội dung cần báo cho chủ
 
-- Phần trăm cửa sổ 5 giờ nếu đọc được; không thì `usage not read`
-- Phần trăm cửa sổ tuần nếu đọc được
-- Token đã đo trong ngày nếu payload có số
-- Cap token/usage: mặc định chưa đặt
-- Sau vài vòng có số liệu thật: đề xuất một số cap. Chủ đặt hoặc đổi sau
-- Không quy đổi sang đô-la
-- Quota Pro còn lại theo token không đọc được
-- Usage chat Claude và máy khác dùng chung pool nhưng factory không đo được bằng token
+- Phần trăm hạn mức 5 giờ và hạn mức tuần đã dùng. Nếu không đọc được, ghi `usage not read`.
+- Số token đo được trong ngày, nếu Claude Code có cung cấp.
+- Giới hạn token/usage hiện tại. Mặc định là chưa đặt.
+- Đề xuất giới hạn, khi đã có số liệu thật từ vài lần chạy. Chủ là người quyết định đặt hay thay đổi.
 
-## Lấy phần trăm cửa sổ
+Khi cần, hãy giải thích thêm:
 
-Trợ lý chỉ biết phần trăm khi Claude Code gửi cho nó. Chủ bật bằng `statusLine`. Cách làm nằm trong `docs/safety-model.md`. Chưa bật thì nói `usage not read`.
+- Không đọc được số token còn lại của gói Pro, và Trợ lý không quy đổi mức sử dụng sang đô-la.
+- Các cuộc trò chuyện trên Claude và các máy khác dùng chung hạn mức, nhưng Trợ lý không đo được phần đó bằng token.
 
-## Cấm
+## Bật tính năng đọc phần trăm
 
-- Không bảo chủ gõ lệnh máy.
-- Không bịa số usage.
-- Không bịa giá Pro theo token.
-- Không tự đặt cap thay chủ.
-- Không in secret.
+Trợ lý chỉ biết phần trăm đã dùng khi Claude Code gửi số liệu sang. Chủ có thể bật tính năng này bằng `statusLine`, theo hướng dẫn trong `docs/safety-model.md`. Nếu chưa bật, hãy ghi `usage not read`.
+
+## Những điều không được làm
+
+- Không yêu cầu chủ tự gõ lệnh.
+- Không bịa số liệu sử dụng hay giá token của gói Pro.
+- Không tự đặt giới hạn thay chủ.
+- Không hiển thị thông tin bí mật.

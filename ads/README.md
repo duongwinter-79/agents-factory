@@ -1,15 +1,9 @@
-# Thư mục file quảng cáo
+# Thư mục chứa file quảng cáo
 
-Để file CSV xuất từ Ads Manager vào thư mục này.
+Hãy lưu file CSV xuất từ Ads Manager vào thư mục này. Trợ lý sẽ đọc các cột như `Campaign name`, `Impressions`, `Clicks` và `Amount spent`.
 
-Trợ lý đọc các cột như `Campaign name`, `Impressions`, `Clicks`, `Amount spent`.
+Để phân tích, bạn chạy `ads-csv.cmd` trên Windows, `./ads-csv` trên máy Mac, hoặc gõ `/ads-csv` trong Claude Code. Kết quả bằng tiếng Việt nằm trong `reports/ads/`.
 
-File thật ở lại máy bạn. Không đưa lên git.
+Trợ lý chỉ đọc số liệu, không thay đổi ngân sách, giá thầu hay chiến dịch, và không cần token.
 
-Mẫu generic nằm trong `samples/ads/`. Đó không phải chỗ lưu số liệu thật.
-
-Trợ lý chỉ đọc số. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
-
-Windows: gõ `ads-csv.cmd`. Máy Mac: gõ `./ads-csv`. Trong Claude Code: gõ `/ads-csv`.
-
-Kết quả tiếng Việt nằm trong `reports/ads/`.
+File của bạn chỉ nằm trên máy và không được đưa lên git. Thư mục `samples/ads/` có file ví dụ để tham khảo. Đừng lưu số liệu thật vào đó.

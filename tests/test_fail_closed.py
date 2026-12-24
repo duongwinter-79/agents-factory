@@ -208,6 +208,8 @@ class AutoLaneTests(unittest.TestCase):
         result = Factory(root).send(draft())
         self.assertFalse(result.allowed)
         self.assertEqual(result.lane, "owner")
+        # The reason names which limit it was, not the general wording from the lane.
+        self.assertIn("(không đọc được mức sử dụng", result.reason)
 
     def test_unread_usage_does_not_block_auto_without_cap(self) -> None:
         root = make_root(self.tmp, mode="production", kill="off")
@@ -221,7 +223,7 @@ class AutoLaneTests(unittest.TestCase):
         item = draft(checker_pass=False)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)
-        self.assertIn("accuracy check fail", result.reason)
+        self.assertIn("chưa qua các bước kiểm tra", result.reason)
         with self.assertRaises(PermissionError):
             approve(root, item)
 

@@ -24,7 +24,7 @@ def read_knowledge(root: Path, relative: str) -> str:
     path = (root / relative).resolve()
     base = knowledge_dir(root).resolve()
     if base not in path.parents and path != base:
-        raise PermissionError("Chỉ đọc được file trong knowledge/.")
+        raise PermissionError("Chỉ được đọc các file trong knowledge/.")
     return path.read_text(encoding="utf-8")
 
 

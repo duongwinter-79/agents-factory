@@ -1,25 +1,31 @@
 # agents-factory
 
-Trợ lý agent local. Chủ chạy lệnh terminal hoặc skill Claude Code. Không cần học Python. Không cần mở trình duyệt tìm bộ cài.
+Đây là Trợ lý AI chạy ngay trên máy tính của bạn, giúp soạn câu trả lời cho khách, theo dõi công việc hằng ngày và phân tích quảng cáo. Bạn điều khiển Trợ lý bằng lệnh trong terminal hoặc bằng skill trong Claude Code. Bạn không cần biết Python, cũng không cần lên mạng tìm bộ cài.
 
-Chưa nối Gmail, Facebook live, hay ads Insights. Hộp Gmail việc vẫn chưa xác nhận. Không có token trong repo.
+## Trợ lý đang làm được gì
 
-File theo chủ máy (`knowledge/`, `language/style.json`, `state/`, queue, drafts, logs, reports, `ads/`) nằm local và bị gitignore. Mẫu generic ở `samples/`.
+- **Gmail:** đọc thư và soạn câu trả lời nháp, sau khi bạn kết nối bằng `gmail-connect.cmd` hoặc `./gmail-connect`. Trợ lý chưa gửi thư thật. Bạn cũng cần cho biết hộp thư công việc là địa chỉ nào.
+- **Facebook:** chưa kết nối, nên Trợ lý chưa nhận và chưa trả lời được tin nhắn của khách. Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật, không dùng webhook.
+- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager. Trợ lý chưa đọc số liệu trực tiếp qua Ads Insights.
 
-## Mặc định an toàn
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `language/style.json`, `state/`, `ads/`, thư đã đọc, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
-- Mode: `development` (`state/mode`). Thiếu file thì coi như development.
-- Kill switch: `on` (`state/kill_switch`). Thiếu file thì coi như bật.
-- Hạn mức reply auto: 30 / ngày.
-- Cap token/usage: không đặt.
-- Factory không tự promote.
-- File cấu hình hỏng thì lane auto dừng.
+## Thiết lập an toàn mặc định
 
-Mọi gửi đi qua send gate. Hiện chỉ gửi giả. Gửi giả khi chưa có approve của chủ bị từ chối. Mỗi approve gửi được một lần, đúng bản chủ đã xem. Gửi khi kill switch bật bị từ chối. Không đổi ngân sách ads.
+- **Chế độ:** `development`, tức là chế độ thử nghiệm (ghi trong `state/mode`). Nếu thiếu file này, Trợ lý vẫn coi là đang thử nghiệm.
+- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
+- **Số câu trả lời tự động:** tối đa 30 câu mỗi ngày.
+- **Giới hạn token/usage:** mặc định không đặt.
+- **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, Trợ lý không tự chuyển.
+- **Khi file cấu hình bị lỗi:** Trợ lý ngừng trả lời tự động.
 
-## Chủ chạy lệnh
+Mọi câu trả lời đều phải qua một lớp kiểm soát chung gọi là send gate trước khi gửi. Hiện tại, việc gửi mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
 
-Windows, trong terminal tại thư mục trợ lý:
+## Các lệnh chính
+
+Hãy chạy các lệnh này trong terminal, tại thư mục của Trợ lý.
+
+Windows:
 
 ```bash
 setup.cmd
@@ -29,7 +35,7 @@ approve.cmd
 kill-switch.cmd
 ```
 
-macOS hoặc máy khác:
+macOS hoặc Linux:
 
 ```bash
 ./setup
@@ -39,37 +45,38 @@ macOS hoặc máy khác:
 ./kill-switch
 ```
 
-`setup` hỏi ngành, đối tượng, giọng, Gmail nếu chủ nêu, Page nếu chủ nêu. Skill `/setup` gọi cùng lệnh.
+- **`setup`** hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail và tên Page. Câu nào chưa có câu trả lời thì bạn có thể để trống. Skill `/setup` cũng chạy lệnh này.
+- **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
+- **`approve`** hiện lần lượt từng bản nháp và yêu cầu bạn gõ mã để duyệt.
+- **`kill-switch --off`** tắt kill switch để cho phép gửi.
+- **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
 
-`approve` hiện từng nháp và hỏi mã để duyệt. `kill-switch --off` tắt kill switch. Hai việc này chỉ làm được trong terminal của chủ, không làm qua Trợ lý. Giới hạn của lớp bảo vệ: `docs/safety-model.md`.
+Riêng việc duyệt và tắt kill switch, bạn phải tự làm trong terminal của mình, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
-Giá, giờ và địa chỉ chỉ sửa trong `knowledge/prices.md`, `hours.md`, `address.md`. Template chỉ giữ câu chữ, và có `{{prices}}`, `{{hours}}`, `{{address}}` để Trợ lý điền số mới nhất.
+Khi giá, giờ mở cửa hoặc địa chỉ thay đổi, bạn chỉ cần sửa `knowledge/prices.md`, `hours.md` hoặc `address.md`. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
 
-Facebook live chưa nối. Kế hoạch là hỏi Meta mỗi 15 phút khi máy bật, không mở webhook. Bước này chưa làm. Trợ lý chưa nhận tin khách và chưa trả lời khách cho đến khi nối xong.
-
-Để file CSV Ads Manager vào `ads/`, rồi chạy `ads-csv.cmd` hoặc `./ads-csv`. Skill `/ads-csv` gọi cùng lệnh. Kết quả tiếng Việt ghi vào `reports/ads/`. Không đổi ngân sách, giá thầu, hay chiến dịch. Không cần token.
-
-Nếu máy thiếu bộ chạy nội bộ, chạy một lệnh:
+Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng với máy của bạn rồi chạy lại `setup`:
 
 - Windows: `winget install --id Python.Python.3.12 -e`
 - macOS: `brew install python`
-- Máy Linux: `sudo apt-get install -y python3`
+- Linux: `sudo apt-get install -y python3`
 
-Rồi chạy lại setup.
+## Các skill trong Claude Code
 
-## Skill Claude Code
+- `/setup`: cài đặt và khai báo thông tin ban đầu
+- `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
+- `/gmail`: đọc thư mới, tóm tắt và soạn câu trả lời nháp
+- `/language`: học giọng văn tiếng Việt của bạn
+- `/ads-csv`: phân tích file CSV trong `ads/`
+- `/daily-report`: tạo hoặc mở báo cáo trong ngày
+- `/approval-queue`: xem hàng chờ và từ chối bản nháp không phù hợp; muốn duyệt thì dùng lệnh `approve`
+- `/kill-switch`: xem trạng thái hoặc bật công tắc dừng gửi; chỉ bạn mới tắt được
+- `/usage`: xem mức sử dụng trong 5 giờ và trong tuần, kèm đề xuất giới hạn
 
-- `/setup` — gọi lệnh setup, hỏi chủ bằng tiếng Việt
-- `/doctor` — gọi lệnh doctor; không in secret
-- `/language` — hỏi và học cách nói tiếng Việt của chủ hiện tại
-- `/ads-csv` — đọc CSV trong `ads/`, viết kết quả tiếng Việt vào `reports/ads/`
-- `/daily-report` — tạo hoặc mở báo cáo ngày tiếng Việt
-- `/approval-queue` — xem hàng chờ, từ chối một việc; duyệt bằng lệnh `approve`
-- `/kill-switch` — xem trạng thái; chỉ chủ tắt
-- `/usage` — cửa sổ 5 giờ / tuần và đề xuất cap
+Báo cáo ngày được lưu ở `reports/daily/YYYY-MM-DD.md`, kèm 5 tin mẫu để bạn đọc lại và thông báo về mức sử dụng.
 
-Báo cáo ngày ghi vào `reports/daily/YYYY-MM-DD.md`, kèm mẫu 5 tin và thông báo usage.
+## Tài liệu khác
 
-Hướng dẫn cài và nối Trợ lý: `docs/external-service-setup.md`. Mục tiêu là nhận tin khách trên Page sau khi nối Meta.
-
-Kế hoạch: `plans/agents-factory.plan.md`.
+- `docs/external-service-setup.md`: hướng dẫn cài đặt và kết nối Gmail, Facebook
+- `docs/safety-model.md`: Trợ lý chặn được gì và chưa chặn được gì
+- `plans/agents-factory.plan.md`: kế hoạch của dự án

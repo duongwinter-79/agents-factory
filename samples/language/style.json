@@ -6,5 +6,5 @@
   "approved_phrasing": [],
   "forbidden_words": [],
   "industry_terms": [],
-  "note": "File mẫu. Chủ hiện tại điền ngành, đối tượng, giọng, cách nói, từ cấm, và thuật ngữ. Không bịa loại hình kinh doanh. Không lấy giọng của người thử máy. File này chỉ giữ cách nói. Giá, giờ, chính sách nằm trong knowledge/."
+  "note": "Đây là file mẫu. Chủ hiện tại sẽ điền ngành nghề, đối tượng khách hàng, giọng văn, cách diễn đạt, từ cấm và thuật ngữ. Đừng tự bịa ngành nghề hay dùng giọng văn của người dùng thử. File này chỉ lưu cách diễn đạt; giá, giờ mở cửa và chính sách nằm trong knowledge/."
 }

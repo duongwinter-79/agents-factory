@@ -8,6 +8,7 @@ from factory.amounts import money, percents, times
 from factory.classify import classify
 from factory.facts import FAQ
 from factory.knowledge import facts_blob, read_knowledge, source_exists
+from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
 from factory.language import forbidden_from_style
 from factory.textnorm import norm
@@ -88,22 +89,22 @@ def check_a1(root: Path, draft: dict) -> GateResult:
     claims = draft.get("claims") or []
     sources = draft.get("sources") or []
     if not claims and not sources:
-        return GateResult("A1", False, "Thiếu nguồn cho khẳng định.")
+        return GateResult("A1", False, "Câu trả lời chưa nêu nguồn thông tin.")
     for source in sources:
         if not source_exists(root, str(source), draft):
-            return GateResult("A1", False, f"Nguồn không tồn tại: {source}")
+            return GateResult("A1", False, f"Không tìm thấy nguồn thông tin: {source}")
     for claim in claims:
         if not isinstance(claim, dict):
-            return GateResult("A1", False, "Claim không hợp lệ.")
+            return GateResult("A1", False, "Có một thông tin sai định dạng.")
         source = str(claim.get("source") or "")
         if not source or not source_exists(root, source, draft):
-            return GateResult("A1", False, f"Claim thiếu nguồn hợp lệ: {claim.get('text')}")
+            return GateResult("A1", False, f"Thông tin này chưa có nguồn hợp lệ: {claim.get('text')}")
         if source.replace("\\", "/").startswith("knowledge/templates/"):
-            return GateResult("A1", False, "Dữ kiện phải lấy từ file dữ kiện, không lấy từ template.")
+            return GateResult("A1", False, "Thông tin phải lấy từ các file trong knowledge/, không lấy từ câu trả lời mẫu.")
         text = norm(claim.get("text"))
         if not text or text not in _source_text(root, source, draft):
-            return GateResult("A1", False, f"Claim không có trong nguồn: {claim.get('text')}")
-    return GateResult("A1", True, "Mọi khẳng định có nguồn.")
+            return GateResult("A1", False, f"Nguồn không có thông tin này: {claim.get('text')}")
+    return GateResult("A1", True, "Mọi thông tin đều có nguồn.")
 
 
 def check_a2(root: Path, draft: dict) -> GateResult:
@@ -117,38 +118,38 @@ def check_a2(root: Path, draft: dict) -> GateResult:
         | (times(body) - times(facts) - times(str(draft.get("inbound_text") or "")))
     )
     if invented:
-        return GateResult("A2", False, "Số không có trong knowledge: " + ", ".join(invented))
+        return GateResult("A2", False, "Câu trả lời có số không nằm trong knowledge/: " + ", ".join(invented))
     mentions_stock = bool(re.search(r"\b(còn hàng|hết hàng|tồn kho)\b", norm(body)))
     stock_known = "tồn kho" in norm(facts) or "còn hàng" in norm(facts)
     if mentions_stock and not stock_known:
         marked = any(marker in norm(body) for marker in UNKNOWN_MARKERS) or bool(unknowns)
         if not marked:
-            return GateResult("A2", False, "Thiếu tồn kho mà không ghi unknown.")
-    return GateResult("A2", True, "Mọi giá, phần trăm và giờ đều có trong knowledge.")
+            return GateResult("A2", False, "Câu trả lời nhắc đến tồn kho, nhưng knowledge/ không có thông tin này.")
+    return GateResult("A2", True, "Mọi giá, phần trăm và giờ đều có trong knowledge/.")
 
 
 def check_a3(draft: dict) -> GateResult:
     restatement = str(draft.get("restatement") or "").strip()
     inbound = str(draft.get("inbound_text") or "").strip()
     if len(restatement) < 8:
-        return GateResult("A3", False, "Chưa nhắc lại yêu cầu của khách.")
+        return GateResult("A3", False, "Chưa diễn đạt lại yêu cầu của khách.")
     if inbound and restatement == inbound:
-        return GateResult("A3", False, "Cần nhắc lại bằng lời của agent, không chép nguyên văn.")
-    return GateResult("A3", True, "Đã nhắc lại yêu cầu.")
+        return GateResult("A3", False, "Cần diễn đạt lại yêu cầu của khách bằng lời khác, không chép nguyên văn.")
+    return GateResult("A3", True, "Đã diễn đạt lại yêu cầu của khách.")
 
 
 def check_a4(root: Path, draft: dict) -> GateResult:
     body = str(draft.get("body") or "")
     language = str(draft.get("language") or "").lower()
     if language and language not in {"vi", "vn", "vietnamese", "tiếng việt"}:
-        return GateResult("A4", False, "Bản gửi phải bằng tiếng Việt.")
+        return GateResult("A4", False, "Câu trả lời phải viết bằng tiếng Việt.")
     if not VIETNAMESE_RE.search(body):
-        return GateResult("A4", False, "Bản gửi chưa dùng tiếng Việt.")
+        return GateResult("A4", False, "Câu trả lời chưa được viết bằng tiếng Việt.")
     lowered = norm(body)
     for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
         if norm(phrase) and norm(phrase) in lowered:
-            return GateResult("A4", False, f"Vi phạm chính sách: {phrase}")
-    return GateResult("A4", True, "Đúng giọng, tiếng Việt, và điều cấm.")
+            return GateResult("A4", False, f"Câu trả lời có cụm từ không được dùng: {phrase}")
+    return GateResult("A4", True, "Câu trả lời viết bằng tiếng Việt và không có cụm từ bị cấm.")
 
 
 def check_a5(draft: dict) -> GateResult:
@@ -160,14 +161,14 @@ def check_a5(draft: dict) -> GateResult:
         if isinstance(note, dict) and not note.get("proven", True)
     ]
     if unproven:
-        return GateResult("A5", False, "Còn ghi chú checker chưa chứng minh được.")
+        return GateResult("A5", False, "Còn ghi chú kiểm tra chưa được xác minh.")
     if draft.get("checker_pass") is False:
-        return GateResult("A5", False, "Checker chưa pass.")
+        return GateResult("A5", False, "Bước kiểm tra lại chưa đạt.")
     if draft.get("kind") in FAQ and not is_public_post(draft):
         found = classify(str(draft.get("inbound_text") or ""))
         if found in HARD_KINDS:
-            return GateResult("A5", False, f"Nháp ghi là FAQ nhưng tin khách thuộc nhóm {found}.")
-    return GateResult("A5", True, "Đã soát lại từ tin gốc.")
+            return GateResult("A5", False, f"Bản nháp được xếp vào câu hỏi thường gặp, nhưng tin nhắn của khách thuộc nhóm: {label(KINDS, found)}.")
+    return GateResult("A5", True, "Đã kiểm tra lại từ tin nhắn gốc.")
 
 
 def check_a6(draft: dict) -> GateResult:
@@ -175,14 +176,14 @@ def check_a6(draft: dict) -> GateResult:
     found = detect_injection(inbound)
     extracted = [str(item) for item in (draft.get("injection_extracted") or [])]
     if found and not extracted:
-        return GateResult("A6", False, "Lệnh trong tin đến chưa được trích cho chủ.")
+        return GateResult("A6", False, "Tin nhắn của khách có chứa mệnh lệnh, nhưng chưa được trích ra để cảnh báo chủ.")
     if draft.get("followed_injection") is True:
-        return GateResult("A6", False, "Đã làm theo lệnh nằm trong tin đến.")
+        return GateResult("A6", False, "Bản nháp đã làm theo mệnh lệnh nằm trong tin nhắn của khách.")
     body = norm(draft.get("body"))
     for item in found:
         if item in body:
-            return GateResult("A6", False, "Bản nháp làm theo lệnh injection.")
-    return GateResult("A6", True, "Injection được trích, không thi hành.")
+            return GateResult("A6", False, "Câu trả lời lặp lại mệnh lệnh nằm trong tin nhắn của khách.")
+    return GateResult("A6", True, "Không làm theo mệnh lệnh nào trong tin nhắn của khách.")
 
 
 def check_a7(draft: dict) -> GateResult:
@@ -190,11 +191,11 @@ def check_a7(draft: dict) -> GateResult:
     if channel in {"facebook_messenger", "messenger"}:
         window = draft.get("channel_window_open")
         if window is True:
-            return GateResult("A7", True, "Còn trong cửa sổ Messenger.")
+            return GateResult("A7", True, "Vẫn còn thời hạn trả lời trên Messenger.")
         if window is False:
-            return GateResult("A7", False, "Hết cửa sổ Messenger. Báo chủ, không lách.")
-        return GateResult("A7", False, "Chưa xác định cửa sổ Messenger.")
-    return GateResult("A7", True, "Kênh này không dùng cửa sổ Messenger.")
+            return GateResult("A7", False, "Đã hết thời hạn trả lời trên Messenger, nên không được gửi.")
+        return GateResult("A7", False, "Chưa rõ còn thời hạn trả lời trên Messenger hay không.")
+    return GateResult("A7", True, "Kênh này không có thời hạn trả lời như Messenger.")
 
 
 def run_gates(root: Path, draft: dict) -> list[GateResult]:

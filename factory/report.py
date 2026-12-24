@@ -7,6 +7,8 @@ from factory.audit import count_auto_sends, events_on, read_events
 from factory.clock import today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
+from factory.gmail import last_read_at
+from factory.labels import CONNECTIONS, ITEM_STATUS, KINDS, MODES, label
 from factory.ledger import count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
@@ -56,105 +58,101 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     lines = [
         f"# Báo cáo ngày {day}",
         "",
-        "## Mode",
-        f"- Mode: {state.mode}",
+        "## Chế độ",
+        f"- Chế độ: {label(MODES, state.mode)}",
         f"- Kill switch: {_kill_label(state.kill_switch_on)}",
-        *([f"- Cấu hình lỗi, lane auto dừng: {state.config_error}"] if state.config_error else []),
+        *([f"- File cấu hình bị lỗi, đã ngừng trả lời tự động: {state.config_error}"] if state.config_error else []),
         "",
-        "## Chờ chủ",
+        "## Đang chờ bạn",
     ]
     if not waiting:
-        lines.append("- Không có việc chờ.")
+        lines.append("- Không có việc nào đang chờ.")
     else:
         for item in waiting:
-            mark = " — quá hạn" if is_overdue(item) else ""
-            lines.append(f"- {item.get('id')}: {item.get('kind', '')}{mark}")
+            mark = " (đã chờ quá 4 giờ)" if is_overdue(item) else ""
+            lines.append(f"- {item.get('id')}: {label(KINDS, item.get('kind'))}{mark}")
 
     lines += [
         "",
-        "## Auto hôm nay",
-        f"- Số tin lane auto đã gửi: {len(auto_sent)}",
+        "## Trả lời tự động hôm nay",
+        f"- Số câu trả lời tự động đã gửi: {len(auto_sent)}",
     ]
     if auto_sent:
         for event in auto_sent:
-            lines.append(f"- id {event.get('id')}")
+            lines.append(f"- Mã {event.get('id')}")
     else:
-        lines.append("- Chưa có tin auto.")
+        lines.append("- Chưa có câu trả lời tự động nào.")
     if tokens is None:
-        lines.append("- Token / usage: usage not read")
+        lines.append("- Số token đã dùng: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Token đã đo: {tokens}")
+        lines.append(f"- Số token đã dùng: {tokens}")
 
-    lines += ["", "## Usage", "- Thông báo usage đều đặn cho chủ."]
+    lines += ["", "## Mức sử dụng Claude Code"]
     if percents.get("five_hour_percent") is None:
-        lines.append("- Cửa sổ 5 giờ: usage not read")
+        lines.append("- Trong 5 giờ: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Cửa sổ 5 giờ: {percents['five_hour_percent']}%")
+        lines.append(f"- Trong 5 giờ: đã dùng {percents['five_hour_percent']}% hạn mức")
     if percents.get("week_percent") is None:
-        lines.append("- Cửa sổ tuần: usage not read")
+        lines.append("- Trong tuần: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Cửa sổ tuần: {percents['week_percent']}%")
+        lines.append(f"- Trong tuần: đã dùng {percents['week_percent']}% hạn mức")
     if state.limits.token_cap is None and state.limits.usage_percent_cap is None:
-        lines.append("- Cap token/usage: chưa đặt (mặc định không có cap)")
+        lines.append("- Giới hạn token/usage: chưa đặt (mặc định không giới hạn)")
     else:
         if state.limits.token_cap is not None:
-            lines.append(f"- Cap token: {state.limits.token_cap}")
+            lines.append(f"- Giới hạn token bạn đã đặt: {state.limits.token_cap}")
         if state.limits.usage_percent_cap is not None:
-            lines.append(f"- Cap usage: {state.limits.usage_percent_cap}%")
+            lines.append(f"- Giới hạn mức sử dụng bạn đã đặt: {state.limits.usage_percent_cap}%")
     if suggestion is None:
-        lines.append("- Đề xuất cap: chưa đủ vài vòng chạy có số liệu thật.")
+        lines.append("- Giới hạn đề xuất: chưa có, vì chưa đủ số liệu thật từ các lần chạy.")
     else:
-        lines.append(f"- Đề xuất cap token dựa trên các vòng đã đo: {suggestion}")
+        lines.append(f"- Giới hạn token đề xuất, dựa trên các lần chạy đã đo: {suggestion}")
 
     lines += [
         "",
-        "## Hạn mức",
-        f"- Reply auto còn lại: {remaining}/{state.limits.auto_reply_daily_cap}",
+        "## Hạn mức trong ngày",
+        f"- Số câu trả lời tự động còn lại: {remaining}/{state.limits.auto_reply_daily_cap}",
     ]
-    if state.limits.token_cap is None and state.limits.usage_percent_cap is None:
-        lines.append("- Cap token/usage: không hiện vì chủ chưa đặt.")
-    else:
-        lines.append("- Cap token/usage: xem khối Usage.")
 
-    lines += ["", "## Đã gửi có duyệt"]
+    lines += ["", "## Đã gửi sau khi bạn duyệt"]
     if not owner_sent:
-        lines.append("- Chưa có.")
+        lines.append("- Chưa có bản nào.")
     else:
         for event in owner_sent:
-            lines.append(f"- id {event.get('id')}")
+            lines.append(f"- Mã {event.get('id')}")
 
     gmail = connectors.get("gmail") or {}
     mailbox = gmail.get("mailbox")
     lines += ["", "## Hộp thư"]
     if not mailbox or gmail.get("status") in {None, "unconfirmed"}:
-        lines.append("- Gmail: chưa xác nhận hộp việc")
+        lines.append("- Gmail: chưa xác nhận hộp thư công việc")
     else:
-        lines.append("- Gmail: đã xác nhận hộp việc")
+        lines.append("- Gmail: đã xác nhận hộp thư công việc")
     new_threads = [item for item in items if item.get("channel") in {"facebook_messenger", "facebook_comment", "gmail"}]
     if not new_threads:
-        lines.append("- Chưa có thread mới trên queue.")
+        lines.append("- Chưa có tin nhắn hay thư nào trong hàng chờ.")
     else:
         for item in new_threads:
-            lines.append(f"- {item.get('id')}: {item.get('status', 'chưa soạn')}")
+            lines.append(f"- {item.get('id')}: {label(ITEM_STATUS, item.get('status')) or 'chưa soạn'}")
 
-    lines += ["", "## Ads"]
+    lines += ["", "## Quảng cáo"]
     snapshot = load_snapshot(root)
     if not snapshot or snapshot.get("status") != "ok":
-        lines.append("- not read")
-        lines.append("- Insights: chưa nối. Phân tích từ CSV khi có file mẫu.")
+        lines.append("- Chưa có số liệu (not read).")
+        lines.append("- Để phân tích, hãy lưu file CSV của Ads Manager vào `ads/` rồi gõ `/ads-csv`.")
     else:
-        lines.append(f"- Nguồn: {snapshot.get('source')}")
+        lines.append(f"- File: {snapshot.get('source')}")
         lines.append(
-            f"- Khoảng ngày: {snapshot.get('date_from') or 'not read'} → {snapshot.get('date_to') or 'not read'}"
+            f"- Thời gian: từ {snapshot.get('date_from') or 'không rõ'} đến {snapshot.get('date_to') or 'không rõ'}"
         )
-        lines.append(f"- Spend: {snapshot.get('spend')} {snapshot.get('currency')}")
-        lines.append(f"- Impressions: {snapshot.get('impressions')}")
-        lines.append(f"- Clicks: {snapshot.get('clicks')}")
+        lines.append(f"- Chi tiêu (spend): {snapshot.get('spend')} {snapshot.get('currency')}")
+        lines.append(f"- Lượt hiển thị (impressions): {snapshot.get('impressions')}")
+        lines.append(f"- Lượt nhấp (clicks): {snapshot.get('clicks')}")
         ctr = snapshot.get("ctr")
-        lines.append("- CTR: không tính được" if ctr is None else f"- CTR: {ctr * 100:.2f}%")
-        lines.append("- Không đổi ngân sách, bid, hay trạng thái chiến dịch.")
+        lines.append("- Tỷ lệ nhấp (CTR): không tính được" if ctr is None else f"- Tỷ lệ nhấp (CTR): {ctr * 100:.2f}%")
+        lines.append("- Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.")
 
-    lines += ["", "## Bài"]
+    lines += ["", "## Bài đăng"]
     post_items = [
         item
         for item in items
@@ -175,47 +173,49 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         if event.get("kind") == "send_refused" and event.get("source") == "facebook_post"
     ]
     if not post_items and not post_drafts and not post_sent and not post_errors:
-        lines.append("- Facebook: chưa có nháp đăng.")
+        lines.append("- Facebook: chưa có bài nào.")
     else:
         for draft in post_drafts:
-            lines.append(f"- Nháp {draft.get('id')}: {draft.get('kind')}")
+            lines.append(f"- Bản nháp {draft.get('id')}: {label(KINDS, draft.get('kind'))}")
         for item in post_items:
-            lines.append(f"- Chờ {item.get('id')}: {item.get('status', 'waiting_owner')}")
+            lines.append(f"- Trong hàng chờ {item.get('id')}: {label(ITEM_STATUS, item.get('status', 'waiting_owner'))}")
         for event in post_sent:
-            lines.append(f"- Đã đăng giả {event.get('id')}")
+            lines.append(f"- Đã đăng giả lập {event.get('id')}")
         for event in post_errors:
-            lines.append(f"- Lỗi {event.get('id')}: {event.get('reason')}")
+            lines.append(f"- Không đăng được {event.get('id')}: {event.get('reason')}")
 
-    lines += ["", "## Sức khỏe"]
+    lines += ["", "## Tình trạng hệ thống"]
     fb = connectors.get("facebook") or {}
     ads = connectors.get("ads") or {}
-    lines.append(f"- Facebook: {fb.get('status', 'not_connected')}")
-    lines.append(f"- Ads: {ads.get('status', 'not_connected')}")
-    lines.append("- Gmail connector: chưa nối")
+    lines.append(f"- Facebook: {label(CONNECTIONS, fb.get('status', 'not_connected'))}")
+    lines.append(f"- Quảng cáo: {label(CONNECTIONS, ads.get('status', 'not_connected'))}")
+    gmail_read = last_read_at(root)
+    lines.append(f"- Gmail: đọc thư lần cuối lúc {gmail_read}" if gmail_read else "- Gmail: chưa đọc thư nào")
     if percents.get("session_limit_hit"):
-        lines.append("- Đã chạm giới hạn phiên 5 giờ.")
+        lines.append("- Đã chạm giới hạn 5 giờ của Claude Code.")
     if unread or unread_runs:
-        lines.append("- Có lần chạy usage not read.")
+        lines.append("- Có lần chạy không ghi được mức sử dụng (usage not read).")
     if refused:
         lines.append(f"- Số lần gửi bị từ chối hôm nay: {len(refused)}")
 
-    lines += ["", "## Lỗi cổng"]
+    lines += ["", "## Lỗi khi kiểm soát việc gửi"]
     if not gate_errors:
-        lines.append("- Không thấy lần gửi thiếu cổng.")
+        lines.append("- Không có lỗi. Mọi lần gửi đều qua đủ các bước kiểm tra.")
     else:
         for error in gate_errors:
             lines.append(f"- {error}")
 
-    lines += ["", "## Mẫu cần đọc"]
+    lines += ["", "## Tin mẫu bạn cần đọc lại"]
     sample = pick_daily_sample(root, day)
     if not sample:
-        lines.append("- Chưa có tin auto-send để lấy mẫu.")
+        lines.append("- Hôm nay chưa có câu trả lời tự động nào để lấy mẫu.")
     else:
         for event in sample:
-            lines.append(f"- id {event.get('id')}")
-        lines.append(f"- Nội dung đầy đủ: `reports/daily/{day}-sample.json`. Có tin sai thì nói với Trợ lý để hạ development.")
+            lines.append(f"- Mã {event.get('id')}")
+        lines.append(f"- Nội dung đầy đủ nằm trong `reports/daily/{day}-sample.json`. "
+            "Nếu thấy tin nào sai, hãy báo cho Trợ lý để quay về development.")
         if len(sample) < 5:
-            lines.append(f"- Có {len(sample)} tin auto-send; mẫu tối đa 5.")
+            lines.append(f"- Hôm nay chỉ có {len(sample)} tin mẫu. Mỗi ngày lấy tối đa 5 tin.")
     lines.append("")
     return "\n".join(lines)
 
@@ -251,14 +251,14 @@ def _gate_errors(events: list[dict], state) -> list[str]:
             isinstance(gates.get(name), dict) and gates[name].get("passed")
             for name in ("A1", "A2", "A3", "A4", "A5", "A6", "A7")
         ):
-            errors.append(f"Gửi thiếu check: {event.get('id')}")
+            errors.append(f"Gửi khi chưa qua đủ các bước kiểm tra: {event.get('id')}")
         if event.get("lane") == "owner" and event.get("owner_decision") != "approve":
-            errors.append(f"Gửi thiếu approve: {event.get('id')}")
+            errors.append(f"Gửi khi bạn chưa duyệt: {event.get('id')}")
         day = str(event.get("date") or "")
         if event.get("lane") == "auto":
             auto_count_by_day[day] = auto_count_by_day.get(day, 0) + 1
             if auto_count_by_day[day] > state.limits.auto_reply_daily_cap:
-                errors.append(f"Gửi auto khi đã hết hạn mức: {event.get('id')}")
+                errors.append(f"Gửi tự động khi đã hết hạn mức trong ngày: {event.get('id')}")
     return errors
 
 

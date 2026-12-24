@@ -30,21 +30,21 @@ class OwnerAdsTests(unittest.TestCase):
         shutil.copy(SAMPLE_CSV, self.root / "ads" / "so-lieu.csv")
         code, text = Factory(self.root).owner_ads()
         self.assertEqual(code, 0, text)
-        self.assertIn("Phân tích ads", text)
-        self.assertIn("Không đổi ngân sách", text)
+        self.assertIn("Phân tích quảng cáo", text)
+        self.assertIn("không thay đổi ngân sách", text)
         self.assertIn("reports/ads/", text)
         reports = list((self.root / "reports" / "ads").glob("*.md"))
         self.assertTrue(reports)
         report = reports[0].read_text(encoding="utf-8")
         self.assertIn("3700000", report)
-        self.assertIn("Không đổi ngân sách", report)
+        self.assertIn("không thay đổi ngân sách", report)
 
     def test_missing_csv_tells_owner_in_vietnamese(self) -> None:
         code, text = Factory(self.root).owner_ads()
         self.assertEqual(code, 2)
         self.assertIn("ads/", text)
         self.assertIn("CSV", text)
-        self.assertIn("không đổi ngân sách", text.lower())
+        self.assertIn("không thay đổi ngân sách", text.lower())
         self.assertNotIn("Traceback", text)
 
     def test_wrong_format_tells_owner_what_to_fix(self) -> None:
@@ -65,7 +65,7 @@ class OwnerAdsTests(unittest.TestCase):
     def test_named_missing_file_is_plain_vietnamese(self) -> None:
         code, text = Factory(self.root).owner_ads("khong-co.csv")
         self.assertEqual(code, 2)
-        self.assertIn("Không thấy file", text)
+        self.assertIn("Không tìm thấy file", text)
         self.assertIn("ads/", text)
 
     def test_analysis_does_not_change_budget_or_need_live_token(self) -> None:
@@ -73,7 +73,7 @@ class OwnerAdsTests(unittest.TestCase):
         factory = Factory(self.root)
         code, text = factory.owner_ads()
         self.assertEqual(code, 0, text)
-        self.assertIn("Không dùng token", text)
+        self.assertIn("không cần token", text)
         with self.assertRaises(AdsChangeDenied):
             factory.change_ads("change_ads")
         with self.assertRaises(ToolDenied):

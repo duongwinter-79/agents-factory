@@ -1,56 +1,53 @@
 ---
 name: ads-csv
-description: Đọc file CSV Ads Manager chủ đã để trong ads/, viết kết quả tiếng Việt vào reports/ads/. Không đổi ngân sách, bid, hay chiến dịch. Không dùng token live. Chủ chỉ gõ /ads-csv.
-when_to_use: Khi chủ muốn phân tích quảng cáo từ file CSV, đưa file Ads Manager, hoặc hỏi số ads.
+description: Phân tích file CSV xuất từ Ads Manager mà chủ đã để trong ads/, rồi ghi kết quả tiếng Việt vào reports/ads/. Chỉ đọc số liệu, không thay đổi ngân sách, bid hay chiến dịch, và không dùng token. Chủ chỉ cần gõ /ads-csv.
+when_to_use: Khi chủ muốn phân tích quảng cáo từ file CSV, đưa file Ads Manager, hoặc hỏi về số liệu ads.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[tên-file.csv]"
 allowed-tools: Bash(./ads-csv) Bash(./ads-csv *) Bash(ads-csv.cmd) Bash(ads-csv.cmd *) Bash(.claude/run-factory ads-csv) Bash(.claude/run-factory ads-csv *) Bash(.claude/run-factory.cmd ads-csv) Bash(.claude/run-factory.cmd ads-csv *) Read
 ---
 
-# Ads CSV
+# Phân tích quảng cáo từ file CSV
 
-Mục đích: đọc file CSV Ads Manager chủ đã lưu, viết kết quả tiếng Việt chủ mở được. Nói tiếng Việt. Chủ chỉ gõ `/ads-csv`. Không bảo chủ gõ lệnh máy. Không bảo chủ chạy Python.
+Mục đích: đọc file CSV mà chủ xuất từ Ads Manager và viết kết quả tiếng Việt để chủ mở xem. Hãy trả lời bằng tiếng Việt. Chủ chỉ cần gõ `/ads-csv`; đừng yêu cầu chủ tự gõ lệnh hay chạy Python.
 
-## Chủ làm gì
+## Việc của chủ
 
-1. Xuất CSV từ Ads Manager.
-2. Để file vào thư mục `ads/`.
+1. Xuất file CSV từ Ads Manager.
+2. Lưu file vào thư mục `ads/`.
 3. Gõ `/ads-csv`.
-4. Nếu có nhiều file, chủ nêu tên file. Skill gọi lệnh phân tích với tên đó.
+4. Nếu trong thư mục có nhiều file, cho biết tên file cần phân tích. Skill sẽ chạy lệnh với đúng tên đó.
 
-Windows, nếu chủ muốn dùng terminal:
+Nếu chủ thích dùng terminal thì có thể chạy trực tiếp.
+
+Windows:
 
 ```bash
 ads-csv.cmd
 ```
 
-Máy Mac hoặc máy khác:
+macOS hoặc Linux:
 
 ```bash
 ./ads-csv
 ```
 
-## Skill nói lại
+## Nội dung cần báo lại cho chủ
 
-- Đã đọc file nào
-- Kết quả tiếng Việt nằm ở `reports/ads/`
-- Spend, impressions, clicks, CTR, CPC nếu đọc được
-- Không bịa số. Không đọc được thì nói rõ
-- Trợ lý không đổi ngân sách, giá thầu, hay chiến dịch
-- Không dùng token quảng cáo live
-- Chủ tự sửa trên trang quảng cáo nếu cần
+- Đã đọc file nào, và kết quả nằm ở đâu trong `reports/ads/`.
+- Chi tiêu (spend), lượt hiển thị (impressions), lượt nhấp (clicks), CTR và CPC, nếu đọc được. Số nào không đọc được thì nói rõ là không đọc được.
+- Trợ lý không thay đổi ngân sách, giá thầu hay chiến dịch, và không dùng token quảng cáo. Nếu cần điều chỉnh, chủ tự làm trên trang quảng cáo.
 
-Nếu thiếu file hoặc sai dạng, nói bằng tiếng Việt việc chủ cần sửa. Bảo xuất lại CSV, không bảo xuất Excel.
+Nếu thiếu file hoặc file sai định dạng, hãy giải thích bằng tiếng Việt chủ cần sửa gì. Đề nghị chủ xuất lại dạng CSV, không phải Excel.
 
-File thật nằm trong `ads/`. Không đưa lên git. Mẫu ở `samples/ads/`.
+File thật của chủ nằm trong `ads/` và không được đưa lên git. File ví dụ nằm trong `samples/ads/`.
 
-## Cấm
+## Những điều không được làm
 
-- Không bảo chủ gõ lệnh máy.
-- Không bảo chủ chạy Python.
-- Không đổi ngân sách, bid, hay trạng thái chiến dịch.
-- Không xin token ads. Không nối Insights live.
-- Không bịa số.
-- Không lưu CSV thật vào `samples/`.
-- Không in secret.
+- Không yêu cầu chủ tự gõ lệnh hay chạy Python.
+- Không thay đổi ngân sách, bid hay trạng thái chiến dịch.
+- Không xin token quảng cáo và không kết nối Ads Insights.
+- Không bịa số liệu.
+- Không lưu file CSV thật vào `samples/`.
+- Không hiển thị thông tin bí mật.

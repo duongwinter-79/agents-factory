@@ -7,6 +7,7 @@ from pathlib import Path
 from factory.app import Factory
 from factory.audit import append_event
 from factory.clock import today_iso
+from factory.labels import PROMOTION_CHECKS
 from tests.helpers import approve, draft, faq, make_root, own_knowledge
 
 
@@ -132,6 +133,30 @@ class PromotionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             Factory(root).owner_set_mode("production", actor="job")
         self.assertEqual(Factory(root).state().mode, "development")
+
+    def test_only_a_missing_approval_counts_as_the_unapproved_test(self) -> None:
+        # promote.py finds this evidence by the word "duyệt" in the reason, so other reasons must not contain it.
+        root = make_root(self.tmp, mode="development", kill="on")
+        factory = Factory(root)
+
+        def counted() -> bool:
+            return factory.promotion_check()["checks"]["unapproved_send_refused"]
+
+        item, unchecked = draft(), draft(id="no-restatement", restatement="")
+        self.assertFalse(factory.send(item).allowed)
+        factory.owner_set_kill_switch(False)
+        self.assertFalse(factory.send(unchecked).allowed)
+        self.assertFalse(factory.send(draft(id="../bad")).allowed)
+        approve(root, item)
+        self.assertTrue(factory.send(item).allowed)
+        self.assertFalse(factory.send(item).allowed)
+        self.assertFalse(counted())
+        self.assertFalse(factory.send(draft(id="never-approved")).allowed)
+        self.assertTrue(counted())
+
+    def test_every_check_has_wording(self) -> None:
+        checks = Factory(make_root(self.tmp)).promotion_check()["checks"]
+        self.assertEqual(set(checks), set(PROMOTION_CHECKS))
 
     def test_kill_switch_send_still_refused_before_promote(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")

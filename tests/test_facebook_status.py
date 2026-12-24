@@ -15,7 +15,7 @@ class FacebookStatusTests(unittest.TestCase):
             root = make_root(Path(tmp), kill="on")
             confirm_facebook_page(root, "Trang thử")
             missing = "\n".join(run_doctor(root)["missing"])
-        self.assertIn("Facebook chưa nối live", missing)
+        self.assertIn("Facebook chưa kết nối", missing)
 
 
 if __name__ == "__main__":

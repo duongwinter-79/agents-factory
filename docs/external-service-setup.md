@@ -1,38 +1,38 @@
-# Hướng dẫn chủ máy: cài và nối Trợ lý
+# Hướng dẫn cài đặt và kết nối Trợ lý
 
-Hướng dẫn này dành cho chủ máy. Không cần biết lập trình.
+Hướng dẫn này dành cho chủ máy, tức là người sở hữu và vận hành Trợ lý. Bạn không cần biết lập trình.
 
-Trợ lý là công cụ trên máy của bạn. Bạn gõ lệnh trong terminal, hoặc gõ skill trong Claude Code.
+Trợ lý là một công cụ chạy ngay trên máy tính của bạn. Bạn điều khiển nó theo hai cách: gõ lệnh trong terminal, hoặc gõ skill trong Claude Code.
 
-Terminal là cửa sổ để gõ lệnh. Trên Windows, mở PowerShell hoặc Command Prompt. Trên máy Mac, mở Terminal.
+- **Terminal** là cửa sổ để gõ lệnh. Trên Windows, đó là PowerShell hoặc Command Prompt. Trên máy Mac, đó là ứng dụng Terminal.
+- **Claude Code** là chương trình trò chuyện với Claude, cài trên máy của bạn.
+- **Skill** là lệnh gõ trong Claude Code, bắt đầu bằng dấu `/`, ví dụ `/setup`.
 
-Claude Code là chương trình chat trên máy. Skill là lệnh bắt đầu bằng dấu `/`, ví dụ `/setup`.
+Mục tiêu cuối cùng là để Trợ lý nhận tin nhắn của khách trên Page Facebook và soạn sẵn câu trả lời cho bạn duyệt. Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail nếu bạn cần, và những gì Meta yêu cầu để Trợ lý đọc được tin nhắn. Instagram không nằm trong phạm vi hướng dẫn này.
 
-Mục tiêu: Trợ lý nhận tin khách trên Page Facebook và soạn câu trả lời. Hướng dẫn này nói cách cài, cách nối Gmail nếu bạn cần, và cách Meta bắt nối để Trợ lý nhận tin.
+## Những điều cần biết trước
 
-Hướng dẫn này không gồm Instagram.
+**Giữ an toàn cho tài khoản**
 
-## Việc cần nhớ
+- Đừng bao giờ dán mật khẩu, token, client secret hay mã đăng nhập vào khung chat. Token là một chuỗi bí mật cho phép truy cập tài khoản của bạn, nên cần được giữ kín như mật khẩu.
+- Những thông tin bí mật này chỉ nên nằm trên máy của bạn. Đừng đưa chúng lên git, nơi lưu mã nguồn dùng chung.
+- Thư mục `connectors/` chỉ dùng để ghi tên tài khoản. Đừng ghi token vào đó.
 
-1. Không dán mật khẩu vào chat.
-2. Không dán token vào chat. Token là mã bí mật để vào tài khoản.
-3. Không dán client secret vào chat.
-4. Không dán mã đăng nhập vào chat.
-5. Bí mật ở lại máy bạn. Không đưa lên git. Git là nơi lưu mã nguồn dùng chung.
-6. Thư mục `connectors/` chỉ ghi tên tài khoản. Không ghi token vào đó.
-7. Trợ lý hiện chỉ gửi giả. Gửi giả nghĩa là máy ghi nhận đã gửi, nhưng không gửi ra Facebook.
-8. Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp trước khi gửi giả.
-9. Kill switch đang bật. Kill switch là công tắc dừng gửi. Khi bật, Trợ lý không gửi.
-10. Hộp Gmail việc chưa có sẵn. Bạn tự nêu địa chỉ. Không đoán địa chỉ.
-11. Meta không có bước đóng gói Trợ lý thành một gói để cài trong Meta Business. Tài liệu Meta không mô tả gói đó.
+**Trợ lý hiện hoạt động thế nào**
 
-Nếu một bước bảo mở trình duyệt, đó là vì bạn phải tự đăng nhập, hoặc vì việc đó chỉ làm được trên trang của Google hoặc Meta. Không mở trình duyệt để tìm bộ cài Trợ lý.
+- Trợ lý mới chỉ gửi giả lập: nó ghi lại là đã gửi, nhưng không có gì thực sự được gửi đi.
+- Ở chế độ thử nghiệm (`development`), kể cả gửi giả lập cũng cần bạn duyệt đúng bản nháp đó trước.
+- Kill switch là công tắc dừng gửi, và mặc định đang bật. Khi công tắc này bật, Trợ lý không gửi gì cả.
+- Trợ lý không tự đoán địa chỉ Gmail công việc của bạn. Bạn cần tự nhập địa chỉ này.
+- Meta không có bước đóng gói Trợ lý thành một ứng dụng để cài vào Meta Business, và tài liệu của Meta cũng không nhắc đến cách làm nào như vậy.
+
+Một số bước sẽ mở trình duyệt, vì bạn phải tự đăng nhập hoặc vì thao tác đó chỉ làm được trên trang của Google hay Meta. Bạn không cần lên mạng tìm bộ cài Trợ lý.
 
 ---
 
-## 1. Cài Trợ lý
+## 1. Cài đặt Trợ lý
 
-Mở terminal. Vào thư mục trợ lý.
+Mở terminal, chuyển vào thư mục của Trợ lý rồi chạy lệnh cài đặt.
 
 Windows:
 
@@ -40,15 +40,15 @@ Windows:
 setup.cmd
 ```
 
-Máy Mac hoặc máy khác:
+Máy Mac hoặc Linux:
 
 ```bash
 ./setup
 ```
 
-`setup` hỏi ngành, đối tượng, giọng nói, Gmail nếu bạn muốn nêu, và tên Page nếu bạn muốn nêu. Để trống nếu chưa biết. Không gõ mật khẩu. Không gõ token.
+Lệnh này sẽ hỏi bạn về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail và tên Page Facebook. Câu nào chưa có câu trả lời thì cứ để trống. Đừng nhập mật khẩu hay token vào đây.
 
-Rồi kiểm tra máy.
+Tiếp theo, kiểm tra xem máy đã sẵn sàng chưa.
 
 Windows:
 
@@ -56,26 +56,27 @@ Windows:
 doctor.cmd
 ```
 
-Máy Mac hoặc máy khác:
+Máy Mac hoặc Linux:
 
 ```bash
 ./doctor
 ```
 
-`doctor` không in mật khẩu hay token. Đọc phần “Còn thiếu”.
+Hãy đọc phần “Còn thiếu” trong kết quả để biết cần làm thêm gì. Lệnh `doctor` không bao giờ hiển thị mật khẩu hay token.
 
-Trong Claude Code:
+Trong Claude Code, bạn có thể dùng các skill sau:
 
-- `/setup` — chạy cùng việc với lệnh setup
-- `/doctor` — chạy cùng việc với lệnh doctor
-- `/language` — hỏi cách nói tiếng Việt của bạn
-- `/approval-queue` — xem việc chờ bạn, rồi đồng ý hoặc từ chối
-- `/kill-switch` — xem công tắc dừng gửi
-- `/daily-report` — tạo hoặc mở báo cáo ngày
-- `/usage` — xem mức dùng Claude Code
-- `/ads-csv` — đọc file CSV quảng cáo, nếu bạn đã để file vào `ads/`
+- `/setup`: cài đặt, giống lệnh `setup`
+- `/doctor`: kiểm tra máy, giống lệnh `doctor`
+- `/gmail`: đọc thư mới và soạn câu trả lời, sau khi đã kết nối Gmail ở mục 2
+- `/language`: chỉnh giọng văn tiếng Việt theo ý bạn
+- `/approval-queue`: xem các bản nháp đang chờ duyệt và từ chối bản không phù hợp
+- `/kill-switch`: xem công tắc dừng gửi đang bật hay tắt
+- `/daily-report`: tạo hoặc mở báo cáo trong ngày
+- `/usage`: xem bạn đã dùng bao nhiêu hạn mức Claude Code
+- `/ads-csv`: phân tích file CSV quảng cáo bạn đã để trong thư mục `ads/`
 
-Nếu setup báo máy thiếu bộ chạy nội bộ, chạy đúng một lệnh sau. Bộ chạy nội bộ là phần mềm Trợ lý cần để khởi động. Bạn không cần học phần mềm đó.
+Nếu lệnh cài đặt báo máy còn thiếu phần mềm nền, hãy chạy lệnh dưới đây ứng với máy của bạn. Đó là Python, phần mềm mà Trợ lý cần để chạy. Bạn chỉ cần cài, không cần biết cách dùng.
 
 Windows:
 
@@ -95,27 +96,27 @@ Máy Linux:
 sudo apt-get install -y python3
 ```
 
-Sau khi cài xong, chạy lại `setup.cmd` hoặc `./setup`.
+Cài xong, hãy chạy lại `setup.cmd` hoặc `./setup`.
 
 ### 1.1 Cài Claude Code nếu máy chưa có
 
-1. Gõ `claude --version`.
-2. Nếu màn hình hiện số phiên bản, máy đã có Claude Code.
-3. Nếu máy báo không tìm thấy lệnh, cài bằng một lệnh đúng loại máy.
+1. Gõ `claude --version` trong terminal.
+2. Nếu màn hình hiện số phiên bản, máy đã có Claude Code và bạn có thể chuyển sang bước 5.
+3. Nếu máy báo không tìm thấy lệnh, hãy cài bằng một trong các lệnh dưới đây.
 
-Windows, PowerShell:
+Windows, dùng PowerShell:
 
 ```powershell
 irm https://claude.ai/install.ps1 | iex
 ```
 
-Windows, Command Prompt:
+Windows, dùng Command Prompt:
 
 ```bat
 curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-Hoặc trên Windows:
+Windows, dùng winget:
 
 ```bat
 winget install Anthropic.ClaudeCode
@@ -127,201 +128,220 @@ Máy Mac:
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Hoặc trên máy Mac:
+Máy Mac, dùng Homebrew:
 
 ```bash
 brew install --cask claude-code
 ```
 
-4. Đóng terminal. Mở terminal mới. Gõ lại `claude --version`.
-5. Gõ `claude`. Lần đầu, trình duyệt mở trang đăng nhập. Trình duyệt mở ở đây vì bạn phải tự đăng nhập tài khoản Pro.
-6. Đăng nhập tài khoản Pro.
-7. Không đặt biến `ANTHROPIC_API_KEY` nếu bạn muốn dùng gói Pro. Doctor sẽ báo nếu biến này đang bật.
+4. Đóng terminal, mở lại một cửa sổ mới rồi gõ `claude --version` để kiểm tra.
+5. Gõ `claude`. Ở lần chạy đầu tiên, trình duyệt sẽ mở trang đăng nhập.
+6. Đăng nhập bằng tài khoản Claude Pro của bạn.
+7. Nếu muốn dùng hạn mức của gói Pro, đừng đặt biến môi trường `ANTHROPIC_API_KEY`. Lệnh `doctor` sẽ nhắc nếu biến này đang được đặt.
 
-Chưa kiểm trên máy: cài Claude Code và đăng nhập Pro trên máy bạn.
+> **Chưa kiểm chứng:** việc cài Claude Code và đăng nhập gói Pro chưa được thử trên máy của bạn.
 
 ---
 
-## 2. Nối Gmail, chỉ nếu bạn cần mail việc
+## 2. Kết nối Gmail (không bắt buộc)
 
-Chưa nêu hộp Gmail thì chưa nối. Chỉ một hộp việc. Không nối mail cá nhân.
+Bạn chỉ cần làm phần này nếu muốn Trợ lý đọc thư công việc. Mỗi Trợ lý chỉ kết nối với một hộp thư công việc. Đừng kết nối hộp thư cá nhân.
 
-Đường Trợ lý dùng: Gmail MCP của Google. MCP là cầu nối để Claude Code đọc hộp thư sau khi bạn đăng nhập.
+Trợ lý đọc thư qua Gmail MCP, một cầu nối chính thức của Google giúp Claude Code truy cập hộp thư sau khi bạn đăng nhập. Trợ lý chỉ xin quyền đọc (`gmail.readonly`) và dùng địa chỉ `https://gmailmcp.googleapis.com/mcp/v1self`. Ở địa chỉ này, Google không cung cấp công cụ gửi, trả lời hay chuyển tiếp thư.
 
-Đường Trợ lý không dùng: connector Gmail trên trang claude.ai. Ở chế độ Auto, Claude có thể gửi mail mà không hỏi bạn.
+Trợ lý không dùng connector Gmail trên trang claude.ai, vì connector đó có quyền gửi thư. Khi bạn làm việc trong thư mục này, Trợ lý chặn mọi công cụ khác có chữ “gmail” trong tên. Nếu trước đây bạn đã kết nối connector đó, hãy tắt nó trong phiên làm việc này.
 
-1. Chạy `setup.cmd` hoặc `./setup`.
-2. Khi hỏi hộp Gmail việc, gõ đúng địa chỉ. Dạng địa chỉ là `tên@miền`.
-3. Không gõ mật khẩu Gmail.
-4. Tạo quyền trên Google Cloud. Trình duyệt mở ở đây vì Google bắt tạo quyền trên trang Google Cloud.
-5. Đăng nhập đúng hộp việc.
-6. Bật Gmail API và Gmail MCP API.
-7. Tạo OAuth client. Chọn mục **Use this client for an AI-powered agent**. Nếu bỏ mục này, lần đăng nhập sau sẽ báo lỗi `invalid token`.
-8. Redirect URI với Claude Code là `http://localhost:8080/callback` nếu bạn dùng cổng `8080`.
-9. Không dùng địa chỉ `https://claude.ai/api/mcp/auth_callback`. Địa chỉ đó dành cho Claude trên web.
-10. Copy Client ID. Giữ Client secret trên máy. Không dán secret vào chat.
-11. Trong terminal, tại thư mục trợ lý, gõ:
+### 2.1 Khai báo hộp thư công việc
 
-```bash
-claude mcp add --transport http --scope user --client-id YOUR_CLIENT_ID --client-secret --callback-port 8080 gmail https://gmailmcp.googleapis.com/mcp/v1
-```
+Chạy `setup.cmd` hoặc `./setup`. Khi được hỏi về Gmail, hãy nhập đầy đủ địa chỉ theo dạng `tên@miền`. Đừng nhập mật khẩu.
 
-Thay `YOUR_CLIENT_ID` bằng Client ID. Khi máy hỏi secret, gõ vào ô bị che.
+### 2.2 Tạo Client ID trên trang của Google
 
-12. Gõ `claude mcp list`. Nếu dòng `gmail` hiện `Needs authentication`, gõ `claude mcp login gmail`.
-13. Trình duyệt mở trang Google. Chọn đúng hộp việc.
-14. Hỏi Claude Code tìm một thư đã gửi. So người gửi với hộp bạn đã nêu. Nếu khác, gõ `claude mcp logout gmail` và đăng nhập lại.
-15. Trong phiên mail, chọn chế độ Manual. Không chọn Always allow cho gửi, trả lời, chuyển tiếp, xóa, hoặc spam.
+Client ID giống như thẻ nhận diện, giúp Google biết ứng dụng nào đang xin quyền đọc thư. Google chỉ cho tạo Client ID trên trang của họ, nên bạn cần làm bước này trong trình duyệt. Nhớ đăng nhập bằng đúng hộp thư công việc.
 
-Nối Gmail xong vẫn chưa có nghĩa Trợ lý được gửi mail thật. Trợ lý hiện vẫn gửi giả.
+1. Mở trang thiết lập nhanh dành cho một người dùng: https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=web&isAgent=true
+2. Chọn một project có sẵn hoặc tạo project mới.
+3. Đặt tên cho ứng dụng và giữ nguyên loại ứng dụng là **Web application**.
+4. Ở mục **Authorized redirect URIs**, bấm **Add URI** rồi nhập `http://localhost:8080/callback`. Tài liệu của Google có nhắc đến địa chỉ `https://claude.ai/api/mcp/auth_callback`, nhưng địa chỉ đó dành cho Claude trên web, không dùng cho Claude Code trên máy bạn.
+5. Kiểm tra để chắc chắn mục **Use this client for an AI-powered agent** đã được chọn.
+6. Đọc chính sách của Google. Nếu đồng ý, hãy đánh dấu chấp nhận rồi bấm **Continue**.
+7. Giữ trang này mở, vì bước tiếp theo cần đến Client ID và Client secret. Đừng dán Client secret vào khung chat.
 
-Google chưa viết đủ bước Gmail MCP cho Claude Code trên Windows. Các bước trên chưa kiểm trên máy bạn.
+Nếu bạn dùng Google Workspace của công ty, quản trị viên có thể đã chặn thao tác này. Khi đó, hãy nhờ quản trị viên hỗ trợ.
 
-Link để đọc thêm:
+### 2.3 Kết nối
+
+Mở terminal trong thư mục của Trợ lý rồi chạy `gmail-connect.cmd` hoặc `./gmail-connect`.
+
+1. Dán Client ID khi được hỏi.
+2. Claude Code sẽ hỏi Client secret trong một ô được che ký tự. Dán Client secret vào ô đó.
+3. Trình duyệt mở trang đăng nhập của Google. Hãy chọn đúng hộp thư công việc và đọc kỹ các quyền được yêu cầu. Trang này chỉ nên xin quyền xem thư. Nếu thấy yêu cầu quyền gửi hoặc xóa thư, hãy dừng lại.
+
+Nếu máy báo `gmail` đã tồn tại, hãy gõ `claude mcp remove gmail` rồi chạy lại lệnh kết nối. Sau khi kết nối xong, bạn cần đóng và mở lại Claude Code.
+
+### 2.4 Sử dụng
+
+Gõ `/gmail` trong Claude Code. Trợ lý sẽ tìm thư mới, đọc và tóm tắt cho bạn, rồi đưa câu trả lời nháp vào hàng chờ. Khi sẵn sàng duyệt, bạn chạy `approve.cmd` hoặc `./approve`.
+
+Trợ lý lưu nguyên văn các thư đã đọc trên máy bạn và không đưa lên git. Tuy nhiên, nội dung thư vẫn được gửi đến Claude để tóm tắt.
+
+Trợ lý sẽ bỏ qua một cuộc trao đổi và cho bạn biết lý do trong các trường hợp sau:
+
+- Thư gần nhất là do chính bạn gửi.
+- Đó là thư tự động.
+- Thư không gửi đến hộp thư bạn đã khai báo.
+- Cuộc trao đổi dài hơn 50.000 ký tự.
+
+Trợ lý chưa đọc được file đính kèm và cũng chưa gửi thư thật. Sau khi bạn duyệt, thư vẫn chỉ được gửi giả lập.
+
+### 2.5 Khi gặp sự cố
+
+- **Muốn kiểm tra kết nối:** chạy `doctor.cmd` hoặc `./doctor` để biết Trợ lý có đang dùng đúng địa chỉ Gmail MCP không. Lưu ý rằng Claude Code hiện `Connected` kể cả khi bạn chưa đăng nhập. Muốn chắc chắn, hãy thử gõ `/gmail`.
+- **Bị yêu cầu đăng nhập lại:** gõ `claude mcp login gmail`. Nếu ứng dụng Google của bạn thuộc loại External và đang ở trạng thái Testing, phiên đăng nhập sẽ hết hạn sau 7 ngày. Bạn cũng phải đăng nhập lại sau khi đổi mật khẩu Google.
+- **Muốn ngắt kết nối:** gõ `claude mcp logout gmail`, sau đó gõ `claude mcp remove gmail`.
+
+> **Chưa kiểm chứng:** các bước trên trang Google được viết theo tài liệu của Google và chưa được thử với một hộp thư thật.
+
+Tài liệu tham khảo:
 
 - https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server
 - https://code.claude.com/docs/en/mcp
 
 ---
 
-## 3. Nối Facebook để Trợ lý nhận tin khách
+## 3. Kết nối Facebook để nhận tin nhắn của khách
 
-Page là trang Facebook của việc bạn làm. Messenger là tin nhắn của Page.
+Page là trang Facebook của doanh nghiệp bạn, còn Messenger là nơi khách nhắn tin cho Page.
 
-Khách phải nhắn trước. Page không tự nhắn người chưa từng nhắn. Thời gian trả lời thường là 24 giờ. Nếu khách nhắn từ quảng cáo Click-to-Messenger, cửa sổ có thể tới 7 ngày.
+Meta chỉ cho phép Page trả lời những người đã nhắn tin trước. Thông thường, bạn có 24 giờ để trả lời. Nếu khách nhắn từ quảng cáo Click-to-Messenger, thời hạn này có thể kéo dài đến 7 ngày.
 
-### 3.1 Hai đường nhận tin
+### 3.1 Hai cách nhận tin nhắn
 
-Tài liệu Meta có hai đường để ứng dụng đọc tin khách.
+Theo tài liệu của Meta, một ứng dụng có thể đọc tin nhắn của khách theo hai cách:
 
-1. **Hỏi định kỳ (poll).** Máy bạn tự hỏi Meta xem có tin mới không, bằng Conversations API. Máy nhà làm được. Không cần địa chỉ web công khai.
-2. **Webhook.** Meta gửi tin tới một địa chỉ web công khai. Địa chỉ phải dùng HTTPS, chứng chỉ hợp lệ, và trả lời Meta trong 5 giây. Chứng chỉ tự tạo không được chấp nhận. Máy nhà cần thêm một dịch vụ đường hầm (tunnel) mới có địa chỉ này. Nếu máy tắt và Meta gửi lỗi suốt 1 giờ, Meta ngắt webhook và phải đăng ký lại.
+1. **Kiểm tra định kỳ (poll).** Máy của bạn chủ động hỏi Meta xem có tin mới không, thông qua Conversations API. Cách này chạy được trên máy tính cá nhân và không cần địa chỉ web công khai.
+2. **Webhook.** Meta tự gửi tin nhắn đến một địa chỉ web công khai của bạn. Địa chỉ đó phải dùng HTTPS, có chứng chỉ hợp lệ (không chấp nhận chứng chỉ tự tạo) và phản hồi Meta trong vòng 5 giây. Máy tính cá nhân muốn có địa chỉ như vậy thì phải dùng thêm một dịch vụ đường hầm (tunnel). Nếu máy tắt và Meta gửi lỗi liên tục trong 1 giờ, Meta sẽ ngắt webhook và bạn phải đăng ký lại.
 
-Kế hoạch chọn đường 1: hỏi mỗi 15 phút khi máy bật, không mở webhook. Máy tắt thì chưa đọc tin. Bật lại thì đọc tiếp.
+Dự án này chọn cách thứ nhất: kiểm tra tin mới mỗi 15 phút khi máy đang bật. Khi máy tắt, Trợ lý không đọc được tin, nhưng sẽ đọc tiếp khi bạn bật máy lại.
 
-Trợ lý chưa làm xong đường nào. Hiện chưa đọc tin khách thật.
+Hiện tại chưa cách nào hoàn thành, nên Trợ lý chưa đọc được tin nhắn thật của khách.
 
-Meta không có màn hình để đóng gói Trợ lý rồi cài vào Meta Business. Không có bước “upload gói Trợ lý”.
+Meta cũng không có trang nào để bạn tải Trợ lý lên rồi cài vào Meta Business. Sau khi tạo ứng dụng Messenger, bạn sẽ làm việc với các trang sau:
 
-Màn hình Meta có thật, sau khi đã có ứng dụng Messenger:
+1. **App Dashboard**, phần Messenger API Setup: bấm **Connect** để gắn Page với ứng dụng. Hai ô **Callback URL** và **Verify token** chỉ dùng cho webhook.
+2. **Page Settings**: vào **Page Setup**, chọn **Advanced Messaging** rồi **Connected apps**.
+3. **Meta Business Suite**: vào **Settings** rồi chọn **Conversation routing**.
 
-1. App Dashboard, phần Messenger API Setup: nút **Connect** để gắn Page. Ô **Callback URL** và **Verify token** chỉ dùng cho đường webhook.
-2. Page Settings, **Page Setup**, **Advanced Messaging**, **Connected apps**.
-3. Meta Business Suite, **Settings**, **Conversation routing**.
+Conversation routing chỉ có tác dụng khi Page đã kết nối với một ứng dụng nhắn tin qua Messenger API. Nó không thay thế được bước tạo ứng dụng.
 
-Conversation routing dùng khi Page đã có ứng dụng nhắn tin nối qua Messenger API. Nó không thay bước tạo ứng dụng.
+### 3.2 Các bước cần làm trên trang của Meta
 
-### 3.2 Các bước chủ làm trên trang Meta
+1. Mở trang tạo ứng dụng dành cho nhà phát triển: https://developers.facebook.com/apps/creation/
+2. Đặt tên cho ứng dụng và điền email.
+3. Chọn mục đích sử dụng **Engage with customers on Messenger**. Hãy chọn cẩn thận, vì mục đích đã chọn thì không gỡ bỏ được.
+4. Trong App Dashboard, mở mục đích sử dụng vừa chọn và kiểm tra các quyền. Ứng dụng cần có `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `business_management` và `public_profile`. Nếu chưa thấy `pages_read_engagement`, hãy tự thêm, vì việc kiểm tra tin định kỳ cần quyền này.
+5. Ở mục **Generate access tokens**, bấm **Connect**. Đăng nhập bằng tài khoản Facebook quản lý Page, chọn đúng Page rồi tiếp tục. Người cấp quyền phải là người được phép xử lý tin nhắn của Page.
+6. Nếu màn hình hiện token, hãy lưu lại trên máy của bạn. Đừng dán token vào khung chat hay đưa lên git.
 
-Chưa kiểm trên máy: tạo ứng dụng Meta và gắn Page của bạn.
+Bạn có thể bỏ qua **Configure webhooks** và **Add Subscriptions**, vì hai mục này chỉ dành cho webhook. Nếu sau này chuyển sang webhook, tài liệu của Meta còn yêu cầu bạn công bố ứng dụng.
 
-1. Mở trình duyệt. Trình duyệt mở ở đây vì Meta bắt tạo ứng dụng trên trang nhà phát triển.
-2. Vào https://developers.facebook.com/apps/creation/
-3. Đặt tên ứng dụng. Điền email.
-4. Chọn mục đích **Engage with customers on Messenger**. Mục đích đã chọn thì không gỡ được.
-5. Trong App Dashboard, mở mục đích đó. Quyền cần có gồm `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `business_management`, và `public_profile`. Quyền `pages_read_engagement` cần cho đường hỏi định kỳ. Nếu chưa thấy quyền này, tự thêm.
-6. Ở **Generate access tokens**, bấm **Connect**. Đăng nhập Facebook bằng tài khoản quản lý Page. Chọn đúng Page. Bấm tiếp.
-7. Không copy token vào chat. Nếu màn hình hiện token, giữ token trên máy. Không đưa lên git.
-8. Người cấp quyền phải được làm việc nhắn tin trên Page.
+> **Chưa kiểm chứng:** việc tạo ứng dụng Meta và gắn Page chưa được thử với tài khoản của bạn.
 
-Bỏ qua **Configure webhooks** và **Add Subscriptions**. Hai mục đó dành cho đường webhook. Nếu sau này dùng webhook, tài liệu Meta còn yêu cầu công bố ứng dụng.
+#### Có cần App Review không?
 
-#### Có cần App Review không
+App Review là quy trình Meta xét duyệt ứng dụng. Tài liệu của Meta hiện chưa thống nhất về điểm này:
 
-Tài liệu Meta chưa thống nhất ở điểm này:
+- Trang tổng quan của Messenger Platform nói rằng bạn không cần App Review nếu chỉ nhận và gửi tin cho Page của chính mình.
+- Trang Conversations API lại nói rằng ứng dụng cần Advanced Access mới đọc được tin nhắn của những người không có vai trò trong ứng dụng, mà khách hàng thật chính là những người như vậy. Trang tổng quan nói rằng muốn có Advanced Access thì phải qua App Review.
 
-- Trang tổng quan Messenger Platform nói không cần App Review nếu bạn chỉ nhận và gửi tin cho Page của chính mình.
-- Trang Conversations API nói cần Advanced Access để đọc hội thoại với người không có vai trò trên ứng dụng. Khách thật là người như vậy. Trang tổng quan nói Advanced Access cần App Review.
+Vì vậy, bạn chưa nên nộp App Review ngay, nhưng cũng đừng chắc chắn rằng sẽ không cần. Khi Trợ lý có chức năng đọc tin, hãy thử trước: nhờ một người không có vai trò trong ứng dụng nhắn tin cho Page, rồi xem Trợ lý có đọc được không. Nếu không đọc được, lúc đó hãy xin Advanced Access.
 
-Đừng nộp App Review ngay, và cũng đừng coi như chắc chắn không cần. Khi Trợ lý có bước đọc tin, thử trước: nhờ một người không có vai trò trên ứng dụng nhắn cho Page, rồi xem Trợ lý có đọc được tin đó không. Nếu không đọc được, xin Advanced Access.
+> **Chưa kiểm chứng:** chưa rõ ứng dụng ở mức Standard Access có đọc được tin nhắn của khách thật hay không.
 
-Chưa kiểm trên máy: ứng dụng còn Standard Access có đọc được tin khách thật hay không.
+Nếu sau này phải nộp ứng dụng để xét duyệt, hãy chọn loại trả lời có người tham gia hoặc trả lời thủ công. Ứng dụng thuộc loại tự động hoàn toàn phải trả lời mọi tin nhắn trong vòng 30 giây, trong khi Trợ lý chỉ kiểm tra tin mới mỗi 15 phút.
 
-Nếu sau này nộp ứng dụng, chọn loại trả lời có người tham gia, hoặc trả lời tay. Loại tự động hoàn toàn phải trả lời mọi tin khách trong 30 giây. Trợ lý hỏi tin mỗi 15 phút, nên không hợp loại đó.
+### 3.3 Quy trình trả lời khách sau khi kết nối
 
-### 3.3 Tin khách được trả lời thế nào, khi đã nối
+Quy trình dưới đây dựa trên tài liệu của Meta. Trợ lý chưa chạy được quy trình này.
 
-Tài liệu Meta mô tả đường này. Trợ lý chưa chạy đường này.
+1. Khách nhắn tin cho Page.
+2. Trợ lý hỏi Meta xem có tin mới không, mỗi 15 phút một lần khi máy đang bật.
+3. Trợ lý đọc nội dung tin nhắn.
+4. Trợ lý soạn câu trả lời nháp.
+5. Ở chế độ thử nghiệm, bạn duyệt đúng bản nháp đó.
+6. Trợ lý dùng token của Page để gửi câu trả lời qua Send API, miễn là vẫn còn trong thời hạn trả lời.
 
-1. Khách nhắn Page.
-2. Mỗi 15 phút khi máy bật, Trợ lý hỏi Meta xem có tin mới không.
-3. Trợ lý đọc nội dung tin.
-4. Trợ lý soạn câu trả lời.
-5. Ở chế độ đang xây, bạn phải đồng ý đúng bản nháp.
-6. Trợ lý gửi câu trả lời bằng Send API, trong thời gian trả lời, bằng token của Page.
-7. Kill switch bật thì Trợ lý không gửi.
+Nếu kill switch đang bật, Trợ lý sẽ không gửi gì.
 
-Trợ lý chưa có bước đọc tin từ Meta. Trợ lý chưa lưu token Page. Trợ lý chưa gọi Send API. Gửi hiện vẫn là gửi giả.
+Hiện tại, Trợ lý chưa đọc được tin từ Meta, chưa lưu token của Page và chưa dùng Send API. Mọi lần gửi vẫn chỉ là giả lập.
 
 ---
 
-## 4. Tin tự động của Meta, và Meta Business Agent
+## 4. Tin nhắn tự động và Meta Business Agent
 
-Hai việc này của Meta. Không phải Trợ lý.
+Đây là hai tính năng của Meta, không phải của Trợ lý.
 
-### 4.1 Tin tự động có sẵn trên Inbox
+### 4.1 Tin nhắn tự động trong Inbox
 
-Làm trên máy tính.
+Bạn cần làm các bước này trên máy tính:
 
-1. Mở Meta Business Suite. Trình duyệt mở vì Inbox nằm trên trang Meta.
-2. Chọn đúng doanh nghiệp.
+1. Mở Meta Business Suite trong trình duyệt.
+2. Chọn đúng doanh nghiệp của bạn.
 3. Mở Inbox.
 4. Bấm **Automations**.
 5. Bấm **Create automation**.
-6. Chọn một mẫu, hoặc **Start from scratch**.
-7. Lưu. Bật hoặc tắt bằng **Status**.
+6. Chọn một mẫu có sẵn, hoặc chọn **Start from scratch** để tự tạo từ đầu.
+7. Lưu lại. Bạn có thể bật hoặc tắt tin nhắn tự động bằng mục **Status**.
 
-Mẫu gồm tin chào, tin báo vắng, câu hỏi thường gặp, địa chỉ, giờ mở cửa, từ khóa. Đây là câu soạn sẵn của Meta. Không phải Trợ lý đọc file kiến thức của bạn.
+Meta có sẵn các mẫu như lời chào, thông báo vắng mặt, câu hỏi thường gặp, địa chỉ, giờ mở cửa và trả lời theo từ khóa. Đây là những câu soạn sẵn do Meta gửi, không lấy từ phần kiến thức bạn đã nhập cho Trợ lý.
 
-Chưa kiểm trên máy: tạo automation trên tài khoản Meta của bạn.
+> **Chưa kiểm chứng:** việc tạo tin nhắn tự động chưa được thử trên tài khoản Meta của bạn.
 
 ### 4.2 Meta Business Agent
 
-Meta Business Agent là công cụ AI của Meta. Không phải Trợ lý. Tính năng có thể chưa mở cho tài khoản bạn.
+Meta Business Agent là công cụ AI riêng của Meta, khác với Trợ lý. Tài khoản của bạn có thể chưa được mở tính năng này.
 
-1. Mở Meta Business Suite trên máy tính.
-2. Page phải bật nhắn tin.
+1. Kiểm tra để chắc chắn Page đã bật tính năng nhắn tin.
+2. Mở Meta Business Suite trên máy tính.
 3. Bấm **All tools**.
 4. Bấm **Meta Business Agent**.
-5. Làm các bước trên màn hình.
-6. Hội thoại đang được Meta Business Agent trả lời hiện nhãn **Business Agent responding**.
+5. Làm theo hướng dẫn trên màn hình.
 
-Khi Meta Business Agent đang giữ hội thoại, ứng dụng khác không trả lời như bình thường. Bạn chọn ai trả lời trước tại **Connected apps** hoặc **Conversation routing**.
+Khi Meta Business Agent đang trả lời một cuộc trò chuyện, bạn sẽ thấy nhãn **Business Agent responding**. Trong lúc đó, các ứng dụng khác không thể trả lời như bình thường. Bạn có thể chọn bên nào được ưu tiên trả lời ở **Connected apps** hoặc **Conversation routing**.
 
-Chưa kiểm trên máy: bật Meta Business Agent trên Page của bạn.
-
----
-
-## 5. Số liệu quảng cáo
-
-Trợ lý chỉ đọc số. Không đổi ngân sách. Không đổi giá thầu. Không đổi chiến dịch. Không cần token quảng cáo cho bước CSV.
-
-1. Trong Ads Manager, bấm **Reports**, rồi **Export table data**, chọn **CSV**.
-2. Để file vào thư mục `ads/`.
-3. Windows: gõ `ads-csv.cmd`. Máy Mac: gõ `./ads-csv`. Hoặc gõ `/ads-csv`.
-4. Mở kết quả tiếng Việt trong `reports/ads/`.
-
-Nếu file có dòng tổng (summary row), Trợ lý bỏ dòng đó khi cộng. Nếu dòng tổng không khớp, Trợ lý báo và không ghi kết quả. Nếu không chắc một con số là hàng nghìn hay số lẻ, Trợ lý cũng báo, không đoán.
-
-File mẫu `samples/ads/meta-ads-manager.csv` chỉ để xem dạng bảng.
-
-Đọc số trực tiếp từ Meta chưa nối. Nếu sau này nối, chỉ xin quyền `ads_read`. Không xin `ads_management`.
-
-Chưa kiểm trên máy: xuất CSV từ tài khoản Ads Manager của bạn.
+> **Chưa kiểm chứng:** việc bật Meta Business Agent chưa được thử trên Page của bạn.
 
 ---
 
-## 6. Việc Trợ lý chưa làm được
+## 5. Phân tích số liệu quảng cáo
 
-1. Chưa có bước hỏi tin mới từ Meta.
-2. Chưa có chỗ lưu token Page.
-3. Chưa gọi Send API. Gửi Facebook vẫn là gửi giả.
-4. Chưa đọc tin khách thật.
-5. Kill switch vẫn chặn gửi.
-6. Ở chế độ đang xây, mọi gửi vẫn cần bạn đồng ý đúng bản nháp.
-7. Video chưa có lệnh, chưa có skill.
+Trợ lý chỉ đọc số liệu. Nó không thay đổi ngân sách, giá thầu hay chiến dịch của bạn. Khi dùng file CSV, bạn cũng không cần token quảng cáo.
 
-Link để đọc thêm:
+1. Trong Ads Manager, bấm **Reports**, chọn **Export table data** rồi chọn **CSV**.
+2. Lưu file vào thư mục `ads/`.
+3. Chạy `ads-csv.cmd` trên Windows hoặc `./ads-csv` trên máy Mac. Bạn cũng có thể gõ `/ads-csv` trong Claude Code.
+4. Mở kết quả bằng tiếng Việt trong thư mục `reports/ads/`.
+
+Nếu file có dòng tổng (summary row), Trợ lý sẽ không cộng dòng đó vào kết quả. Khi dòng tổng không khớp với số liệu chi tiết, hoặc khi không rõ một con số là hàng nghìn hay số thập phân, Trợ lý sẽ báo cho bạn và không ghi kết quả, thay vì tự đoán.
+
+File `samples/ads/meta-ads-manager.csv` chỉ là ví dụ để bạn xem cấu trúc bảng.
+
+Trợ lý chưa đọc được số liệu trực tiếp từ Meta. Nếu sau này có chức năng đó, Trợ lý chỉ cần xin quyền `ads_read`, không cần `ads_management`.
+
+> **Chưa kiểm chứng:** Trợ lý chưa được thử với file CSV xuất từ tài khoản Ads Manager của bạn.
+
+---
+
+## 6. Những việc Trợ lý chưa làm được
+
+- Chưa kiểm tra và đọc được tin nhắn thật của khách từ Meta.
+- Chưa có chỗ lưu token của Page.
+- Chưa dùng Send API. Việc gửi lên Facebook vẫn chỉ là giả lập.
+- Chưa có lệnh hay skill nào để làm video.
+
+Dù sau này các chức năng trên hoàn thành, kill switch vẫn chặn được mọi lần gửi. Ở chế độ thử nghiệm, bạn vẫn phải duyệt từng bản nháp trước khi gửi.
+
+Tài liệu tham khảo:
 
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/overview
 - https://developers.facebook.com/documentation/business-messaging/messenger-platform/create-an-app

@@ -1,46 +1,55 @@
-# Lớp bảo vệ khi gửi
+# Trợ lý bảo vệ bạn khi gửi tin như thế nào
 
-Trang này nói Trợ lý chặn được gì, và chưa chặn được gì.
+Trang này giải thích những rủi ro Trợ lý đã ngăn được và những rủi ro vẫn còn.
 
-## Khi nào Trợ lý được tự gửi
+## Khi nào Trợ lý được tự trả lời khách
 
-Chỉ ở production, và chỉ khi tất cả đúng:
+Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
-- Tin khách hỏi đúng một câu về giờ, giá, hoặc địa chỉ. Tin có từ lạ, có số, hoặc có thêm ý khác thì chờ chủ. Trợ lý không đoán.
-- Câu trả lời giống hệt template cộng với dữ kiện đang có trong `knowledge/`. Câu đã chỉnh theo `/language` thì chờ chủ. Muốn tự gửi câu đó thì chủ sửa template.
-- Tin đó chưa được trả lời, và còn hạn mức trong ngày.
-- File cấu hình đọc được.
+- Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
+- Câu trả lời giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
+- Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
+- Các file cấu hình đọc được bình thường.
 
-Danh sách từ quen nằm ở `FILLER` trong `factory/classify.py`. Danh sách ngắn nên lúc đầu nhiều tin sẽ chờ chủ.
+Những từ Trợ lý coi là quen thuộc nằm trong danh sách `FILLER` ở file `factory/classify.py`. Danh sách này còn ngắn, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
 
-Chưa có model nào soạn hay soát tin. Cổng A5 là máy đọc lại tin gốc theo luật cố định, không phải một người soát thứ hai. Giá viết bằng chữ, như "hai trăm nghìn", chưa kiểm được. Chủ đọc kỹ khi duyệt.
+Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý cũng chưa kiểm tra được giá viết bằng chữ, chẳng hạn “hai trăm nghìn”. Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
 
-## Chủ duyệt
+## Cách duyệt một câu trả lời
 
-`approve.cmd` hoặc `./approve` hiện nguyên văn người nhận, tin khách, và câu trả lời, rồi hỏi mã của đúng bản đó. Mỗi lần duyệt gửi được một lần. Nháp đổi thì mã đổi.
+Lệnh `approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
 
-Nếu máy hỏng giữa lúc gửi, bản đó không tự gửi lại. Chủ kiểm trên Page rồi soạn bản mới.
+Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
 
-## Chưa chặn được
+## Khi đọc Gmail
 
-Duyệt và tắt kill switch cần terminal có người ngồi. `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, và `queue/approvals/`. Hai lớp này chặn nhầm lẫn và chặn tin khách dụ Trợ lý làm thay.
+- Trợ lý chỉ xin Google quyền đọc thư, và địa chỉ Gmail MCP đang dùng không có công cụ gửi. Đây là lớp bảo vệ chính.
+- File `.claude/settings.json` cấm tất cả các công cụ Gmail khác. Ngoài ra, hook `gmail-guard` chỉ cho phép tìm và đọc thư, kể cả khi sau này Google bổ sung công cụ mới. Nếu hook này không chạy được, thao tác sẽ bị chặn.
+- Hook `gmail-capture` lưu nguyên văn nội dung Google trả về, nên Claude không phải gõ lại lời của khách.
+- Mọi câu trả lời qua Gmail đều phải chờ bạn duyệt, kể cả ở chế độ chính thức. Các lần gửi giả lập qua Gmail không được tính vào điều kiện để chuyển sang chế độ chính thức.
 
-Chúng **không phải khóa**. Chương trình chạy cùng tài khoản máy với chủ vẫn sửa được các file đó. Tài liệu Claude Code cũng nói rule cho lệnh shell không phải ranh giới bảo mật.
+Rủi ro vẫn còn: Claude phải đọc nội dung thư, nên một lá thư có ý đồ xấu vẫn có thể dụ Claude làm việc khác trong phiên đó. Khi đang chạy `/gmail`, đừng cho phép những lệnh bạn không hiểu rõ. Ngoài ra, hook không nhận ra được connector Gmail nào không có chữ “gmail” trong tên.
 
-Vì vậy, trước khi gửi thật, token Page phải nằm ở một tiến trình khác, chạy bằng tài khoản máy khác. Tiến trình đó tự kiểm approve. Claude không đọc được token và không ghi được approve. Phần này chưa làm.
+## Những gì chưa ngăn được
 
-## Trước khi lên production
+Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/` và `queue/approvals/`. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
-Lệnh `promote-check` đòi:
+Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 
-- Ít nhất 5 bản khác nhau đã gửi có duyệt, và mỗi loại tự gửi đã thử ít nhất một lần.
-- Giờ, giá, địa chỉ không còn là dữ kiện mẫu.
-- Template có chỗ điền dữ kiện. Cấu hình không lỗi.
-- Kill switch và gửi khi chưa duyệt đều đã thử và bị từ chối.
+Vì vậy, trước khi gửi tin thật, token của Page phải được giao cho một chương trình riêng, chạy bằng một tài khoản máy tính khác. Chương trình đó sẽ tự kiểm tra xem bạn đã duyệt hay chưa, còn Claude không đọc được token và không tạo được xác nhận duyệt. Phần này chưa được xây dựng.
 
-## Đọc phần trăm usage
+## Điều kiện để chuyển sang chế độ chính thức
 
-Claude Code đưa phần trăm cửa sổ 5 giờ và 7 ngày cho lệnh `statusLine`. Muốn Trợ lý đọc, chủ thêm vào `.claude/settings.local.json`:
+Lệnh `promote-check` yêu cầu:
+
+- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần.
+- Giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu.
+- Câu trả lời mẫu có chỗ để điền thông tin, và các file cấu hình không có lỗi.
+- Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.
+
+## Xem phần trăm hạn mức đã dùng
+
+Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `statusLine`. Nếu muốn Trợ lý đọc được số liệu này, hãy thêm đoạn sau vào `.claude/settings.local.json`:
 
 ```json
 {
@@ -48,4 +57,4 @@ Claude Code đưa phần trăm cửa sổ 5 giờ và 7 ngày cho lệnh `status
 }
 ```
 
-Lệnh này thay status line đang dùng trong thư mục trợ lý. Số chỉ có với gói Pro, Max, hoặc Ultra, sau câu trả lời đầu tiên của phiên. Chưa có số thì Trợ lý ghi `usage not read`.
+Thiết lập này sẽ thay thế thanh trạng thái (status line) bạn đang dùng trong thư mục của Trợ lý. Số liệu chỉ có với các gói Pro, Max hoặc Ultra, và chỉ xuất hiện sau câu trả lời đầu tiên của phiên. Khi chưa có số liệu, Trợ lý ghi `usage not read`.

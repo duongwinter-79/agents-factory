@@ -13,6 +13,7 @@ from factory.setup import (
 )
 from factory.allowlist import check_tool
 from factory.audit import append_event
+from factory import gmail
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
@@ -87,13 +88,13 @@ class Factory:
 
     def owner_set_mode(self, mode: str, actor: str = "owner") -> None:
         if mode not in {"development", "production"}:
-            raise ValueError("Mode chỉ nhận development hoặc production.")
+            raise ValueError("Chế độ chỉ có thể là development hoặc production.")
         if mode == "production":
             owner_promote(self.root, actor=actor)
             return
         if actor != "owner":
-            raise PermissionError("Chỉ chủ máy được sửa file state.")
-        demote(self.root, actor="owner", reason="chủ hạ về development")
+            raise PermissionError("Chỉ chủ máy mới được sửa các file trong state/.")
+        demote(self.root, actor="owner", reason="chủ chuyển về development")
 
     def owner_set_kill_switch(self, on: bool, actor: str = "owner") -> None:
         write_owner_state(
@@ -118,6 +119,12 @@ class Factory:
 
     def facebook_draft(self, paste_path: Path) -> dict:
         return draft_from_paste(self.root, Path(paste_path))
+
+    def gmail_capture(self, call: object) -> dict:
+        return gmail.capture(self.root, call)
+
+    def gmail_draft(self, thread_id: str | None = None) -> dict:
+        return gmail.draft_captured(self.root, thread_id)
 
     def facebook_draft_samples(self) -> list[dict]:
         folder = self.root / "samples" / "inbox"

@@ -10,5 +10,6 @@ if not defined PY goto missing
 exit /b %ERRORLEVEL%
 
 :missing
-echo Máy chưa có bộ chạy nội bộ của trợ lý.
+chcp 65001 >nul
+echo Máy chưa có Python, phần mềm mà Trợ lý cần để chạy.
 exit /b 2

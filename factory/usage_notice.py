@@ -16,41 +16,43 @@ def render_usage_notice(root: Path, day: str | None = None) -> str:
     suggestion = suggest_cap(root)
     runs = [run for run in load_usage(root).get("runs", []) if run.get("date") == day]
     lines = [
-        f"# Thông báo usage {day}",
+        f"# Mức sử dụng Claude Code ngày {day}",
         "",
-        "- Factory báo usage cho chủ đều đặn để chủ chỉnh số linh hoạt.",
-        "- Không bịa giá đô-la theo token. Quota Pro còn lại theo token không đọc được.",
     ]
     if tokens is None:
-        lines.append("- Token hôm nay: usage not read")
+        lines.append("- Số token hôm nay: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Token hôm nay đã đo: {tokens}")
+        lines.append(f"- Số token hôm nay: {tokens}")
     if unread:
-        lines.append("- Có lần chạy usage not read.")
+        lines.append("- Có lần chạy không ghi được mức sử dụng (usage not read).")
     if percents.get("five_hour_percent") is None:
-        lines.append("- Cửa sổ 5 giờ: usage not read")
+        lines.append("- Trong 5 giờ: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Cửa sổ 5 giờ: {percents['five_hour_percent']}%")
+        lines.append(f"- Trong 5 giờ: đã dùng {percents['five_hour_percent']}% hạn mức")
     if percents.get("week_percent") is None:
-        lines.append("- Cửa sổ tuần: usage not read")
+        lines.append("- Trong tuần: chưa có số liệu (usage not read)")
     else:
-        lines.append(f"- Cửa sổ tuần: {percents['week_percent']}%")
+        lines.append(f"- Trong tuần: đã dùng {percents['week_percent']}% hạn mức")
     if percents.get("session_limit_hit"):
-        lines.append("- Đã chạm giới hạn phiên 5 giờ. Dừng phần việc cần model.")
+        lines.append("- Đã chạm giới hạn 5 giờ của Claude Code. Những việc cần đến mô hình AI phải tạm dừng.")
     if state.limits.token_cap is None and state.limits.usage_percent_cap is None:
-        lines.append("- Cap token/usage: chưa đặt. Mặc định không có cap.")
+        lines.append("- Giới hạn token/usage: chưa đặt (mặc định không giới hạn)")
     else:
         if state.limits.token_cap is not None:
-            lines.append(f"- Cap token chủ đã đặt: {state.limits.token_cap}")
+            lines.append(f"- Giới hạn token bạn đã đặt: {state.limits.token_cap}")
         if state.limits.usage_percent_cap is not None:
-            lines.append(f"- Cap usage chủ đã đặt: {state.limits.usage_percent_cap}%")
+            lines.append(f"- Giới hạn mức sử dụng bạn đã đặt: {state.limits.usage_percent_cap}%")
     if suggestion is None:
-        lines.append("- Đề xuất cap: chưa đủ vài vòng chạy có số liệu thật.")
+        lines.append("- Giới hạn đề xuất: chưa có, vì chưa đủ số liệu thật từ các lần chạy.")
     else:
         lines.append(
-            f"- Đề xuất cap token dựa trên các vòng đã đo: {suggestion}. Chủ đặt hoặc đổi cap sau."
+            f"- Giới hạn token đề xuất, dựa trên các lần chạy đã đo: {suggestion}. Bạn quyết định có đặt hay không."
         )
-    lines.append(f"- Số lần chạy ghi nhận hôm nay: {len(runs)}")
+    lines.append(f"- Số lần chạy được ghi nhận hôm nay: {len(runs)}")
+    lines += [
+        "",
+        "Trợ lý không đọc được số token còn lại của gói Pro và không quy đổi mức sử dụng ra tiền.",
+    ]
     lines.append("")
     return "\n".join(lines)
 

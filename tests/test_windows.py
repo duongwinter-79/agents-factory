@@ -10,8 +10,8 @@ from pathlib import Path
 from factory.paths import REPO_ROOT
 from tests.helpers import make_root
 
-CMD_LAUNCHERS = ("setup.cmd", "doctor.cmd", "ads-csv.cmd", "approve.cmd", "kill-switch.cmd", ".claude/run-factory.cmd")
-SH_LAUNCHERS = ("setup", "doctor", "ads-csv", "approve", "kill-switch", ".claude/run-factory")
+CMD_LAUNCHERS = ("setup.cmd", "doctor.cmd", "ads-csv.cmd", "approve.cmd", "gmail-connect.cmd", "kill-switch.cmd", ".claude/run-factory.cmd")
+SH_LAUNCHERS = ("setup", "doctor", "ads-csv", "approve", "gmail-connect", "kill-switch", ".claude/run-factory")
 
 
 def clean_env(**extra: str) -> dict[str, str]:
@@ -45,6 +45,14 @@ class OutputEncodingTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
+    def test_vietnamese_in_cmd_files_is_readable(self) -> None:
+        # cmd.exe shows these lines as garbage in the usual console code page (437, 1258).
+        for name in CMD_LAUNCHERS:
+            text = (REPO_ROOT / name).read_text(encoding="utf-8")
+            switch = text.find("chcp 65001 >nul")
+            self.assertNotEqual(switch, -1, name)
+            self.assertTrue(text[:switch].isascii(), name)
+
     def test_line_endings_are_pinned(self) -> None:
         names = CMD_LAUNCHERS + SH_LAUNCHERS
         done = subprocess.run(
