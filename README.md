@@ -34,8 +34,8 @@ Nếu dừng giữa chừng, bạn cứ chạy lại `setup` hoặc gõ `/setup`
 Bấm biểu tượng **Trợ lý** hoặc chạy `tro-ly.cmd` để mở **Sổ việc** trong trình duyệt. Đây là nơi bạn làm việc với Trợ lý hằng ngày, nên bạn không phải tìm lại trong cuộc trò chuyện.
 
 - **Giao việc:** viết việc cần làm như khi nhờ một đồng nghiệp, thêm hạn nếu có, rồi bấm **Giao việc**. Mỗi việc chạy riêng, nên bạn giao được nhiều việc cùng lúc. Bấm **Để sau** nếu bạn chỉ muốn ghi lại.
-- **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách và được đánh dấu đỏ.
-- **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đã xong**.
+- **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách. Màu đỏ là việc phải có bạn mới chạy tiếp, màu vàng là kết quả hoặc câu hỏi để bạn xem.
+- **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đánh dấu xong**.
 - **Hiểu biết, Kết nối, Nhật ký:** xem Trợ lý hiểu gì về công việc của bạn, còn bước cài đặt nào chưa xong, và Trợ lý đã thay đổi gì trong các dịch vụ thật.
 
 Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, bạn bấm **Mở để trả lời** và đồng ý trong cửa sổ vừa hiện ra. Sổ việc không đồng ý thay bạn được, và cũng không tắt được kill switch.
@@ -138,6 +138,14 @@ Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng v�
 - `/usage`: xem mức sử dụng trong 5 giờ và trong tuần, kèm đề xuất giới hạn
 
 Báo cáo ngày được lưu ở `reports/daily/YYYY-MM-DD.md`, kèm 5 tin mẫu để bạn đọc lại và thông báo về mức sử dụng.
+
+## Sửa giao diện Sổ việc
+
+Phần này dành cho người sửa mã nguồn. Người dùng bình thường không cần Node.
+
+Giao diện nằm trong `factory/web/`, còn màu sắc, phông chữ và cách dựng Tailwind nằm trong `design/`. Sau khi sửa `design/style.css`, hoặc thêm lớp Tailwind hay biểu tượng vào `factory/web/app.js`, hãy chạy `npm install` rồi `npm run build` trong `design/`. Lệnh này ghi lại `style.css`, phông chữ và bộ biểu tượng trong `factory/web/`.
+
+Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng Lucide (giấy phép ISC); hai giấy phép nằm trong `factory/web/LICENSES.txt`. Tất cả đều nằm sẵn trong máy, trang không tải gì từ Internet.
 
 ## Tài liệu khác
 

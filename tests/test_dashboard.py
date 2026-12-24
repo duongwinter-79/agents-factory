@@ -131,7 +131,7 @@ class ServerTests(Base):
         self.addCleanup(connection.close)
         connection.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body), {"X-Key": "the-key", **headers})
         answer = connection.getresponse()
-        return answer.status, answer.read().decode("utf-8"), dict(answer.getheaders())
+        return answer.status, answer.read().decode("utf-8", errors="replace"), dict(answer.getheaders())
 
     def test_only_the_owners_page_gets_an_answer(self) -> None:
         self.assertEqual(self.ask("/api/overview")[0], 200)
@@ -176,8 +176,18 @@ class ServerTests(Base):
             status, text, headers = self.ask(path)
             self.assertEqual(status, 200)
             self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
-            self.assertIsNone(re.search(r"https?://", text), path)
+            self.assertIsNone(re.search(r"(src|href)=.?https?:|url\(.?(https?:|//)|@import|fetch\(.https?:", text), path)
             self.assertIsNone(re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(", text), path)
+
+    def test_the_built_page_has_every_icon_and_font_it_uses(self) -> None:
+        web = REPO_ROOT / "factory" / "web"
+        script, page, style = ((web / name).read_text(encoding="utf-8") for name in ("app.js", "index.html", "style.css"))
+        for name in set(re.findall(r'\bicon(?:\(|: )"([a-z0-9-]+)"', script)):
+            self.assertIn(f'id="i-{name}"', page, "chạy npm run build trong design/")
+        for tone in set(re.findall(r"\b(?:bg|text|border)-(?:need|ask|work|wait|done|brand|side)(?:-[a-z]+)?\b", script)):
+            self.assertRegex(style, rf"[.:]{tone}\b", "chạy npm run build trong design/")
+        fonts = set(re.findall(r"/fonts/[\w-]+\.woff2", style))
+        self.assertEqual(fonts, {path for path in dashboard.PAGES if path.startswith("/fonts/")})
 
     def test_started_server_can_be_found_and_closed(self) -> None:
         (self.root / dashboard.SERVER_FILE).write_text(json.dumps({"port": self.server.server_port, "key": "the-key"}), encoding="utf-8")

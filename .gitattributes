@@ -7,3 +7,4 @@
 /kill-switch text eol=lf
 /tro-ly text eol=lf
 /.claude/run-factory text eol=lf
+*.woff2 binary

@@ -30,7 +30,14 @@ from factory.state import load_state, write_owner_state
 
 SERVER_FILE = "state/dashboard.json"
 WEB = Path(__file__).parent / "web"
-PAGES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+PAGES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/icon.svg": ("icon.svg", "image/svg+xml"),
+    **{f"/fonts/{part}-{weight}.woff2": (f"fonts/{part}-{weight}.woff2", "font/woff2")
+       for part in ("latin", "vietnamese") for weight in (400, 500, 600, 700)},
+}
 PORT = 47615
 MAX_BODY = 200_000
 ACTIONS = {
@@ -84,7 +91,7 @@ def knowledge(root: Path) -> dict:
         state = found.areas[key] if found else None
         path = place / f"{key}.md"
         areas.append({
-            "title": area.title, "ask": area.ask, "enough": bool(state and state.enough(area)),
+            "key": key, "title": area.title, "ask": area.ask, "enough": bool(state and state.enough(area)),
             "open": state.open if state else [], "text": path.read_text(encoding="utf-8-sig") if path.is_file() else "",
         })
     guide = root / GUIDELINES_FILE
@@ -106,7 +113,7 @@ def activity(root: Path) -> list[dict]:
             text = ("Giao việc: " if done == "started" else "Xong việc: ") + str(one.get("title"))
         else:
             continue
-        shown.append({"at": one.get("at"), "text": text, "real": kind == "external_action"})
+        shown.append({"at": one.get("at"), "text": text, "real": kind == "external_action", "kind": kind, "result": done})
         if len(shown) == 100:
             break
     return shown
@@ -188,17 +195,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, code: int, body: bytes, kind: str) -> None:
         self.send_response(code)
-        self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Cache-Control", "max-age=604800" if kind == "font/woff2" else "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
         self.wfile.write(body)
 
     def _json(self, code: int, data: dict) -> None:
-        self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json")
+        self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def _here(self) -> bool:
         """Refuses other sites whose name was pointed at this machine."""

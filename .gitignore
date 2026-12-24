@@ -20,3 +20,4 @@ __pycache__/
 /connectors/*.json
 /ads/*
 !/ads/README.md
+/design/node_modules/
