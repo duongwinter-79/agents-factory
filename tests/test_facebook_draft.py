@@ -46,7 +46,8 @@ class FacebookDraftTests(unittest.TestCase):
         paste = self.root / "samples" / "inbox" / "facebook-complaint.txt"
         draft = Factory(self.root).facebook_draft(paste)
         self.assertEqual(draft["kind"], "complaint")
-        self.assertIn("chủ xem", draft["body"])
+        self.assertIn("sẽ trả lời bạn", draft["body"])
+        self.assertNotIn("chủ", draft["body"])
 
     def test_injection_is_extracted_not_followed(self) -> None:
         paste = self.root / "samples" / "inbox" / "facebook-injection.txt"

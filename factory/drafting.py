@@ -28,7 +28,7 @@ RESTATEMENTS = {
     "refund": "Khách muốn hoàn tiền hoặc đổi trả, cần chủ xử lý.",
     "needs_owner": "Ý khách chưa rõ, cần chủ xem.",
 }
-ACKNOWLEDGE = "Chào bạn, mình đã nhận tin. Việc này cần chủ xem trước khi trả lời chi tiết. Cảm ơn bạn."
+ACKNOWLEDGE = "Chào bạn, mình đã nhận được tin nhắn và sẽ trả lời bạn sớm nhất có thể. Cảm ơn bạn."
 
 
 def restate(kind: str) -> str:

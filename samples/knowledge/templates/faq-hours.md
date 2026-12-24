@@ -1,3 +1,3 @@
 # Template FAQ giờ mở cửa (mẫu)
 
-Chào bạn, cửa hàng mở cửa {{hours}}. Cảm ơn bạn.
+Chào bạn, giờ mở cửa của cửa hàng như sau: {{hours}}. Cảm ơn bạn đã quan tâm.
