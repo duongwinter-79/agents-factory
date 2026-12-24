@@ -1,7 +1,4 @@
 {
-  "worktree": {
-    "bgIsolation": "none"
-  },
   "permissions": {
     "allow": [
       "Bash(.claude/run-factory setup)",
@@ -92,6 +89,7 @@
     ],
     "deny": [
       "Edit(/tasks/*/task.json)",
+      "Edit(/tasks/*/log.jsonl)",
       "Edit(/state/**)",
       "Edit(/queue/approvals/**)",
       "Edit(/logs/**)"

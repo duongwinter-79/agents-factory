@@ -26,7 +26,7 @@ Mục đích: đưa chủ từ lúc vừa tải Trợ lý về đến lúc bắt
 - **`profile`**: hỏi chủ muốn được gọi là gì và làm công việc gì, rồi chạy `profile --name "..." --work "..."`.
 - **`folders`**: hỏi chủ để tài liệu công việc ở đâu, rồi chạy `allow-folder "đường dẫn"`. Claude Code sẽ hỏi chủ xác nhận. Nếu chủ không muốn cho xem tài liệu nào, chuyển sang bước sau; `/learn` vẫn làm được bằng cách hỏi.
 - **`gmail` và các dịch vụ khác**: hỏi chủ có dùng dịch vụ đó cho công việc không.
-  - Có: chạy `connect gmail` (hoặc `google-drive`, `meta-ads`). Trang kết nối mở ra, chủ bấm Connect và đăng nhập đúng tài khoản công việc. Sau đó chủ gõ `/reload-plugins`, hoặc mở lại Claude Code rồi gõ `/setup`. Trong ứng dụng Claude, chủ có thể kết nối ở mục Connectors.
+  - Có: chạy `connect gmail` (hoặc `google-drive`, `meta-ads`). Trang kết nối mở ra, chủ bấm Connect và đăng nhập đúng tài khoản công việc. Hãy bảo chủ nhắn lại cho bạn khi đã kết nối xong. Từ tin nhắn đó, bạn dùng được dịch vụ mới.
   - Không: chạy `setup --skip gmail`.
   - Dịch vụ khác mà chủ nhắc đến, như Slack, Notion hay lịch: chạy `connect tên địa-chỉ` nếu bạn biết chắc địa chỉ MCP chính thức. Nếu không chắc, tìm trong tài liệu chính thức của dịch vụ đó trước.
 - **Kiểm tra kết nối**: khi công cụ của dịch vụ đã xuất hiện, làm một thao tác đọc nhỏ, ví dụ tìm 3 thư mới nhất, và cho chủ xem để chắc rằng đúng tài khoản.

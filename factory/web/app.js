@@ -1,12 +1,17 @@
 "use strict";
-// The key arrives after # so it is never sent in a request line; it is kept for the next visit.
+// The address brings a ticket that works once. It is traded for the key, which stays in this tab only.
+let tab = "work";
 if (location.hash.length > 10) {
-  localStorage.setItem("key", location.hash.slice(1));
+  const [ticket, place] = location.hash.slice(1).split(".");
   history.replaceState(null, "", "/");
+  if (place === "chat") tab = "chat";
+  const answer = await fetch("/api/enter", { method: "POST", body: JSON.stringify({ ticket }) }).then((one) => one.json()).catch(() => ({}));
+  if (answer.key) sessionStorage.setItem("key", answer.key);
 }
 
 const TABS = [
   { key: "work", title: "Công việc", icon: "inbox" },
+  { key: "chat", title: "Trò chuyện", icon: "message-circle" },
   { key: "knowledge", title: "Hiểu biết", icon: "book-open" },
   { key: "setup", title: "Kết nối", icon: "plug" },
   { key: "activity", title: "Nhật ký", icon: "history" },
@@ -22,6 +27,7 @@ const TONES = {
 };
 const NOW = {
   approve: { tone: "need", icon: "hand", text: "Chờ bạn đồng ý" },
+  ask: { tone: "ask", icon: "circle-help", text: "Có câu hỏi" },
   stopped: { tone: "need", icon: "circle-alert", text: "Bị dừng giữa chừng" },
   review: { tone: "ask", icon: "file-text", text: "Có kết quả" },
   question: { tone: "ask", icon: "circle-help", text: "Có câu hỏi" },
@@ -30,7 +36,7 @@ const NOW = {
   done: { tone: "done", icon: "circle-check", text: "Đã xong" },
 };
 const GROUPS = [
-  { key: "needs", title: "Cần bạn", tone: "need", has: ["approve", "stopped", "review"] },
+  { key: "needs", title: "Cần bạn", tone: "need", has: ["approve", "ask", "stopped", "review"] },
   { key: "doing", title: "Đang làm", tone: "work", has: ["doing"] },
   { key: "todo", title: "Chưa giao", tone: "wait", has: ["todo"] },
   { key: "done", title: "Đã xong", tone: "done", has: ["done"] },
@@ -48,7 +54,7 @@ const picture = (text) => (PICTURES.find(([, words]) => words.test(text)) || ["�
 
 const drafts = {}; // what the owner is typing, kept while the page refreshes
 const pages = {}; // slower pages, once loaded
-let tab = "work", phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, busy = false;
+let phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, busy = false, composing = false;
 
 /* ---- Small tools ---- */
 
@@ -71,15 +77,17 @@ function icon(name, size = "size-5") {
   return node;
 }
 
-async function call(path, body) {
+async function call(path, body, signal) {
   let answer;
   try {
     answer = await fetch("/api/" + path, {
       method: body ? "POST" : "GET",
-      headers: { "X-Key": localStorage.getItem("key") || "" },
+      headers: { "X-Key": sessionStorage.getItem("key") || "" },
+      signal,
       body: body && JSON.stringify(body),
     });
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     throw new Error("Sổ việc đã tắt. Hãy mở lại bằng biểu tượng Trợ lý.");
   }
   const result = await answer.json();
@@ -165,9 +173,9 @@ function due(task) {
   return h("span", { className: `inline-flex items-center gap-1.5 ${late || today ? "font-medium text-need" : ""}` }, icon("calendar", "size-3.5"), said);
 }
 
-function field(key, { send, ...props }) {
+function field(key, { send, enter, ...props }) {
   return h("textarea", { ...props, id: key, value: drafts[key] || "", oninput: (event) => { drafts[key] = event.target.value; },
-    onkeydown: (event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send(); } } });
+    onkeydown: (event) => { if (event.key === "Enter" && !event.isComposing && (event.ctrlKey || event.metaKey || (enter && !event.shiftKey))) { event.preventDefault(); send(); } } });
 }
 
 /* ---- The assistant's results: Markdown to elements. Text is never treated as HTML, links stay text. ---- */
@@ -193,7 +201,7 @@ function blocks(source) {
     let match;
     if (!row.trim() || /^\s*([-*_])\1{2,}\s*$/.test(row)) rows.shift();
     else if ((match = row.match(/^(#+)\s+(.*)/))) { rows.shift(); out.push(h(match[1].length < 3 ? "h3" : "h4", {}, inline(match[2]))); }
-    else if (row.startsWith("```")) { rows.shift(); out.push(h("pre", {}, take((one) => !one.startsWith("```")).join("\n"))); rows.shift(); }
+    else if ((match = row.match(/^(\s*)```/))) { rows.shift(); out.push(h("pre", {}, take((one) => !one.trim().startsWith("```")).map((one) => (one.startsWith(match[1]) ? one.slice(match[1].length) : one)).join("\n"))); rows.shift(); }
     else if (row.startsWith(">")) out.push(h("blockquote", {}, blocks(take((one) => one.startsWith(">")).map((one) => one.replace(/^>\s?/, "")).join("\n"))));
     else if (row.trim().startsWith("|") && /^\s*\|?[\s:|-]+$/.test(rows[1] || "")) {
       const [head, , ...body] = take((one) => one.trim().startsWith("|"));
@@ -205,7 +213,7 @@ function blocks(source) {
       out.push(h(numbered ? "ol" : "ul", numbered ? { start: parseInt(row, 10) } : {}, items.map((one) => h("li", {}, inline(one.replace(/^\s*([-*]|\d+[.)])\s+/, ""))))));
     } else {
       const first = rows.shift();
-      out.push(h("p", {}, lines([first, ...take((one) => one.trim() && !/^(#+\s|```|>|\s*\||\s*([-*]|\d+[.)])\s)/.test(one))].join("\n"))));
+      out.push(h("p", {}, lines([first, ...take((one) => one.trim() && !/^(#+\s|\s*```|>|\s*\||\s*([-*]|\d+[.)])\s)/.test(one))].join("\n"))));
     }
   }
   return out;
@@ -226,7 +234,8 @@ const now = (task) => NOW[task.situation === "review" && split(task).questions.t
 
 function side() {
   const needs = data.tasks.filter((one) => NEEDS.includes(one.situation)).length;
-  document.title = needs ? `(${needs}) Sổ việc` : "Sổ việc";
+  const calls = ["approve", "ask"].includes(data.chat) ? 1 : 0, marks = { work: needs, chat: calls };
+  document.title = needs + calls ? `(${needs + calls}) Sổ việc` : "Sổ việc";
   const item = "relative flex flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[11px] font-medium transition-colors md:w-full md:flex-none md:rounded-xl md:px-2 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-sm";
   document.getElementById("side").replaceChildren(
     h("div", { className: "hidden items-center gap-3 px-5 pt-6 pb-7 md:flex md:justify-center xl:justify-start" },
@@ -236,8 +245,7 @@ function side() {
       TABS.map((one) => h("button", { type: "button", "aria-current": one.key === tab ? "page" : undefined, onclick: () => open(one.key),
         className: `${item} ${one.key === tab ? "bg-side-on text-white" : "hover:bg-side-hover hover:text-white"}` },
         icon(one.icon), h("span", {}, one.title),
-        one.key === "work" && needs ? h("span", { className: "absolute top-1.5 left-1/2 ml-2 min-w-5 rounded-full bg-[#f0c06d] px-1.5 text-center text-xs font-bold text-[#2e230f] xl:static xl:ml-auto", ariaLabel: `${needs} việc cần bạn` }, String(needs)) : null)),
-      h("button", { type: "button", onclick: () => act("chat", {}, "Đã mở cửa sổ trò chuyện."), className: `${item} hover:bg-side-hover hover:text-white` }, icon("message-circle"), h("span", {}, "Trò chuyện")),
+        marks[one.key] ? h("span", { className: "absolute top-1.5 left-1/2 ml-2 min-w-5 rounded-full bg-[#f0c06d] px-1.5 text-center text-xs font-bold text-[#2e230f] xl:static xl:ml-auto", ariaLabel: `${marks[one.key]} việc cần bạn` }, String(marks[one.key])) : null)),
       h("button", { type: "button", onclick: sending, className: `${item} hover:bg-side-hover hover:text-white md:hidden` }, h("span", { className: data.sending ? "text-[#f0c06d]" : "text-[#88d3a2]" }, data.sending ? icon("send") : icon("shield-check")), h("span", {}, data.sending ? "Được gửi" : "Chỉ đọc"))),
     h("div", { className: "hidden p-2 md:block xl:p-3" },
       h("button", { type: "button", onclick: sending, className: "flex w-full flex-col items-center gap-1 rounded-xl bg-side-hover p-2.5 text-center text-[11px] transition-colors hover:bg-side-on xl:flex-row xl:gap-3 xl:p-3 xl:text-left xl:text-xs" },
@@ -253,6 +261,152 @@ async function sending() {
     h("p", {}, "Trang này không làm thay được, để không chương trình nào khác bật giúp bạn.")] });
   if (await ask({ emoji: "✋", title: "Dừng mọi thao tác gửi?", yes: "Dừng gửi", danger: true, body: [
     h("p", {}, "Trợ lý vẫn đọc và soạn được, nhưng không gửi hay thay đổi được gì."), h("p", {}, "Muốn cho phép lại, bạn chạy ", command, " trong terminal.")] })) await act("sending-off", {}, "Đã dừng mọi thao tác gửi.");
+}
+
+/* ---- Conversations: the chat, and what happens inside one task. New words touch only this part of the page. ---- */
+
+const COMMANDS = { "/setup": "Hướng dẫn tôi cài đặt từng bước", "/learn": "Tìm hiểu công việc của tôi", "/daily-report": "Báo cáo trong ngày" };
+const talk = { key: null, id: "", version: -1, items: [], live: "", working: false, asks: [] };
+const answers = {}; // what the owner has picked or typed for a question, by its id
+let stick = true, waiting = null;
+
+const talkKey = () => (tab === "chat" ? "chat" : tab === "work" && data && data.tasks.some((one) => one.id === chosen && one.talked) ? chosen : null);
+
+function said(item) {
+  const text = COMMANDS[item.text] || item.text;
+  return h("div", { className: "flex justify-end" }, h("div", { className: "max-w-[85%] rounded-2xl rounded-br-md bg-brand-soft px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]", title: moment(item.at) }, text));
+}
+
+function stepsOf(all, running) {
+  const last = all[all.length - 1];
+  return h("details", { "data-key": "steps-" + last.first, className: "group text-sm text-soft" },
+    h("summary", { className: "inline-flex max-w-full cursor-pointer list-none items-center gap-2 rounded-lg py-1 pr-2 hover:text-text" }, running ? icon("loader-circle", "size-4") : icon("list-checks", "size-4"),
+      h("span", { className: "truncate" }, running ? `${last.text}…` : all.length > 1 ? `Đã làm ${all.length} bước` : last.text), h("span", { className: "transition-transform group-open:rotate-180" }, icon("chevron-down", "size-4"))),
+    h("ol", { className: "mt-1 ml-2 space-y-1.5 border-l border-line pl-4" }, all.map((one) => h("li", {}, one.text, one.detail ? h("span", { className: "block font-mono text-xs [overflow-wrap:anywhere]" }, one.detail) : null))));
+}
+
+function told() {
+  const out = [];
+  for (let at = 0; at < talk.items.length; at += 1) {
+    const item = talk.items[at];
+    if (item.kind === "user") out.push(said(item));
+    else if (item.kind === "said") { const next = talk.items[at + 1]; if (!next || next.kind !== "error" || !next.text.includes(item.text)) out.push(written(item.text)); }
+    else if (item.kind === "step") {
+      const first = at, all = [];
+      while (at < talk.items.length && talk.items[at].kind === "step") all.push({ ...talk.items[at++], first });
+      at -= 1;
+      out.push(stepsOf(all, talk.working && at === talk.items.length - 1 && !talk.asks.length));
+    } else if (item.kind === "decided") out.push(h("div", { className: `flex items-start gap-2 text-sm ${item.yes ? "text-done" : "text-need"}` }, h("span", { className: "mt-0.5" }, item.yes ? icon("check", "size-4") : icon("x", "size-4")),
+      h("p", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, item.asked || item.text.startsWith("Bạn ") ? item.text : `${item.yes ? "Bạn đồng ý" : "Bạn từ chối"}: ${item.text}`)));
+    else if (item.kind === "error") out.push(h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), h("p", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, item.text)));
+    else if (item.kind === "end" && !item.ok) out.push(h("p", { className: "text-sm text-soft" }, "Đã dừng ở đây."));
+  }
+  return out;
+}
+
+/** One action waiting for a yes. Everything that would be sent is on the card, in full. */
+function approval(one) {
+  const key = "note-" + one.id, reply = (yes) => act(`talk/${talk.key}/answer`, { id: one.id, yes, note: drafts[key] || "" });
+  const yes = button("Đồng ý", () => reply(true), "main", icon("check", "size-4"));
+  yes.disabled = true; // so a click meant for something else cannot land here
+  setTimeout(() => { yes.disabled = busy; }, 700);
+  return h("section", { className: "overflow-hidden rounded-2xl border border-need-line bg-surface shadow-sm", ariaLabel: "Chờ bạn đồng ý" },
+    h("header", { className: "flex items-start gap-3 border-b border-need-line bg-need-soft px-5 py-4" }, h("span", { className: "text-need" }, icon("hand", "size-6")),
+      h("div", { className: "min-w-0" }, h("p", { className: "text-sm font-medium text-need" }, one.where ? `Chờ bạn đồng ý trong ${one.where}` : "Chờ bạn đồng ý"), h("h3", { className: "text-lg leading-snug font-semibold [overflow-wrap:anywhere]" }, one.title))),
+    h("dl", { className: "space-y-4 px-5 py-4" }, one.reason ? h("p", { className: "text-sm text-soft" }, one.reason) : null,
+      one.fields.map((field_) => h("div", {}, h("dt", { className: "text-sm font-medium text-soft" }, field_.name), h("dd", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, field_.value)))),
+    h("footer", { className: "space-y-3 border-t border-line px-5 py-4" },
+      field(key, { rows: 1, placeholder: "Nếu từ chối, bạn muốn sửa gì? (không bắt buộc)", ariaLabel: "Điều cần sửa", send: () => {}, className: "block min-h-10 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-sm focus:border-brand-ink focus:outline-none" }),
+      h("div", { className: "flex justify-end gap-2" }, button("Từ chối", () => reply(false), "line", icon("x", "size-4")), yes)));
+}
+
+function question(one) {
+  const mine = (answers[one.id] ||= {}), again = () => fill(true);
+  const reply = (yes) => act(`talk/${talk.key}/answer`, { id: one.id, yes, answers: Object.fromEntries(one.questions.map((each) => {
+    const { picked = [], other = "" } = mine[each.question] || {};
+    return [each.question, [...picked, other.trim()].filter(Boolean).join(", ")];
+  })) });
+  return h("section", { className: `space-y-5 rounded-2xl border p-5 ${TONES.ask.box}`, ariaLabel: "Trợ lý hỏi bạn" }, one.questions.map((each, index) => {
+    const now_ = (mine[each.question] ||= { picked: [], other: "" });
+    const pick = (label) => {
+      const on = now_.picked.includes(label);
+      now_.picked = each.multiSelect ? (on ? now_.picked.filter((it) => it !== label) : [...now_.picked, label]) : on ? [] : [label];
+      if (!each.multiSelect) now_.other = "";
+      again();
+    };
+    return h("fieldset", {}, h("legend", { className: "flex items-start gap-2.5 font-semibold" }, h("span", { className: "mt-0.5 text-ask" }, icon("circle-help")), each.question),
+      each.multiSelect ? h("p", { className: "mt-1 text-sm text-soft" }, "Bạn chọn được nhiều ý.") : null,
+      h("div", { className: "mt-3 grid gap-2 sm:grid-cols-2" }, (each.options || []).map((option, place) => { const on = now_.picked.includes(option.label); return h("button", { type: "button", id: `pick-${one.id}-${index}-${place}`, "aria-pressed": String(on), onclick: () => pick(option.label),
+        className: `rounded-xl border bg-surface px-4 py-3 text-left transition-colors ${on ? "border-brand-ink ring-1 ring-brand-ink" : "border-line hover:border-edge"}` },
+        h("span", { className: "block font-medium" }, option.label), option.description ? h("span", { className: "block text-sm text-soft" }, option.description) : null); })),
+      h("input", { type: "text", id: `other-${one.id}-${index}`, value: now_.other, placeholder: "Hoặc viết câu trả lời khác", ariaLabel: `Câu trả lời khác cho: ${each.question}`,
+        oninput: (event) => { now_.other = event.target.value; if (!each.multiSelect && now_.other && now_.picked.length) { now_.picked = []; again(); } }, className: "mt-2 min-h-11 w-full rounded-xl border border-line bg-surface px-4 focus:border-brand-ink focus:outline-none" }));
+  }), h("div", { className: "flex justify-end gap-2" }, button("Bỏ qua", () => reply(false), "plain"), button("Trả lời", () => reply(true), "main", icon("send", "size-4"))));
+}
+
+/** Draws what changed in the conversation on screen, and leaves everything else alone. */
+function fill(force) {
+  const box = document.getElementById("talk");
+  if (!box || box.dataset.of !== talk.key) return;
+  const [items, live, asks] = box.children, done = (node, mark) => { const same = !force && node.dataset.mark === mark; node.dataset.mark = mark; return same; };
+  if (!done(items, `${talk.id} ${talk.items.length} ${talk.working} ${talk.asks.length}`)) keep(items, () => items.replaceChildren(...told()));
+  if (!done(live, `${talk.live.length} ${talk.items.length} ${talk.working} ${talk.asks.length}`)) {
+    const last = talk.items[talk.items.length - 1];
+    live.replaceChildren(...(talk.live ? [written(talk.live)] : talk.working && !talk.asks.length && (!last || last.kind !== "step") ? [h("p", { className: "flex items-center gap-2 text-sm text-soft" }, icon("loader-circle", "size-4"), "Trợ lý đang nghĩ…")] : []));
+  }
+  if (!done(asks, talk.asks.map((one) => one.id).join())) keep(asks, () => asks.replaceChildren(...talk.asks.map((one) => (one.kind === "question" ? question(one) : approval(one)))));
+  const place = box.closest("[data-scroll]");
+  if (place && place.dataset.scroll === "chat" && stick) place.scrollTop = place.scrollHeight;
+}
+
+const conversation = (key) => h("div", { id: "talk", "data-of": key, className: "space-y-5" }, h("div", { className: "space-y-5 empty:hidden" }), h("div", { className: "empty:hidden", ariaLive: "polite" }), h("div", { className: "space-y-5 empty:hidden" }));
+
+/** Follows the conversation on screen; the answer comes back when something new happens. */
+async function follow() {
+  const key = talkKey();
+  if (!key || document.hidden) return setTimeout(follow, 300);
+  if (key !== talk.key) Object.assign(talk, { key, id: "", version: -1, items: [], live: "", working: false, asks: [] });
+  waiting = new AbortController();
+  try {
+    const found = await call(`talk?${new URLSearchParams({ key, log: talk.id, from: talk.items.length, seen: talk.version })}`, null, waiting.signal);
+    if (key === talkKey()) {
+      const moved = found.working !== talk.working || found.asks.map((one) => one.id).join() !== talk.asks.map((one) => one.id).join();
+      Object.assign(talk, found, { items: [...talk.items.slice(0, found.start), ...found.items] });
+      if (moved && !busy) await refresh(false);
+      fill(false);
+    }
+    return follow();
+  } catch (error) {
+    if (error.name !== "AbortError") problem(error.message);
+    return setTimeout(follow, error.name === "AbortError" ? 0 : 2000);
+  }
+}
+
+/** Opens the chat and says something there for the owner, such as a skill's name. */
+async function say(text) {
+  await open("chat");
+  if (data.chat !== "stopped" && data.chat !== "review") return toast("Trợ lý đang bận trong cuộc trò chuyện. Hãy đợi hoặc bấm Dừng trước.", "ask");
+  stick = true;
+  return act("talk/chat/send", { text });
+}
+
+function chat() {
+  const send = async () => { const text = (drafts.chat || "").trim(); if (!text) return; stick = true; if (await act("talk/chat/send", { text })) { drafts.chat = ""; render(true); } };
+  const fresh = async () => { if (await ask({ emoji: "💬", title: "Bắt đầu cuộc trò chuyện mới?", yes: "Bắt đầu mới", body: [h("p", {}, "Trợ lý sẽ quên những gì vừa trao đổi, nhưng vẫn nhớ hiểu biết đã lưu về công việc của bạn."), h("p", {}, "Cuộc trò chuyện cũ được giữ trên máy, nhưng trang này chưa có chỗ để xem lại.")] })) act("talk/chat/new"); };
+  const doing = ["doing", "approve", "ask"].includes(data.chat), started = talk.key === "chat" && talk.items.length > 0;
+  const offer = (text, emoji, title, note) => h("button", { type: "button", disabled: busy, onclick: () => say(text), className: "flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-edge hover:bg-subtle" }, h("span", { className: "text-xl leading-tight", ariaHidden: "true" }, emoji), h("span", {}, h("span", { className: "block font-medium" }, title), h("span", { className: "block text-sm text-soft" }, note)));
+  return h("div", { className: "flex h-full flex-col" },
+    h("header", { className: "flex min-h-14 items-center gap-3 border-b border-line px-5 md:px-8" }, h("h1", { className: "font-semibold" }, "Trò chuyện"), started && !doing ? h("div", { className: "ml-auto whitespace-nowrap" }, button("Cuộc trò chuyện mới", fresh, "plain", icon("plus", "size-4"))) : null),
+    h("div", { "data-scroll": "chat", onscroll: (event) => { const at = event.target; stick = at.scrollHeight - at.scrollTop - at.clientHeight < 80; }, className: "min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" }, h("div", { className: "mx-auto max-w-3xl px-5 py-8 md:px-10" },
+      started || talk.key !== "chat" || talk.version < 0 || doing ? null : h("div", { className: "space-y-6 pb-4" },
+        h("header", {}, h("h2", { className: "text-2xl font-semibold tracking-tight md:text-3xl" }, data.known ? "Bạn cần gì?" : "Để Trợ lý làm quen với bạn"),
+          h("p", { className: "mt-2 max-w-prose text-soft" }, data.known ? "Hỏi nhanh hoặc bàn bạc ở đây. Việc cần kết quả để xem lại thì giao ở trang Công việc." : "Trợ lý sẽ hỏi từng câu ngắn, kết nối thư của bạn nếu bạn muốn, rồi tìm hiểu công việc bạn đang làm.")),
+        data.known ? h("div", { className: "grid gap-2 sm:grid-cols-2" }, offer("/learn", "🧠", "Cập nhật hiểu biết", "Khi giá, khách hàng hay cách làm của bạn thay đổi."), offer("/daily-report", "📊", "Báo cáo trong ngày", "Những gì Trợ lý đã làm hôm nay."))
+          : button("Bắt đầu cài đặt", () => say("/setup"), "main", icon("play", "size-4"))),
+      conversation("chat"))),
+    h("div", { className: "border-t border-line bg-surface [scrollbar-gutter:stable] overflow-y-auto" }, h("div", { className: "mx-auto flex max-w-3xl items-end gap-2 px-5 py-3 md:px-10" },
+      field("chat", { enter: true, rows: 2, placeholder: "Nhắn cho Trợ lý", ariaLabel: "Nhắn cho Trợ lý", send, className: "block max-h-60 min-h-15 flex-1 resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none" }),
+      doing ? button("Dừng", () => act("talk/chat/stop"), "line", icon("square", "size-4"), "min-h-12") : button("Gửi", send, "main", icon("send", "size-4"), "min-h-12"))));
 }
 
 /* ---- Work: the list ---- */
@@ -330,7 +484,7 @@ function compose() {
         h("div", { className: "ml-auto flex gap-2 max-sm:w-full max-sm:justify-end" }, button("Để sau", () => send(false), "plain"), button("Giao việc", () => send(true), "main", icon("send", "size-4"))))),
     data.known ? null : h("section", { className: "flex flex-wrap items-center gap-4 rounded-2xl border border-ask-line bg-ask-soft p-5" }, h("span", { className: "text-2xl", ariaHidden: "true" }, "🧭"),
       h("div", { className: "min-w-52 flex-1" }, h("h3", { className: "font-semibold" }, "Trợ lý chưa biết công việc của bạn"), h("p", { className: "text-sm text-soft" }, "Trả lời vài câu trước, kết quả sẽ sát với việc của bạn hơn.")),
-      button("Tiếp tục cài đặt", () => act("chat", {}, "Đã mở cửa sổ trò chuyện."))),
+      button("Bắt đầu cài đặt", () => say("/setup"))),
     h("section", {}, h("h3", { className: "mb-3 text-sm font-semibold" }, data.ideas.length ? "Việc bạn hay làm" : "Vài việc để bắt đầu"),
       h("ul", { className: "grid gap-2 sm:grid-cols-2" }, ideas.map((idea) => h("li", {}, h("button", { type: "button", onclick: () => { drafts.new = idea; render(true); document.getElementById("new").focus(); },
         className: "flex h-full w-full items-start gap-3 rounded-xl border border-line bg-surface p-3.5 text-left text-sm font-medium transition-colors hover:border-edge hover:bg-subtle" }, h("span", { className: "text-lg leading-tight", ariaHidden: "true" }, picture(idea)), idea))))));
@@ -351,24 +505,23 @@ function detail(task) {
     if (!await ask({ emoji: "🗑️", title: "Xóa việc này?", yes: "Xóa hẳn", danger: true, body: [h("p", { className: "font-medium text-text" }, task.title), h("p", {}, "Kết quả và các tài liệu kèm theo cũng bị xóa, không lấy lại được.")] })) return;
     if (await go("delete", {}, "Đã xóa việc.")) { chosen = ""; phone = "list"; render(true); }
   };
-  const window_ = () => go("window", {}, "Đã mở cửa sổ của việc này.");
-  const say = {
-    approve: "Trợ lý muốn gửi hoặc thay đổi gì đó. Hãy mở cửa sổ, đọc kỹ rồi trả lời.",
-    stopped: "Việc này chưa làm xong, có thể vì máy đã tắt.",
-    review: questions.trim() ? "Trợ lý cần bạn trả lời vài câu để làm cho trọn." : task.result ? "Trợ lý làm xong. Bạn xem kết quả, rồi đánh dấu xong hoặc nhắn chỗ cần sửa." : "Trợ lý đã dừng nhưng chưa ghi kết quả. Hãy xem cuộc trò chuyện.",
+  const words = {
+    approve: "Trợ lý muốn làm một thao tác cần bạn cho phép. Hãy đọc kỹ ở dưới rồi trả lời.", ask: "Trợ lý cần bạn trả lời để làm tiếp.",
+    stopped: "Việc này chưa làm xong, có thể vì bạn đã dừng, máy đã tắt hoặc Claude hết hạn mức.",
+    review: questions.trim() ? "Trợ lý cần bạn trả lời vài câu để làm cho trọn." : task.result ? "Trợ lý làm xong. Bạn xem kết quả, rồi đánh dấu xong hoặc nhắn chỗ cần sửa." : "Trợ lý đã dừng nhưng chưa ghi kết quả. Hãy xem phần trao đổi ở dưới.",
     doing: "Bạn có thể đóng trang này, việc vẫn chạy tiếp.", todo: "Việc này đang chờ bạn giao.", done: `Xong lúc ${moment(task.updated)}.`,
   }[task.situation];
+  const halt = task.talked ? button("Dừng", () => act(`talk/${task.id}/stop`), "line", icon("square", "size-4")) : null;
   const actions = {
-    approve: [button("Mở để trả lời", window_, "main", icon("external-link", "size-4"))],
+    approve: [halt], ask: [halt],
     stopped: [button("Làm tiếp", () => go("start", {}, "Trợ lý đang làm tiếp."), "main", icon("play", "size-4"))],
-    review: [task.session ? button("Xem trò chuyện", window_, "plain") : null, button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() ? "line" : "main", icon("check", "size-4"))],
-    doing: [task.session ? button("Xem Trợ lý làm", window_, "line", icon("external-link", "size-4")) : null],
+    review: [button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() ? "line" : "main", icon("check", "size-4"))],
+    doing: [halt],
     todo: [button("Giao cho Trợ lý", () => go("start", {}, "Đã giao cho Trợ lý."), "main", icon("send", "size-4"))],
     done: [button("Mở lại", () => go("review"), "line", icon("rotate-ccw", "size-4"))],
   }[task.situation];
   const copy = async () => { try { await navigator.clipboard.writeText(result.trim()); toast("Đã chép kết quả."); } catch { toast("Trình duyệt không cho chép. Hãy bôi đen rồi chép.", "need"); } };
-  const note = (who, at, text) => h("li", { className: "flex gap-3" }, h("span", { className: "mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink" }, icon("user", "size-4")),
-    h("div", { className: "min-w-0" }, h("p", { className: "text-sm" }, h("span", { className: "font-semibold" }, who), h("span", { className: "ml-2 text-soft" }, moment(at))), h("p", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, text)));
+  const live = task.talked && ["doing", "approve", "ask"].includes(task.situation);
   return h("div", { className: "flex h-full flex-col" },
     h("div", { "data-scroll": "detail-" + task.id, className: "min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]" }, h("article", { className: "mx-auto max-w-3xl space-y-5 px-5 py-6 md:px-10 md:py-8" },
       h("header", { className: "flex items-start gap-4" },
@@ -377,13 +530,14 @@ function detail(task) {
           h("p", { className: "mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-soft" }, h("span", {}, `Giao ${ago(task.created)}`), due(task))),
         task.situation === "doing" ? null : h("button", { type: "button", ariaLabel: "Xóa việc này", title: "Xóa việc này", disabled: busy, onclick: remove, className: "grid size-10 shrink-0 place-items-center rounded-lg text-soft transition-colors hover:bg-need-soft hover:text-need" }, icon("trash-2"))),
       h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${tone.box}` }, h("span", { className: tone.text }, icon(state.icon, "size-6")),
-        h("div", { className: "min-w-52 flex-1" }, h("p", { className: `font-semibold ${tone.text}` }, state.text), h("p", { className: "text-sm" }, say)), h("div", { className: "flex flex-wrap gap-2" }, actions)),
-      task.situation === "doing" && !result.trim() ? h("div", { className: "space-y-3 rounded-2xl border border-line bg-surface p-6", ariaHidden: "true" }, ["w-2/5", "w-full", "w-11/12", "w-3/5"].map((width) => h("div", { className: `h-3 animate-pulse rounded-full bg-wait-soft ${width}` }))) : null,
+        h("div", { className: "min-w-52 flex-1" }, h("p", { className: `font-semibold ${tone.text}` }, state.text), h("p", { className: "text-sm" }, words)), h("div", { className: "flex flex-wrap gap-2" }, actions)),
+      live ? h("section", { className: "py-1" }, conversation(task.id)) : null,
       result.trim() ? card("Kết quả", h("span", { ariaHidden: "true" }, "📝"), written(result), h("button", { type: "button", onclick: copy, className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("copy", "size-4"), "Chép")) : null,
       task.files.length ? card("Tài liệu kèm theo", h("span", { ariaHidden: "true" }, "📎"), h("ul", { className: "flex flex-wrap gap-2" }, task.files.map((one) => h("li", { className: "inline-flex items-center gap-2 rounded-lg border border-line bg-subtle px-3 py-1.5 text-sm [overflow-wrap:anywhere]" }, icon("file-text", "size-4"), one))),
         h("button", { type: "button", onclick: () => go("folder"), className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("folder-open", "size-4"), "Mở thư mục")) : null,
       questions.trim() ? card("Cần bạn trả lời", h("span", { ariaHidden: "true" }, "💬"), written(questions), null, "border-ask-line bg-ask-soft") : null,
-      h("section", { className: "pt-2" }, h("h3", { className: "mb-3 font-semibold" }, "Bạn đã nhắn"), h("ul", { className: "space-y-4" }, note("Yêu cầu", task.created, task.request), task.messages.map((one) => note("Nhắn thêm", one.at, one.text)))))),
+      live ? null : task.talked ? h("details", { "data-key": "talk-" + task.id, open: !result.trim(), className: "group rounded-2xl border border-line" }, h("summary", { className: "flex cursor-pointer list-none items-center gap-2.5 rounded-2xl px-5 py-3 font-semibold hover:bg-subtle" }, h("span", { ariaHidden: "true" }, "💬"), "Trao đổi và các bước đã làm", h("span", { className: "ml-auto text-soft transition-transform group-open:rotate-180" }, icon("chevron-down", "size-4"))), h("div", { className: "px-5 pt-2 pb-5" }, conversation(task.id)))
+        : h("section", { className: "pt-2" }, h("h3", { className: "mb-3 font-semibold" }, "Yêu cầu của bạn"), h("p", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, task.request)))),
     ["review", "stopped"].includes(task.situation) ? h("div", { className: "border-t border-line bg-surface [scrollbar-gutter:stable] overflow-y-auto" }, h("div", { className: "mx-auto flex max-w-3xl items-end gap-2 px-5 py-3 md:px-10" },
       field(key, { placeholder: questions.trim() ? "Trả lời các câu hỏi ở trên" : "Nhắn chỗ cần sửa hoặc việc cần làm thêm", ariaLabel: "Lời nhắn cho Trợ lý", rows: 2, send: reply, className: "block max-h-60 min-h-15 flex-1 resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none" }),
       button("Gửi", reply, "main", icon("send", "size-4"), "min-h-12"))) : null);
@@ -410,6 +564,7 @@ const STEPS = {
 };
 
 const PAGES = {
+  chat,
   work() {
     const task = data.tasks.find((one) => one.id === chosen);
     const back = h("button", { type: "button", onclick: () => { phone = "list"; render(true); }, className: "flex min-h-12 items-center gap-2 border-b border-line bg-surface px-4 text-sm font-semibold md:hidden" }, icon("arrow-left", "size-4"), "Danh sách việc");
@@ -418,12 +573,12 @@ const PAGES = {
   },
   knowledge() {
     const page = pages.knowledge, enough = page.areas.filter((one) => one.enough).length;
-    const note = page.ready ? "Đủ để làm việc. Khi có thay đổi, hãy nói với Trợ lý trong cuộc trò chuyện."
-      : page.started ? "Còn vài điểm chưa rõ. Mở cuộc trò chuyện rồi gõ /learn để bổ sung." : "Trợ lý chưa biết gì. Mở cuộc trò chuyện rồi gõ /learn để bắt đầu.";
+    const note = page.ready ? "Đủ để làm việc. Khi có thay đổi, hãy bấm nút dưới đây để cập nhật."
+      : page.started ? "Còn vài điểm chưa rõ. Trợ lý sẽ hỏi thêm bạn để bổ sung." : "Trợ lý chưa biết gì. Nó sẽ đọc tài liệu bạn cho phép và hỏi bạn vài câu.";
     return plain("Trợ lý hiểu gì về bạn", note, progress(enough, page.areas.length, "phần đã đủ hiểu biết"),
-      button("Mở cuộc trò chuyện", () => act("chat", {}, "Đã mở cửa sổ trò chuyện."), page.ready ? "line" : "main", icon("message-circle", "size-4")),
+      button(page.started ? "Cập nhật hiểu biết" : "Bắt đầu tìm hiểu", () => say("/learn"), page.ready ? "line" : "main", icon("message-circle", "size-4")),
       page.guidelines ? card("Hướng dẫn làm việc", h("span", { ariaHidden: "true" }, "📖"), written(page.guidelines.replace(/^# .*\n/, ""))) : null,
-      h("div", { className: "grid items-start gap-3 lg:grid-cols-2" }, page.areas.map((area) => h("details", { className: "group rounded-2xl border border-line bg-surface open:lg:col-span-2" },
+      h("div", { className: "grid items-start gap-3 lg:grid-cols-2" }, page.areas.map((area) => h("details", { "data-key": area.key, className: "group rounded-2xl border border-line bg-surface open:lg:col-span-2" },
         h("summary", { className: "flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 hover:bg-subtle" }, h("span", { className: "text-xl", ariaHidden: "true" }, AREAS[area.key] || "📌"), h("span", { className: "min-w-0 flex-1 font-medium" }, area.title),
           area.enough ? badge("Đủ", "done") : area.text ? badge("Còn thiếu", "ask") : badge("Chưa có", "wait"), h("span", { className: "text-soft transition-transform group-open:rotate-180" }, icon("chevron-down", "size-4"))),
         h("div", { className: "border-t border-line px-5 py-4" }, area.text ? written(area.text.replace(/^# .*\n/, "")) : h("p", { className: "text-soft" }, area.ask))))));
@@ -435,7 +590,7 @@ const PAGES = {
       if (one.state === "done" || one.key === "sending") return null;
       const look = one === next ? "main" : "line";
       if (services.includes(one.key)) return button("Kết nối", () => act("connect", { service: one.key }), look, icon("plug", "size-4"));
-      return one.state === "skipped" ? null : button("Làm bước này", () => act("chat", {}, "Đã mở cửa sổ trò chuyện."), look);
+      return one.state === "skipped" ? null : button("Làm bước này", () => say(one.key === "learn" ? "/learn" : "/setup"), look);
     };
     return plain("Kết nối và cài đặt", next ? `Bước tiếp theo: ${next.title}.` : "Mọi thứ đã sẵn sàng.", progress(steps.filter(ready).length, steps.length, "bước đã xong"),
       h("ol", { className: "divide-y divide-line rounded-2xl border border-line bg-surface" }, steps.map((one) => h("li", { className: "flex flex-wrap items-center gap-x-4 gap-y-3 p-4 md:px-5" },
@@ -446,7 +601,7 @@ const PAGES = {
   },
   activity() {
     const { events } = pages.activity, days = Map.groupBy ? Map.groupBy(events, (one) => (one.at || "").slice(0, 10)) : new Map([["", events]]);
-    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind === "knowledge_accepted" ? ["wait", icon("book-open", "size-4")]
+    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind === "knowledge_accepted" ? ["wait", icon("book-open", "size-4")]
       : one.result === "done" ? ["done", icon("check", "size-4")] : ["work", icon("send", "size-4")]);
     return plain("Nhật ký", "Các việc đã giao và những thay đổi thật trong dịch vụ của bạn.", events.length ? [...days].map(([date, all]) => h("section", {},
       h("h2", { className: "mb-2 text-sm font-semibold text-soft" }, date === later(0) ? "Hôm nay" : date === later(-1) ? "Hôm qua" : day(date)),
@@ -459,35 +614,46 @@ const PAGES = {
 
 /* ---- Drawing and refreshing ---- */
 
+/** Redraws a part of the page without closing what the owner opened there or taking away the cursor. */
+function keep(place, draw) {
+  const opened = Object.fromEntries([...place.querySelectorAll("details")].map((one) => [one.dataset.key, one.open]));
+  const { id, selectionStart } = document.activeElement || {};
+  draw();
+  const again = id && document.activeElement.id !== id && place.contains(document.getElementById(id)) && document.getElementById(id);
+  if (again) { again.focus({ preventScroll: true }); if (typeof selectionStart === "number") again.setSelectionRange(selectionStart, selectionStart); }
+  place.querySelectorAll("details").forEach((one) => { if (one.dataset.key in opened) one.open = opened[one.dataset.key]; });
+}
+
 function render(force) {
   if (!data) return;
   const minute = Math.floor(Date.now() / 60000), next = JSON.stringify([tab, phone, chosen, filter, data, busy, minute]);
-  if (!force && (next === shown || !getSelection().isCollapsed)) return; // never drop text the owner is selecting
+  if (!force && (next === shown || composing || !getSelection().isCollapsed)) return; // never drop what the owner is typing or selecting
   shown = next;
   const page = document.getElementById("page"), active = document.activeElement, id = active && active.id, at = active && active.selectionStart;
   const was = active && active !== document.body && active.isConnected ? { tag: active.tagName, text: active.textContent, label: active.ariaLabel } : null;
-  const opened = [...page.querySelectorAll("details")].map((one) => one.open);
   const places = Object.fromEntries([...page.querySelectorAll("[data-scroll]")].map((one) => [one.dataset.scroll, one.scrollTop]));
   side();
-  page.replaceChildren(tab === "work" || pages[tab] ? PAGES[tab]() : plain(TABS.find((one) => one.key === tab).title, null, h("p", { className: "flex items-center gap-3 text-soft" }, icon("loader-circle"), "Đang kiểm tra, mất vài giây.")));
-  page.querySelectorAll("details").forEach((one, index) => { one.open = Boolean(opened[index]); });
+  keep(page, () => page.replaceChildren(["work", "chat"].includes(tab) || pages[tab] ? PAGES[tab]() : plain(TABS.find((one) => one.key === tab).title, null, h("p", { className: "flex items-center gap-3 text-soft" }, icon("loader-circle"), "Đang kiểm tra, mất vài giây."))));
   const where = `${tab} ${chosen}`;
   page.querySelectorAll("[data-scroll]").forEach((one) => {
     one.scrollTop = places[one.dataset.scroll] || 0;
     if (where !== entered && one.dataset.scroll !== "list") one.firstChild.classList.add("animate-enter");
   });
+  if (where !== entered) stick = true;
   entered = where;
+  fill(true);
+  if (waiting && talkKey() !== talk.key) waiting.abort();
   const again = id ? document.getElementById(id) : was && [...document.querySelectorAll(`#page ${was.tag}, #side ${was.tag}`)].find((one) => one.textContent === was.text && one.ariaLabel === was.label);
   if (again && again !== document.activeElement) {
     again.focus({ preventScroll: true });
-    if (again.tagName === "TEXTAREA") again.setSelectionRange(at, at);
+    if (at !== undefined && at !== null) again.setSelectionRange(at, at);
   }
 }
 
 async function open(key) {
   if (key === tab) phone = "list";
   tab = key;
-  if (key === "work") return render(true);
+  if (["work", "chat"].includes(key)) return render(true);
   delete pages[key];
   render(true);
   try { pages[key] = await call(key); } catch (error) { toast(error.message, "need"); return; }
@@ -497,7 +663,7 @@ async function open(key) {
 async function refresh(force) {
   try {
     data = await call("overview");
-    problem(data.problem);
+    problem("");
     // Open what needs the owner first, once, and otherwise leave the choice to them.
     if (chosen === null) chosen = (NEEDS.flatMap((kind) => data.tasks.filter((one) => one.situation === kind))[0] || {}).id || "";
     render(force);
@@ -510,4 +676,8 @@ async function refresh(force) {
   if (!busy) await refresh(false);
   setTimeout(loop, document.hidden ? 15000 : 3000);
 })();
+follow();
+addEventListener("hashchange", () => location.reload()); // the browser reused this tab for a new ticket
+document.addEventListener("compositionstart", () => { composing = true; });
+document.addEventListener("compositionend", () => { composing = false; });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) refresh(false); });

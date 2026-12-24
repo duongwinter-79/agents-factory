@@ -1,4 +1,4 @@
-"""setup.cmd: prepare the machine in the owner's terminal, ask a few questions, then open the assistant."""
+"""setup.cmd: prepare the machine in the owner's terminal, ask a few questions, then open the dashboard."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from factory import assistant, connections
+from factory import assistant, connections, dashboard
 from factory.audit import append_event
 from factory.folders import FolderError, allow_folder, allowed_folders, scan, usual_folders
 from factory.init import ensure_local_skeleton
@@ -164,8 +164,6 @@ def run_guide(root: Path, term: Terminal | None = None) -> int:
     _ask_folders(root, term)
     _ask_sending(root, term)
     _ask_icons(root, term)
-    term.say("\nXong phần chuẩn bị. Trợ lý sẽ mở ra ngay bây giờ. Nếu Claude Code hỏi có tin tưởng thư mục này không, hãy chọn đồng ý.")
-    try:
-        return assistant.open_window(root, term, prompt="/setup")
-    except assistant.AssistantError:  # an older Claude Code, without background sessions
-        return term.run(shutil.which("claude") or "claude", "/setup", cwd=root)
+    term.say("\nXong phần chuẩn bị. Sổ việc sẽ mở trong trình duyệt. Ở đó, hãy bấm “Bắt đầu cài đặt” để Trợ lý hướng dẫn các bước còn lại.")
+    dashboard.open_dashboard(root, "chat")
+    return 0

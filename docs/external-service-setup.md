@@ -2,11 +2,11 @@
 
 Hướng dẫn này dành cho chủ máy, tức là người sở hữu và vận hành Trợ lý. Bạn không cần biết lập trình.
 
-Trợ lý là một công cụ chạy ngay trên máy tính của bạn. Bạn điều khiển nó theo hai cách: gõ lệnh trong terminal, hoặc gõ skill trong Claude Code.
+Trợ lý là một công cụ chạy ngay trên máy tính của bạn. Bạn chỉ cần terminal cho lần cài đặt đầu tiên. Sau đó, bạn làm việc với Trợ lý trên một trang gọi là Sổ việc, mở trong trình duyệt.
 
 - **Terminal** là cửa sổ để gõ lệnh. Trên Windows, đó là PowerShell hoặc Command Prompt. Trên máy Mac, đó là ứng dụng Terminal.
-- **Claude Code** là chương trình trò chuyện với Claude, cài trên máy của bạn.
-- **Skill** là lệnh gõ trong Claude Code, bắt đầu bằng dấu `/`, ví dụ `/setup`.
+- **Claude Code** là chương trình chạy Claude trên máy của bạn. Sổ việc dùng chương trình này để trò chuyện và làm việc.
+- **Skill** là lệnh gõ ở trang **Trò chuyện** của Sổ việc, bắt đầu bằng dấu `/`, ví dụ `/setup`.
 
 Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và các dịch vụ khác, và những gì Meta yêu cầu để Trợ lý đọc được tin nhắn trên Page Facebook. Instagram không nằm trong phạm vi hướng dẫn này.
 
@@ -21,7 +21,7 @@ Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và c
 **Trợ lý hiện hoạt động thế nào**
 
 - Khi bạn kết nối Gmail hay một dịch vụ khác, đó là tài khoản thật. Thư được gửi đi là thư thật.
-- Trước mỗi lần gửi hoặc thay đổi, Claude Code hiện câu hỏi để bạn đồng ý hoặc từ chối.
+- Trước mỗi lần gửi hoặc thay đổi, Sổ việc hiện toàn bộ nội dung để bạn đồng ý hoặc từ chối.
 - Kill switch là công tắc dừng gửi, và mặc định đang bật. Khi công tắc này bật, Trợ lý chỉ đọc và soạn nháp.
 - Riêng câu trả lời trên Page Facebook mới chỉ gửi giả lập: Trợ lý ghi lại là đã gửi, nhưng không có gì thực sự được gửi đi.
 - Meta không có bước đóng gói Trợ lý thành một ứng dụng để cài vào Meta Business, và tài liệu của Meta cũng không nhắc đến cách làm nào như vậy.
@@ -46,11 +46,11 @@ Máy Mac hoặc Linux:
 ./setup
 ```
 
-Lệnh này kiểm tra máy, hỏi tên và công việc của bạn, hỏi Trợ lý được xem những thư mục tài liệu nào, rồi mở Claude Code để làm tiếp. Câu nào chưa muốn trả lời thì cứ nhấn Enter để bỏ qua. Đừng nhập mật khẩu hay token vào đây.
+Lệnh này kiểm tra máy, hỏi tên và công việc của bạn, hỏi Trợ lý được xem những thư mục tài liệu nào, rồi mở Sổ việc để làm tiếp. Câu nào chưa muốn trả lời thì cứ nhấn Enter để bỏ qua. Đừng nhập mật khẩu hay token vào đây.
 
-Trong Claude Code, Trợ lý sẽ dẫn bạn đi nốt các bước còn lại, mỗi lần một bước. Bước quan trọng nhất là `/learn`: Trợ lý tìm hiểu công việc của bạn, tóm tắt lại để bạn kiểm tra và cho biết đã hiểu đủ để làm việc chưa.
+Trong Sổ việc, bạn bấm **Bắt đầu cài đặt** và Trợ lý sẽ dẫn bạn đi nốt các bước còn lại, mỗi lần một bước. Bước quan trọng nhất là tìm hiểu công việc: Trợ lý tìm hiểu công việc của bạn, tóm tắt lại để bạn kiểm tra và cho biết đã hiểu đủ để làm việc chưa.
 
-Sau này, bạn mở **Sổ việc** bằng biểu tượng **Trợ lý** ngoài màn hình, hoặc chạy `tro-ly.cmd` hay `./tro-ly`. Bạn giao việc và xem kết quả ở đó. Đóng cửa sổ không làm mất cuộc trò chuyện; muốn mở lại, bấm **Trò chuyện** trong Sổ việc.
+Sau này, bạn mở **Sổ việc** bằng biểu tượng **Trợ lý** ngoài màn hình, hoặc chạy `tro-ly.cmd` hay `./tro-ly`. Bạn trò chuyện, giao việc, trả lời câu hỏi và xem kết quả ở đó. Đóng trang không làm mất gì.
 
 Bất cứ lúc nào, bạn cũng có thể kiểm tra xem còn thiếu gì.
 
@@ -68,7 +68,7 @@ Máy Mac hoặc Linux:
 
 Hãy đọc phần “Các bước cài đặt” và “Vấn đề cần xử lý” trong kết quả để biết cần làm thêm gì. Lệnh `doctor` không bao giờ hiển thị mật khẩu hay token.
 
-Trong Claude Code, bạn có thể dùng các skill sau:
+Ở trang **Trò chuyện**, bạn có thể dùng các skill sau:
 
 - `/setup`: làm tiếp các bước cài đặt còn thiếu
 - `/learn`: tìm hiểu công việc của bạn, hoặc cập nhật khi có thay đổi
@@ -152,20 +152,20 @@ Trợ lý dùng connector có sẵn trong tài khoản Claude của bạn. Bạn
 
 ### 2.1 Kết nối
 
-1. Trong Claude Code, gõ `/setup gmail`. Trợ lý sẽ mở trang kết nối trong trình duyệt. Bạn cũng có thể tự mở https://claude.ai/customize/connectors rồi tìm Gmail.
+1. Trong Sổ việc, mở trang **Kết nối** và bấm **Kết nối** ở dòng Gmail. Trang kết nối của Claude mở ra trong trình duyệt. Bạn cũng có thể tự mở https://claude.ai/customize/connectors rồi tìm Gmail.
 2. Đăng nhập Claude bằng đúng tài khoản bạn dùng cho Claude Code, rồi bấm **Connect**.
 3. Trang của Google hiện ra. Hãy chọn đúng hộp thư công việc và đọc kỹ các quyền được yêu cầu trước khi đồng ý. Để Trợ lý gửi và sắp xếp được thư, connector cần cả quyền gửi và quyền thay đổi hộp thư.
-4. Quay lại Claude Code và gõ `/reload-plugins`, hoặc bắt đầu cuộc trò chuyện mới bằng `tro-ly.cmd --new`.
-5. Gõ `/gmail` để xem thử vài thư mới nhất và chắc chắn rằng bạn đã kết nối đúng hộp thư.
+4. Quay lại Sổ việc và bấm **Kiểm tra lại**. Trợ lý dùng được Gmail từ tin nhắn tiếp theo của bạn.
+5. Ở trang **Trò chuyện**, gõ `/gmail` để xem thử vài thư mới nhất và chắc chắn rằng bạn đã kết nối đúng hộp thư.
 
-Các dịch vụ khác cũng làm như vậy, ví dụ `/setup google-drive` hoặc `/setup meta-ads`. Mục `meta-ads` dùng để xem và quản lý quảng cáo, không đọc được tin nhắn của Page.
+Các dịch vụ khác cũng làm như vậy. Mục quảng cáo Meta dùng để xem và quản lý quảng cáo, không đọc được tin nhắn của Page.
 
 Nếu bạn dùng gói Claude của công ty, quản trị viên có thể phải bật connector trước.
 
 ### 2.2 Khi Trợ lý gửi thư
 
 1. Trợ lý cho bạn xem người nhận, tiêu đề và toàn bộ nội dung.
-2. Khi bạn đồng ý, Claude Code hỏi lại một lần nữa và nêu rõ thư gửi đến ai. Hãy đọc kỹ rồi mới chấp nhận.
+2. Khi bạn đồng ý, một khung màu đỏ hiện ra với đúng lá thư sắp gửi: người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi mới bấm **Đồng ý**.
 3. Trợ lý báo kết quả. Báo cáo ngày ghi lại số thao tác đã làm trong từng dịch vụ.
 
 Nếu chưa muốn cho gửi thư, bạn cứ để kill switch bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy tự chạy `kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.
@@ -174,7 +174,7 @@ Nội dung thư mà Trợ lý đọc được gửi đến Claude để xử lý
 
 ### 2.3 Khi gặp sự cố
 
-- **Trợ lý không thấy Gmail:** gõ `/mcp` để xem các kết nối. Kiểm tra xem Claude Code và trang claude.ai có dùng cùng một tài khoản không. Nếu máy đang đặt biến `ANTHROPIC_API_KEY`, Claude Code sẽ không dùng connector của tài khoản, nên bạn cần bỏ biến này.
+- **Trợ lý không thấy Gmail:** mở trang **Kết nối** trong Sổ việc và bấm **Kiểm tra lại**. Kiểm tra xem Claude Code và trang claude.ai có dùng cùng một tài khoản không. Nếu máy đang đặt biến `ANTHROPIC_API_KEY`, Claude Code sẽ không dùng connector của tài khoản, nên bạn cần bỏ biến này.
 - **Bị yêu cầu đăng nhập lại:** mở https://claude.ai/customize/connectors rồi kết nối lại Gmail.
 - **Muốn ngắt kết nối:** ngắt trên chính trang đó. Bạn cũng có thể thu hồi quyền trong phần bảo mật của tài khoản Google.
 
@@ -292,7 +292,7 @@ Trợ lý chỉ đọc số liệu. Nó không thay đổi ngân sách, giá th�
 
 1. Trong Ads Manager, bấm **Reports**, chọn **Export table data** rồi chọn **CSV**.
 2. Lưu file vào thư mục `ads/`.
-3. Chạy `ads-csv.cmd` trên Windows hoặc `./ads-csv` trên máy Mac. Bạn cũng có thể gõ `/ads-csv` trong Claude Code.
+3. Chạy `ads-csv.cmd` trên Windows hoặc `./ads-csv` trên máy Mac. Bạn cũng có thể gõ `/ads-csv` ở trang **Trò chuyện**.
 4. Mở kết quả bằng tiếng Việt trong thư mục `reports/ads/`.
 
 Nếu file có dòng tổng (summary row), Trợ lý sẽ không cộng dòng đó vào kết quả. Khi dòng tổng không khớp với số liệu chi tiết, hoặc khi không rõ một con số là hàng nghìn hay số thập phân, Trợ lý sẽ báo cho bạn và không ghi kết quả, thay vì tự đoán.

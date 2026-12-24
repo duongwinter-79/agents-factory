@@ -9,10 +9,10 @@ from factory import assistant, connections, dashboard, outward, tasks
 from factory.app import Factory
 from factory.documents import read_document
 from factory.folders import FolderError, allow_folder, allowed_folders, check_allowed, scan
-from factory.guide import Terminal, run_guide
+from factory.guide import run_guide
 from factory.labels import MODES, label
 from factory.owner_terminal import OwnerTerminalRequired, confirm
-from factory.paths import GUIDELINES_FILE, REPO_ROOT
+from factory.paths import REPO_ROOT
 from factory.setup import save_profile, skip
 
 
@@ -71,38 +71,25 @@ def _task(root: Path, args: argparse.Namespace) -> str:
     return "\n".join(f"{one['id']} [{one['state']}] {one['title']}" for one in found) or "Không có công việc nào chưa xong."
 
 
-def _stop_everything(root: Path) -> str:
-    sessions = assistant._background(root)
-    stopped = [tasks.halt(root, one, sessions) for one in tasks.load_all(root)]
-    stopped += [assistant.stop(root), dashboard.quit_server(root)]
-    return "Đã dừng Trợ lý và các việc đang làm. Mọi nội dung vẫn được giữ lại." if any(stopped) else "Trợ lý hiện không chạy."
-
-
 def _assistant(root: Path, args: argparse.Namespace) -> int:
     if args.serve:
         dashboard.serve(root)
     elif args.status:
-        print(assistant.status(root))
-        print(f"- Sổ việc: {'đang mở' if dashboard.running(root) else 'chưa mở'}")
+        found = dashboard.running(root)
+        print(f"- Trợ lý: {'chưa mở' if not found else 'đang làm việc' if found['busy'] else 'đang mở, chờ việc mới'}")
+        print(assistant.status())
     elif args.stop:
-        print(_stop_everything(root))
+        stopped = dashboard.quit_server(root)
+        print("Đã dừng Trợ lý và các việc đang làm. Mọi nội dung vẫn được giữ lại." if stopped else "Trợ lý hiện không chạy.")
     elif args.icon:
         assistant.set_links(root, "icon", args.icon == "on")
         print("Đã đặt biểu tượng Trợ lý ngoài màn hình và trong Start." if args.icon == "on" else "Đã gỡ biểu tượng Trợ lý.")
     elif args.startup:
         assistant.set_links(root, "startup", args.startup == "on")
         print("Trợ lý sẽ tự mở mỗi khi bạn đăng nhập Windows." if args.startup == "on" else "Trợ lý sẽ không tự mở nữa.")
-    elif args.chat is None and not args.new:
-        print(f"Sổ việc đang mở tại {dashboard.open_dashboard(root)}")
-    elif not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print(f"Hãy chạy {assistant.command('--chat')} trong terminal của bạn để mở cuộc trò chuyện.")
-        return 2
-    elif args.chat:
-        return assistant.attach(root, Terminal(), str(tasks.load(root, args.chat).get("session")))
     else:
-        # An owner who has not finished setting up lands on the next step.
-        prompt = "" if (root / GUIDELINES_FILE).is_file() else "/setup"
-        return assistant.open_window(root, Terminal(), prompt=prompt, new=args.new)
+        dashboard.open_dashboard(root, "chat" if args.chat else "work")
+        print("Sổ việc đang mở trong trình duyệt.")
     return 0
 
 
@@ -134,11 +121,10 @@ def main(argv: list[str] | None = None) -> int:
     learn.add_argument("action", nargs="?", choices=["begin", "check", "accept"], default="check")
     helper = sub.add_parser("assistant", help="Mở Sổ việc; thêm lựa chọn để xem tình trạng, dừng hoặc cho tự mở cùng Windows")
     choice = helper.add_mutually_exclusive_group()
-    choice.add_argument("--chat", nargs="?", const="", metavar="VIỆC", help="mở cuộc trò chuyện, hoặc cửa sổ của một công việc")
+    choice.add_argument("--chat", action="store_true", help="mở Sổ việc ở trang trò chuyện")
     choice.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
-    choice.add_argument("--new", action="store_true", help="bắt đầu cuộc trò chuyện mới")
     choice.add_argument("--status", action="store_true", help="xem Trợ lý có đang chạy không")
-    choice.add_argument("--stop", action="store_true", help="dừng hẳn Trợ lý, vẫn giữ cuộc trò chuyện")
+    choice.add_argument("--stop", action="store_true", help="dừng hẳn Trợ lý, vẫn giữ mọi nội dung")
     choice.add_argument("--icon", choices=["on", "off"], help="đặt hoặc gỡ biểu tượng ngoài màn hình và trong Start")
     choice.add_argument("--startup", choices=["on", "off"], help="tự mở Trợ lý khi đăng nhập Windows, hoặc thôi")
     task = sub.add_parser("task", help="Công việc trong Sổ việc của chủ").add_subparsers(dest="action", required=True)

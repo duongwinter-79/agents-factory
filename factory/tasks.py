@@ -1,7 +1,7 @@
 """The owner's work, one folder per task, so nobody has to look for it in a conversation.
 
 tasks/<id>/task.json is written by this program, tasks/<id>/result.md by the assistant.
-Each task started from the dashboard runs in its own Claude Code background session.
+Each task started from the dashboard has its own conversation with Claude Code, kept in log.jsonl.
 """
 
 from __future__ import annotations
@@ -13,13 +13,14 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-from factory import assistant, connections
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
+from factory.talk import Talk, Talks
 
 TASKS = "tasks"
 RESULT = "result.md"
+LOG = "log.jsonl"
 STORED_STATES = ("todo", "doing", "review", "done")
 ID_RE = re.compile(r"[0-9a-f]{8}")
 MAX_TEXT = 20_000
@@ -83,7 +84,7 @@ def add(root: Path, request: object, due: str = "", state: str = "todo") -> dict
     first = sentence.group(1) if sentence else first
     task = {
         "id": secrets.token_hex(4), "title": first if len(first) <= 90 else first[:88].rsplit(" ", 1)[0] + "…", "request": text,
-        "due": due, "state": state, "session": None, "messages": [], "created": isoformat(),
+        "due": due, "state": state, "messages": [], "created": isoformat(),
     }
     return _save(root, task)
 
@@ -107,102 +108,55 @@ def result(root: Path, task_id: str) -> str:
 
 def files(root: Path, task_id: str) -> list[str]:
     place = folder(root, task_id)
-    return sorted(one.name for one in place.iterdir() if one.is_file() and one.name not in {"task.json", RESULT}) if place.is_dir() else []
+    return sorted(one.name for one in place.iterdir() if one.is_file() and one.name not in {"task.json", RESULT, LOG}) if place.is_dir() else []
 
 
-# --- the session that does the work ---------------------------------------------------------------
+# --- the conversation that does the work ----------------------------------------------------------
 
 
-def session_name(task_id: str) -> str:
-    return f"Việc {task_id}"
+def talk(root: Path, task_id: str, talks: Talks) -> Talk:
+    return talks.get(task_id, folder(root, task_id) / LOG)
 
 
-def session_of(task: dict, sessions: list[dict]) -> dict | None:
-    return next((one for one in sessions if task.get("session") and one["id"] == task["session"]), None)
-
-
-def situation(task: dict, sessions: list[dict]) -> str:
-    """What the owner should see: todo, doing, approve, stopped, review or done."""
-    if task["state"] != "doing" or not task.get("session"):
+def situation(root: Path, task: dict, talks: Talks) -> str:
+    """What the owner should see: todo, doing, approve, ask, stopped, review or done."""
+    if task["state"] != "doing":
         return task["state"]
-    session = session_of(task, sessions)
-    if session is None or session.get("state") in assistant.FAILED_STATES:
-        return "stopped"
-    if session.get("state") == "working":
-        return "doing"
-    # A question asked in words can be answered on the dashboard; a permission prompt only in its window.
-    return "approve" if session.get("state") == "blocked" and session.get("waitingFor") else "review"
+    found = talk(root, task["id"], talks)
+    if found.items:
+        return found.situation()
+    # Work the assistant took on in the chat has no conversation of its own.
+    return "doing" if talks.get("chat").working else "review" if result(root, task["id"]) else "stopped"
 
 
-def _launch(root: Path, task: dict, *args: str) -> None:
-    """The owner's words never go on the command line; the session reads them from the task."""
-    before = {one["id"] for one in assistant._background(root)}
-    done = connections._claude("--bg", *args, timeout=60, cwd=root)
-    if done is None:
-        raise TaskError("Không chạy được Claude Code.")
-    if done.returncode != 0:
-        if "trust" in (done.stdout + done.stderr).lower():
-            raise TaskError("Claude Code chưa được bạn cho phép làm việc trong thư mục này. Hãy bấm Trò chuyện một lần và chọn đồng ý.")
-        raise TaskError("Chưa giao việc được. " + (done.stderr or done.stdout).strip()[:300])
-    fresh = [one for one in assistant._background(root) if one["id"] not in before]
-    if fresh:
-        task["session"] = fresh[0]["id"]
-    elif not task.get("session"):
-        raise TaskError("Claude Code không mở phiên làm việc cho công việc này. Hãy thử lại.")
-
-
-def start(root: Path, task_id: str) -> dict:
+def start(root: Path, task_id: str, talks: Talks) -> dict:
     task = load(root, task_id)
-    if task.get("session"):
-        return tell(root, task_id, "Hãy làm tiếp công việc này.")
-    _launch(
-        root, task, "--name", session_name(task_id),
-        f"Làm công việc {task_id} trong Sổ việc của chủ. Chạy `.claude/run-factory task show {task_id}` để đọc yêu cầu, "
-        "rồi làm theo phần “Sổ việc” trong CLAUDE.md.",
-    )
+    found = talk(root, task_id, talks)
+    if found.items:
+        return tell(root, task_id, "Hãy làm tiếp công việc này.", talks)
+    found.send(f"{render(root, task_id)}\n\nHãy làm công việc này theo hướng dẫn “Sổ việc” bạn đã có.", shown=task["request"])
     task["state"] = "doing"
     append_event(root, {"kind": "task", "result": "started", "task": task_id, "title": task["title"]})
     return _save(root, task)
 
 
-def tell(root: Path, task_id: str, message: object) -> dict:
-    """Send the owner's reply to the session that did the work, so it remembers what came before."""
+def tell(root: Path, task_id: str, message: object, talks: Talks) -> dict:
+    """The owner's reply goes to the conversation that did the work, so it remembers what came before."""
     text = _text(message)
     task = load(root, task_id)
-    session = session_of(task, assistant._background(root))
-    if session and session.get("state") == "working":
-        raise TaskError("Trợ lý đang làm việc này. Hãy nhắn khi nó làm xong, hoặc mở cửa sổ để nói trực tiếp.")
-    if session and session.get("waitingFor"):
-        raise TaskError("Trợ lý đang chờ bạn đồng ý một thao tác. Hãy mở cửa sổ để trả lời.")
+    found = talk(root, task_id, talks)
+    if found.working:
+        raise TaskError("Trợ lý đang làm việc này. Hãy nhắn khi nó làm xong.")
+    words = f"Chủ nhắn thêm cho công việc {task_id}:\n\n{text}\n\nLàm theo lời nhắn, rồi viết lại {TASKS}/{task_id}/{RESULT} thành bản mới nhất."
+    found.send(words if found.items else f"{render(root, task_id)}\n\n{words}", shown=text)
     task["messages"].append({"at": isoformat(), "text": text})
-    _save(root, task)
-    prompt = f"Chủ vừa nhắn thêm cho công việc {task_id}. Chạy `.claude/run-factory task show {task_id}` để đọc, rồi cập nhật kết quả."
-    if session:
-        # Claude Code starts a copy when the session is still open, so close it first.
-        connections._claude("stop", str(session["id"]), timeout=30)
-        _launch(root, task, "--resume", str(session["sessionId"]), prompt)
-    else:
-        _launch(root, task, "--name", session_name(task_id), prompt)
     task["state"] = "doing"
     return _save(root, task)
 
 
-def halt(root: Path, task: dict, sessions: list[dict]) -> bool:
-    session = session_of(task, sessions)
-    if not session or session.get("state") in assistant.FAILED_STATES:
-        return False
-    done = connections._claude("stop", str(session["id"]), timeout=30)
-    return bool(done and done.returncode == 0)
-
-
-def delete(root: Path, task_id: str) -> None:
-    task = load(root, task_id)
-    if task.get("session"):
-        sessions = assistant._background(root)
-        halt(root, task, sessions)
-        session = session_of(task, sessions)
-        if session:  # otherwise deleted tasks pile up in Claude Code's own list
-            connections._claude("rm", str(session["id"]), timeout=30)
+def delete(root: Path, task_id: str, talks: Talks) -> None:
+    load(root, task_id)
+    talks.forget(task_id)
     shutil.rmtree(folder(root, task_id))
 
 

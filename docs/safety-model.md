@@ -20,11 +20,15 @@ Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong
 Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Internet:
 
 - Máy khác trong mạng không mở được. Mỗi yêu cầu phải kèm một khóa riêng, nên trang web khác bạn đang xem cũng không điều khiển được.
-- Những gì bạn viết không bao giờ nằm trong dòng lệnh. Trợ lý đọc chúng từ file của công việc.
+- Khóa chỉ nằm trong bộ nhớ của chương trình và trong thẻ trình duyệt đang mở, không được ghi ra file nào. Mỗi lần mở trang, chương trình tạo một vé dùng một lần, hết hạn sau một phút, để thẻ đó nhận khóa. Chương trình khác chỉ nhờ được Sổ việc mở trang cho bạn hoặc tắt đi, không nhận được khóa.
+- Những gì bạn viết không bao giờ nằm trong dòng lệnh của Claude Code.
 - Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
-- Trang có nút chặn gửi, nhưng không có nút cho phép gửi hay đồng ý thay bạn. Hai việc đó vẫn phải làm trong cửa sổ terminal.
+- Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi khung vừa hiện ra. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
+- Trợ lý không tự bấm các nút đó được. Trong các cuộc trò chuyện của Sổ việc, Claude bị cấm gọi địa chỉ của trang, cấm điều khiển trình duyệt và cấm điều khiển màn hình.
+- Trang có nút chặn gửi, nhưng không có nút cho phép gửi. Muốn cho phép lại, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
+- Những lệnh chỉ xem của Trợ lý, việc ghi kết quả vào `tasks/` và các skill có sẵn được chạy mà không hỏi. Những lệnh khác trên máy vẫn hỏi theo thiết lập Claude Code của bạn.
 
-Rủi ro vẫn còn: khóa nằm trong `state/dashboard.json`, nên chương trình khác chạy bằng tài khoản máy tính của bạn vẫn đọc được. Chương trình đó có thể giao việc hoặc nhắn cho Trợ lý như thể là bạn, nhưng thao tác gửi vẫn phải chờ bạn đồng ý.
+Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude bị dụ tự đồng ý. Chúng không ngăn được một phần mềm độc hại đang chạy bằng tài khoản máy tính của bạn, vì phần mềm đó có thể đọc bộ nhớ, bấm chuột thay bạn hoặc dùng thẳng tài khoản Claude của bạn. Quy tắc cấm lệnh cũng chỉ nhận ra địa chỉ viết theo cách thông thường. Vì vậy, chốt chính vẫn là khóa của trang.
 
 ## Khi Trợ lý tìm hiểu công việc của bạn
 

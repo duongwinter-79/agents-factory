@@ -1,5 +1,5 @@
 @echo off
-REM Opens the dashboard. Options: --chat --new --status --stop --icon on/off --startup on/off
+REM Opens the dashboard. Options: --chat --status --stop --icon on/off --startup on/off
 cd /d "%~dp0"
 setlocal
 set "PY="

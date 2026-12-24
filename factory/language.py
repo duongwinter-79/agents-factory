@@ -145,7 +145,7 @@ def render_language(root: Path) -> str:
         "",
         f"- File giọng văn: `{STYLE_PATH}`",
         f"- File lưu các lần sửa nháp: `{CORRECTIONS_PATH}`",
-        "- Nếu chưa có các file này, chủ hãy gõ `/setup` trong Claude Code.",
+        "- Nếu chưa có các file này, chủ hãy gõ `/setup` ở trang Trò chuyện của Sổ việc.",
         f"- Nội dung: {'vẫn là dữ liệu mẫu' if style.get('sample') else 'đã thay bằng thông tin của chủ'}",
         f"- Ngành nghề: {style.get('industry') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",
         f"- Đối tượng khách hàng: {style.get('audience') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",

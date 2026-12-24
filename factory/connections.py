@@ -101,5 +101,5 @@ def connect(name: str, url: str | None = None) -> str:
     lines = [f"Hãy mở trang {CONNECTORS_PAGE}, tìm {title}, bấm Connect rồi đăng nhập."]
     if not service or name == "meta-ads":
         lines.append(f"Nếu danh sách không có {title}, hãy chọn thêm connector tùy chỉnh và nhập địa chỉ {address}")
-    lines.append("Dùng đúng tài khoản Claude đang đăng nhập trong Claude Code. Kết nối xong, mở lại Claude Code để dùng.")
+    lines.append("Dùng đúng tài khoản Claude đang đăng nhập trong Claude Code. Kết nối xong, Trợ lý dùng được ngay từ tin nhắn tiếp theo của bạn.")
     return "\n".join(lines)
