@@ -1,56 +1,55 @@
 ---
 name: language
-description: Học cách nói tiếng Việt từ chủ hiện tại trong phiên Claude Code. Hỏi ngành, đối tượng, giọng, và cách nói. Không sửa giá hay dữ kiện trong knowledge. Không bịa ngành. Không bảo chủ gõ lệnh máy.
-when_to_use: Khi chủ sửa nháp, chỉnh giọng, thêm từ cấm, nêu ngành hoặc đối tượng, hoặc muốn nháp sau dùng cách nói chủ hiện tại đã duyệt.
+description: Học giọng văn tiếng Việt của chủ hiện tại ngay trong phiên Claude Code, bằng cách hỏi về ngành nghề, đối tượng khách hàng, giọng văn và cách diễn đạt. Không sửa giá hay thông tin trong knowledge, không tự bịa ngành nghề, không yêu cầu chủ tự gõ lệnh.
+when_to_use: Khi chủ sửa bản nháp, chỉnh giọng văn, thêm từ cấm, cho biết ngành nghề hoặc đối tượng khách hàng, hoặc muốn các bản nháp sau dùng cách diễn đạt chủ hiện tại đã duyệt.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[show|correct|industry]"
 allowed-tools: Bash(.claude/run-factory language) Bash(.claude/run-factory language-set *) Bash(.claude/run-factory language-add *) Bash(.claude/run-factory language-correct *) Bash(.claude/run-factory init *) Bash(.claude/run-factory.cmd language) Bash(.claude/run-factory.cmd language-set *) Bash(.claude/run-factory.cmd language-add *) Bash(.claude/run-factory.cmd language-correct *) Bash(.claude/run-factory.cmd init *) Read
 ---
 
-# Language
+# Giọng văn
 
-Mục đích: học cách nói tiếng Việt từ **chủ đang dùng máy này**. Chủ chỉ gõ `/language` và trả lời câu hỏi. Nháp gửi khách vẫn tiếng Việt. Development vẫn cần chủ approve trước khi gửi.
+Mục đích: học cách viết tiếng Việt của **chủ hiện tại**, tức là người đang vận hành máy này. Chủ chỉ cần gõ `/language` và trả lời câu hỏi. Câu trả lời cho khách luôn viết bằng tiếng Việt, và ở chế độ thử nghiệm (`development`) vẫn phải được chủ duyệt trước khi gửi.
 
-Người thử máy không phải chủ production. Không ghi tên, ngành, giọng, hay cách xưng hô của người thử vào skill hoặc file giọng.
+Người dùng thử máy không phải là chủ chính thức. Đừng ghi tên, ngành nghề, giọng văn hay cách xưng hô của người dùng thử vào skill hoặc file giọng văn.
 
-## File local
+## Các file liên quan
 
-`/setup` tạo file local từ mẫu. Các file này không đưa lên git.
+Lệnh `/setup` tạo các file dưới đây trên máy từ bộ mẫu. Chúng không được đưa lên git. Nếu chưa có, hãy đề nghị chủ gõ `/setup` trước.
 
-- Giọng local: `language/style.json`
-- Lịch sử chủ sửa nháp: `language/corrections.jsonl`
-- Mẫu generic trong git: `samples/language/style.json`, `samples/knowledge/`
-- `knowledge/voice.md` local được copy từ mẫu, không phải giọng production.
-- Dữ kiện giá, giờ, địa chỉ, chính sách: `knowledge/` local — chỉ chủ sửa các file đó
+- `language/style.json`: giọng văn của chủ
+- `language/corrections.jsonl`: lịch sử các lần chủ sửa bản nháp
+- `knowledge/voice.md`: bản sao từ file mẫu, không phải giọng văn chính thức của chủ
+- Các file khác trong `knowledge/`: giá, giờ mở cửa, địa chỉ và chính sách. Chỉ chủ mới được sửa những file này
 
-Nếu chưa có file local, bảo chủ gõ `/setup` trước.
+Bộ mẫu chung trên git nằm ở `samples/language/style.json` và `samples/knowledge/`.
 
 ## Hỏi chủ hiện tại
 
-Không giả định ngành, đối tượng, giọng, hay cách xưng hô. Nếu còn trống, hỏi trong phiên:
+Đừng tự giả định ngành nghề, đối tượng khách hàng, giọng văn hay cách xưng hô. Thông tin nào còn trống thì hỏi ngay trong phiên:
 
-1. Ngành nào?
-2. Phục vụ ai?
-3. Giọng thế nào?
-4. Cách nói nào được dùng?
+1. Bạn kinh doanh trong ngành nào?
+2. Khách hàng của bạn là ai?
+3. Bạn muốn giọng văn như thế nào?
+4. Có cách diễn đạt nào bạn muốn dùng thường xuyên không?
 
-Không bịa loại hình kinh doanh. Không lấy câu trả lời từ lần thử trước, từ `knowledge/voice.md`, hay từ người khác. Chỉ ghi những gì chủ hiện tại vừa nêu.
+Chỉ ghi lại những gì chủ hiện tại vừa trả lời. Đừng lấy thông tin từ lần dùng thử trước, từ `knowledge/voice.md` hay từ người khác.
 
-Khi chủ sửa một nháp, skill ghi nhận để nháp sau dùng lại. Nháp Facebook sau đó áp dụng bản sửa nếu không đổi dữ kiện.
+Khi chủ sửa một bản nháp, hãy ghi nhận để các bản sau viết theo cách đó. Những bản nháp Facebook tiếp theo sẽ áp dụng chỉnh sửa này, miễn là nó không làm thay đổi thông tin thực tế.
 
-## Dữ kiện và giọng
+## Phân biệt giọng văn và thông tin thực tế
 
-- Style được đổi: xưng hô, độ dài, từ cấm, thuật ngữ — theo chủ hiện tại.
-- Dữ kiện không đổi thầm: giá, giờ, địa chỉ, chính sách.
-- Nếu chủ sửa giá, bảo chủ sửa file giá local. Skill không ghi đè knowledge.
-- Chỉ chủ được ghi giọng và correction.
+- **Giọng văn** có thể thay đổi theo ý chủ, gồm cách xưng hô, độ dài câu, từ cấm và thuật ngữ.
+- **Thông tin thực tế**, gồm giá, giờ mở cửa, địa chỉ và chính sách, không được âm thầm thay đổi.
+- Nếu chủ muốn sửa giá, hãy hướng dẫn chủ sửa trong file giá trên máy. Skill không ghi đè lên `knowledge/`.
+- Chỉ chủ mới được quyết định nội dung ghi vào file giọng văn và lịch sử chỉnh sửa.
 
-## Cấm
+## Những điều không được làm
 
-- Không bảo chủ gõ lệnh máy.
-- Không bịa ngành, đối tượng, giọng, hay cách nói.
-- Không hardcode người thử máy hay sở thích ngôn ngữ của họ.
-- Không sửa `knowledge/` trừ khi chủ tự sửa file dữ kiện.
-- Không gửi khi chưa approve ở development.
-- Không in secret, token, hay `.env`.
+- Không yêu cầu chủ tự gõ lệnh.
+- Không bịa ngành nghề, đối tượng khách hàng, giọng văn hay cách diễn đạt.
+- Không ghi cố định thông tin hay sở thích ngôn ngữ của người dùng thử.
+- Không sửa `knowledge/`. Chỉ chủ mới tự sửa các file này.
+- Không gửi khi chủ chưa duyệt, ở chế độ thử nghiệm.
+- Không hiển thị thông tin bí mật, token hay nội dung file `.env`.

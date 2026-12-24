@@ -1,8 +1,8 @@
-# Mẫu dùng chung
+# File mẫu dùng chung
 
-Các file trong `samples/` là mẫu generic, được giữ trong git.
+Các file trong `samples/` là mẫu chung cho mọi người và được lưu trên git.
 
-File theo từng chủ máy **không** nằm trong git. Chủ gõ `/setup` trong Claude Code để tạo bản local từ các mẫu này:
+Dữ liệu riêng của từng máy **không** được lưu trên git. Khi bạn gõ `/setup` trong Claude Code, Trợ lý sẽ dựa vào các mẫu này để tạo bản riêng trên máy của bạn:
 
 - `knowledge/`
 - `language/style.json`
@@ -10,6 +10,6 @@ File theo từng chủ máy **không** nằm trong git. Chủ gõ `/setup` trong
 - `state/`
 - `connectors/*.json`
 - `queue/`, `drafts/`, `logs/`, `reports/`
-- `ads/` — file CSV Ads Manager của chủ
+- `ads/`, nơi bạn để file CSV xuất từ Ads Manager
 
-Không ghi danh tính người thử máy vào mẫu.
+Khi sửa file mẫu, đừng ghi thông tin cá nhân của người dùng thử vào đó.

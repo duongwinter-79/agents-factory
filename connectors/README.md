@@ -1,9 +1,9 @@
-# Connectors
+# Thông tin kết nối
 
-Thư mục này chỉ ghi tên tài khoản và scope. Không chứa token.
+Thư mục này chỉ ghi tên tài khoản và phạm vi quyền (scope), không chứa token.
 
-- Gmail việc: chưa xác nhận. Chủ sẽ hỏi khách. Không bịa địa chỉ. Xác nhận rồi thì chủ chạy `gmail-connect.cmd` hoặc `./gmail-connect`; quyền đăng nhập do Claude Code giữ, không nằm ở đây.
-- Facebook: chưa nối. Kế hoạch là hỏi tin mỗi 15 phút khi máy bật, không mở webhook. Chưa nối thì chưa trả lời tin khách.
-- Ads: chỉ Meta, bắt đầu từ CSV. Chưa nối Insights.
+- **Gmail:** chưa xác nhận hộp thư công việc. Chủ sẽ hỏi lại khách hàng để biết đúng địa chỉ, nên đừng tự điền. Sau khi có địa chỉ, chủ chạy `gmail-connect.cmd` hoặc `./gmail-connect` để kết nối. Thông tin đăng nhập do Claude Code giữ, không lưu ở đây.
+- **Facebook:** chưa kết nối, nên Trợ lý chưa trả lời được tin nhắn của khách. Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới mỗi 15 phút khi máy đang bật, không dùng webhook.
+- **Quảng cáo:** chỉ hỗ trợ Meta, bắt đầu từ file CSV. Chưa kết nối Ads Insights.
 
-Agent không đọc `.env`, không nhập token.
+Trợ lý không đọc file `.env` và không tự nhập token.
