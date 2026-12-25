@@ -239,7 +239,7 @@ class ConnectionTests(unittest.TestCase):
     def test_connect_uses_the_direct_page_when_claude_code_has_it(self) -> None:
         for version, direct in (((2, 1, 330), True), ((2, 1, 326), False)):
             with self.subTest(version=version), mock.patch.object(connections, "claude_version", return_value=version), \
-                 mock.patch.object(connections, "_claude", return_value=SimpleNamespace(returncode=0, stdout="mở trang", stderr="")) as run, \
+                 mock.patch.object(connections, "run_claude", return_value=SimpleNamespace(returncode=0, stdout="mở trang", stderr="")) as run, \
                  mock.patch("webbrowser.open") as browser:
                 text = connections.connect("gmail")
                 self.assertEqual(run.called, direct)

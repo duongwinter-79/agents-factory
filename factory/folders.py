@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from factory.files import write_whole
-from factory.paths import FOLDERS_FILE
+from factory.paths import FOLDERS_FILE, INBOX, TASKS
 from factory.textnorm import fold
 
 DOCUMENTS = frozenset({
@@ -91,6 +91,11 @@ def allow_folder(root: Path, folder: str) -> Path:
     return path
 
 
+def forbid_folder(root: Path, folder: str) -> None:
+    kept = [str(one) for one in allowed_folders(root) if str(one) != folder]
+    write_whole(root / FOLDERS_FILE, json.dumps(kept, ensure_ascii=False, indent=2) + "\n")
+
+
 def is_private(path: Path, base: Path) -> bool:
     """Judged below the folder the owner chose, so their own choice of folder is respected."""
     return bool(PRIVATE_RE.search(re.sub(r"[_\-.]+", " ", fold(str(path.relative_to(base))))))
@@ -99,6 +104,8 @@ def is_private(path: Path, base: Path) -> bool:
 def check_allowed(root: Path, path: Path) -> Path:
     """The real path when it is inside a folder the owner chose and its name is not private."""
     real = path.expanduser().resolve()
+    if any(real.is_relative_to((root / one).resolve()) for one in (INBOX, TASKS)):  # the owner handed these over
+        return real
     bases = [one.resolve() for one in allowed_folders(root) if real.is_relative_to(one.resolve())]
     if not bases:
         raise FolderError(f"Bạn chưa cho phép Trợ lý xem thư mục chứa file này: {real.parent}")

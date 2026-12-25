@@ -58,7 +58,7 @@ def decide(root: Path, call: object) -> dict | None:
             "permissionDecision": "deny",
             "permissionDecisionReason": (
                 "Kill switch đang bật, nên mọi thao tác gửi hoặc thay đổi đều bị chặn. Chỉ chủ mới tắt được, bằng cách "
-                "tự chạy kill-switch.cmd --off hoặc ./kill-switch --off trong terminal."
+                "tự bấm “Cho phép gửi” ở trang Cài đặt của Sổ việc."
             ),
         }
     people = _recipients(call)

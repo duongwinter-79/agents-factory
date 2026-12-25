@@ -13,14 +13,16 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+from factory import attachments
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
+from factory.paths import TASKS
 from factory.talk import Talk, Talks
 
-TASKS = "tasks"
 RESULT = "result.md"
 LOG = "log.jsonl"
+OWN_FILES = frozenset({"task.json", RESULT, LOG})
 STORED_STATES = ("todo", "doing", "review", "done")
 ID_RE = re.compile(r"[0-9a-f]{8}")
 MAX_TEXT = 20_000
@@ -72,8 +74,8 @@ def _text(value: object) -> str:
     return text
 
 
-def add(root: Path, request: object, due: str = "", state: str = "todo") -> dict:
-    text = _text(request)
+def add(root: Path, request: object, due: str = "", state: str = "todo", files: object = None) -> dict:
+    text, given = _text(request), attachments.find(root, files)
     if due:
         try:
             date.fromisoformat(due)
@@ -86,7 +88,15 @@ def add(root: Path, request: object, due: str = "", state: str = "todo") -> dict
         "id": secrets.token_hex(4), "title": first if len(first) <= 90 else first[:88].rsplit(" ", 1)[0] + "…", "request": text,
         "due": due, "state": state, "messages": [], "created": isoformat(),
     }
-    return _save(root, task)
+    _save(root, task)
+    if given:
+        task["files"] = _take(root, task["id"], given)
+        _save(root, task)
+    return task
+
+
+def _take(root: Path, task_id: str, given: list[Path]) -> list[str]:
+    return [f"{TASKS}/{task_id}/{one}" for one in attachments.move(given, folder(root, task_id), OWN_FILES)]
 
 
 def set_state(root: Path, task_id: str, state: str) -> dict:
@@ -108,7 +118,7 @@ def result(root: Path, task_id: str) -> str:
 
 def files(root: Path, task_id: str) -> list[str]:
     place = folder(root, task_id)
-    return sorted(one.name for one in place.iterdir() if one.is_file() and one.name not in {"task.json", RESULT, LOG}) if place.is_dir() else []
+    return sorted(one.name for one in place.iterdir() if one.is_file() and one.name not in OWN_FILES) if place.is_dir() else []
 
 
 # --- the conversation that does the work ----------------------------------------------------------
@@ -134,22 +144,23 @@ def start(root: Path, task_id: str, talks: Talks) -> dict:
     found = talk(root, task_id, talks)
     if found.items:
         return tell(root, task_id, "Hãy làm tiếp công việc này.", talks)
-    found.send(f"{render(root, task_id)}\n\nHãy làm công việc này theo hướng dẫn “Sổ việc” bạn đã có.", shown=task["request"])
+    found.send(f"{render(root, task_id)}\n\nHãy làm công việc này theo hướng dẫn “Sổ việc” bạn đã có.", shown=task["request"], files=task.get("files"))
     task["state"] = "doing"
     append_event(root, {"kind": "task", "result": "started", "task": task_id, "title": task["title"]})
     return _save(root, task)
 
 
-def tell(root: Path, task_id: str, message: object, talks: Talks) -> dict:
+def tell(root: Path, task_id: str, message: object, talks: Talks, files: object = None) -> dict:
     """The owner's reply goes to the conversation that did the work, so it remembers what came before."""
-    text = _text(message)
+    text, given = _text(message), attachments.find(root, files)
     task = load(root, task_id)
     found = talk(root, task_id, talks)
     if found.working:
         raise TaskError("Trợ lý đang làm việc này. Hãy nhắn khi nó làm xong.")
-    words = f"Chủ nhắn thêm cho công việc {task_id}:\n\n{text}\n\nLàm theo lời nhắn, rồi viết lại {TASKS}/{task_id}/{RESULT} thành bản mới nhất."
-    found.send(words if found.items else f"{render(root, task_id)}\n\n{words}", shown=text)
-    task["messages"].append({"at": isoformat(), "text": text})
+    names = _take(root, task_id, given) if given else []
+    words = f"Chủ nhắn thêm cho công việc {task_id}:\n\n{text}{attachments.explain(names)}\n\nLàm theo lời nhắn, rồi viết lại {TASKS}/{task_id}/{RESULT} thành bản mới nhất."
+    found.send(words if found.items else f"{render(root, task_id)}\n\n{words}", shown=text, files=names)
+    task["messages"].append({"at": isoformat(), "text": text, **({"files": names} if names else {})})
     task["state"] = "doing"
     return _save(root, task)
 
@@ -163,8 +174,8 @@ def delete(root: Path, task_id: str, talks: Talks) -> None:
 def render(root: Path, task_id: str) -> str:
     """What the assistant reads before working on a task."""
     task = load(root, task_id)
-    lines = [f"Công việc {task_id}, chủ giao lúc {task['created']}" + (f", hạn {task['due']}" if task["due"] else ""), "", task["request"]]
+    lines = [f"Công việc {task_id}, chủ giao lúc {task['created']}" + (f", hạn {task['due']}" if task["due"] else ""), "", task["request"] + attachments.explain(task.get("files") or [])]
     for one in task["messages"]:
-        lines += ["", f"Chủ nhắn thêm lúc {one['at']}:", one["text"]]
+        lines += ["", f"Chủ nhắn thêm lúc {one['at']}:", one["text"] + attachments.explain(one.get("files") or [])]
     lines += ["", f"Ghi kết quả vào {TASKS}/{task_id}/{RESULT}."]
     return "\n".join(lines)

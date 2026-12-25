@@ -15,16 +15,23 @@ import shutil
 import subprocess
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
+from factory import attachments
+from factory.account import load_model
 from factory.audit import append_event
-from factory.clock import isoformat
+from factory.clock import OWNER_TZ, isoformat
 from factory.outward import is_action, parse
 from factory.paths import REPO_ROOT
 from factory.state import load_state
+from factory.usage import record_windows, windows_from_event
 
 SETTINGS_FILE = "state/claude-settings.json"
 CHATS = "state/chats"
+CHAT_RE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{4}")
+MAX_CHATS = 200
+RECALLED = 30_000  # characters of an old conversation given back to a Claude Code that forgot it
 IDLE_SECONDS = {"chat": 900, "task": 120}
 STOP_SECONDS = 10
 MAX_TEXT = 20_000
@@ -96,12 +103,13 @@ def ask_view(request_id: str, tool: str, given: dict, reason: str) -> dict:
 
 def command(root: Path, session: str) -> list[str]:
     """Nothing the owner writes is ever part of this command; it all goes through standard input."""
+    model = load_model(root)
     program = shutil.which("claude")
     if not program:
         raise TalkError("Máy chưa có Claude Code. Hãy chạy lại lệnh cài đặt.")
     return [
         program, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-        "--permission-prompt-tool", "stdio", "--settings", str(root / SETTINGS_FILE), *(["--resume", session] if session else []),
+        "--permission-prompt-tool", "stdio", "--settings", str(root / SETTINGS_FILE), *(["--model", model] if model else []), *(["--resume", session] if session else []),
     ]
 
 
@@ -172,7 +180,8 @@ class Talk:
 
     # --- what the owner does --------------------------------------------------------------------
 
-    def send(self, text: str, shown: str = "") -> None:
+    def send(self, text: str, shown: str = "", files: list[str] | None = None) -> None:
+        """The files are only shown with the message; the text has to say where they are."""
         with self.changed:
             if self.asks:
                 raise TalkError("Trợ lý đang chờ bạn trả lời ở trên. Hãy trả lời trước rồi nhắn tiếp.")
@@ -181,7 +190,7 @@ class Talk:
             if not self.process or self.process.poll() is not None:
                 self._launch()
             self.working, self.sent = True, [*self.sent, text]
-            self._add("user", text=shown or text)
+            self._add("user", text=shown or text, **({"files": files} if files else {}))
             self._write({"type": "user", "message": {"role": "user", "content": text}})
 
     def answer(self, request_id: str, yes: bool, note: str = "", answers: object = None) -> None:
@@ -329,6 +338,8 @@ class Talk:
         elif kind == "control_cancel_request":
             self.asks.pop(message.get("request_id"), None)
             self._touch()
+        elif kind == "rate_limit_event":
+            record_windows(self.root, {"rate_limits": windows_from_event(message.get("rate_limit_info"))})
         elif kind == "result":
             self._result(message)
 
@@ -344,16 +355,23 @@ class Talk:
         text = str(message.get("result") or "").strip() or "\n".join(str(one) for one in message.get("errors") or [])
         failed = bool(message.get("is_error")) or message.get("subtype") != "success"
         if failed and self.session and self.sent and "No conversation found" in text + self.errors:
-            self._add("session", id="")  # Claude Code no longer has it: start again with the same words
+            self._add("session", id="")  # Claude Code no longer has it: start again with the same words and what was said
             words, self.process = self.sent[-1], None
             self._launch()
             self.sent = [words]
-            self._write({"type": "user", "message": {"role": "user", "content": words}})
+            self._write({"type": "user", "message": {"role": "user", "content": self._recall(words)}})
             return
         turn = next((index for index in range(len(self.items) - 1, -1, -1) if self.items[index]["kind"] == "user"), 0)
         if text and not failed and not any(one["kind"] == "said" for one in self.items[turn:]):
             self._add("said", text=text)  # built-in commands answer only here
         self._ended(not failed, text if failed and not self.halting else "")
+
+    def _recall(self, words: str) -> str:
+        last = max((index for index, one in enumerate(self.items) if one["kind"] == "user"), default=0)
+        before = "\n\n".join(f"{'Chủ' if one['kind'] == 'user' else 'Trợ lý'}: {one['text']}" for one in self.items[:last] if one["kind"] in {"user", "said"})
+        if not before or words.startswith("/"):
+            return words
+        return f"Cuộc trò chuyện này đã lâu nên bạn không còn nhớ. Dưới đây là phần đã trao đổi, lấy từ nhật ký:\n\n{before[-RECALLED:]}\n\nHết phần nhật ký. Chủ vừa nhắn tiếp:\n\n{words}"
 
     def _ended(self, ok: bool, problem: str) -> None:
         self.working, self.live, self.halting = False, "", False
@@ -372,13 +390,18 @@ class Talks:
 
     def __init__(self, root: Path) -> None:
         self.root, self.open, self.lock = root, {}, threading.Lock()
-        files = sorted((root / CHATS).glob("*.jsonl"))
-        self.chat_log = files[-1] if files else self._new_log()
+        files = self._logs()
+        self.chat_log = files[0] if files else self._new_log()
         self.closing = threading.Event()
         threading.Thread(target=self._rest, daemon=True).start()
 
     def _new_log(self) -> Path:
         return self.root / CHATS / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}.jsonl"
+
+    def _logs(self) -> list[Path]:
+        """Newest first, by when something was last said."""
+        found = [(one.stat().st_mtime, one.name, one) for one in (self.root / CHATS).glob("*.jsonl") if CHAT_RE.fullmatch(one.stem)]
+        return [one for _when, _name, one in sorted(found, reverse=True)]
 
     def protect(self, port: int) -> None:
         """Settings for these conversations only. Claude may not call this page or drive a browser: the answers here must come from the owner."""
@@ -406,6 +429,46 @@ class Talks:
             self.open.pop("chat", None)
             self.chat_log = self._new_log()
         old.close()
+
+    def chats(self) -> list[dict]:
+        """Every kept conversation, named after the first thing the owner said."""
+        found = []
+        for path in self._logs()[:MAX_CHATS]:
+            with contextlib.suppress(OSError, ValueError, TypeError, AttributeError), path.open(encoding="utf-8", errors="replace") as lines:
+                first = next((one for line in lines if (one := json.loads(line)).get("kind") == "user"), None)
+                if first:
+                    at = datetime.fromtimestamp(path.stat().st_mtime, OWNER_TZ)
+                    found.append({"id": path.stem, "title": str(first["text"])[:200], "at": isoformat(at), "open": path == self.chat_log})
+        return found
+
+    def _chat(self, name: object) -> Path:
+        path = self.root / CHATS / f"{name}.jsonl"
+        if not (isinstance(name, str) and CHAT_RE.fullmatch(name) and path.is_file()):
+            raise TalkError("Không tìm thấy cuộc trò chuyện này.")
+        return path
+
+    def open_chat(self, name: object) -> None:
+        """Brings an old conversation back. The next message continues it."""
+        path, now = self._chat(name), self.get("chat")
+        if now.working:
+            raise TalkError("Trợ lý đang trả lời trong cuộc trò chuyện hiện tại. Hãy đợi hoặc bấm Dừng trước.")
+        if path == now.log:
+            return
+        with self.lock:
+            self.open.pop("chat", None)
+            self.chat_log = path
+        now.close()
+
+    def delete_chat(self, name: object) -> None:
+        path = self._chat(name)
+        if path == self.chat_log:
+            if self.get("chat").working:
+                raise TalkError("Trợ lý đang trả lời trong cuộc trò chuyện này. Hãy đợi hoặc bấm Dừng trước.")
+            self.new_chat()
+        for item in Talk(self.root, path, "chat").items:
+            for one in item.get("files") or []:
+                attachments.forget(self.root, one)
+        path.unlink()
 
     def forget(self, key: str) -> None:
         with self.lock:

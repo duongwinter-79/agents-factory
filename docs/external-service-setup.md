@@ -168,7 +168,7 @@ Nếu bạn dùng gói Claude của công ty, quản trị viên có thể phả
 2. Khi bạn đồng ý, một khung màu đỏ hiện ra với đúng lá thư sắp gửi: người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi mới bấm **Đồng ý**.
 3. Trợ lý báo kết quả. Báo cáo ngày ghi lại số thao tác đã làm trong từng dịch vụ.
 
-Nếu chưa muốn cho gửi thư, bạn cứ để kill switch bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy tự chạy `kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.
+Nếu chưa muốn cho gửi thư, bạn cứ để kill switch bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy bấm **Cho phép gửi** ở trang **Cài đặt**, rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, hãy chạy `./kill-switch --off` trong terminal.
 
 Nội dung thư mà Trợ lý đọc được gửi đến Claude để xử lý.
 
@@ -176,6 +176,7 @@ Nội dung thư mà Trợ lý đọc được gửi đến Claude để xử lý
 
 - **Trợ lý không thấy Gmail:** mở trang **Kết nối** trong Sổ việc và bấm **Kiểm tra lại**. Kiểm tra xem Claude Code và trang claude.ai có dùng cùng một tài khoản không. Nếu máy đang đặt biến `ANTHROPIC_API_KEY`, Claude Code sẽ không dùng connector của tài khoản, nên bạn cần bỏ biến này.
 - **Bị yêu cầu đăng nhập lại:** mở https://claude.ai/customize/connectors rồi kết nối lại Gmail.
+- **Dịch vụ bạn cần không có trong danh sách:** bấm **Thêm dịch vụ khác** ở trang **Kết nối**, hoặc nhờ Trợ lý tìm địa chỉ chính thức.
 - **Muốn ngắt kết nối:** ngắt trên chính trang đó. Bạn cũng có thể thu hồi quyền trong phần bảo mật của tài khoản Google.
 
 Tài liệu tham khảo: https://code.claude.com/docs/en/mcp

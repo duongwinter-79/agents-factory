@@ -1,7 +1,8 @@
 """The owner's dashboard: a page served only to this machine, where they talk to Claude and answer it.
 
 Its key lives in this process and in the owner's browser tab, never in a file, because the assistant can read files.
-Another program can only ask this server to open the page for the owner. The page can turn sending off, not on.
+Another program can only ask this server to open the page for the owner. The page can turn sending off by itself; turning
+it on also takes a yes in a window of Windows itself, which no web page can press.
 """
 
 from __future__ import annotations
@@ -17,16 +18,18 @@ import time
 import urllib.parse
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory import connections, tasks
+from factory import account, assistant, attachments, connections, dialogs, learning, tasks
 from factory.audit import append_event, read_events
 from factory.files import write_whole
+from factory.folders import allow_folder, allowed_folders, forbid_folder, usual_folders
 from factory.install import machine_kind
 from factory.learning import AREAS, FACT_RE, coverage
 from factory.paths import GUIDELINES_FILE, KILL_SWITCH_FILE, WORK
-from factory.setup import load_profile, steps
+from factory.setup import load_profile, save_profile
 from factory.state import load_state, write_owner_state
 from factory.talk import ACTIONS, Talk, Talks
 
@@ -86,13 +89,12 @@ def knowledge(root: Path, _talks: Talks) -> dict:
     areas = []
     for key, area in AREAS.items():
         state = found.areas[key] if found else None
-        path = place / f"{key}.md"
         areas.append({
-            "key": key, "title": area.title, "ask": area.ask, "enough": bool(state and state.enough(area)),
-            "open": state.open if state else [], "text": path.read_text(encoding="utf-8-sig") if path.is_file() else "",
+            "key": key, "title": area.title, "ask": area.ask, "enough": bool(state and state.enough(area)), "optional": not area.needed,
+            "lines": learning.read_lines(place / f"{key}.md"),
         })
     guide = root / GUIDELINES_FILE
-    return {"ready": bool(found and found.ready), "started": bool(found), "areas": areas,
+    return {"ready": bool(found and found.ready), "started": bool(found), "areas": areas, "draft": learning.draft(root),
             "guidelines": guide.read_text(encoding="utf-8-sig") if guide.is_file() else ""}
 
 
@@ -106,6 +108,8 @@ def activity(root: Path) -> list[dict]:
             text = "Cho phép thao tác thật" if done == "off" else "Dừng mọi thao tác thật"
         elif kind == "knowledge_accepted":
             text = "Lưu hiểu biết mới về công việc của bạn"
+        elif kind == "knowledge_changed":
+            text = {"added": "Bạn thêm vào hiểu biết: ", "removed": "Bạn xóa bớt hiểu biết: "}.get(str(done), "Bạn sửa hiểu biết: ") + str(one.get("area"))
         elif kind == "task":
             text = ("Giao việc: " if done == "started" else "Xong việc: ") + str(one.get("title"))
         elif kind == "approval":
@@ -116,6 +120,32 @@ def activity(root: Path) -> list[dict]:
         if len(shown) == 100:
             break
     return shown
+
+
+def settings(root: Path, _talks: Talks) -> dict:
+    profile, folders = load_profile(root), allowed_folders(root)
+    here = machine_kind() == "windows"
+    return {
+        "name": profile.get("name", ""), "work": profile.get("work", ""), "model": account.load_model(root), "windows": here,
+        "folders": [str(one) for one in folders], "usual": [str(one) for one in usual_folders() if one.resolve() not in folders],
+        "links": {kind: assistant.has_links(kind) for kind in assistant.PLACES} if here else {},
+    }
+
+
+def claude(root: Path, _talks: Talks) -> dict:
+    with ThreadPoolExecutor() as pool:  # each question starts Claude Code, which takes seconds
+        version, signed_in, more = pool.submit(connections.claude_version), pool.submit(connections.signed_in), pool.submit(account.ask, root)
+        return {"version": ".".join(str(one) for one in version.result() or ()), "signed_in": signed_in.result(), **more.result()}
+
+
+def services(_root: Path, talks: Talks) -> dict:
+    talks.refresh()  # the owner may just have connected one
+    found = connections.list_connections()
+    known = [
+        {"key": key, "title": one.title, "use": one.use, "state": connections.service_state(key, found)}
+        for key, one in connections.SERVICES.items()
+    ]
+    return {"asked": found is not None, "services": known, "others": connections.others(found or [])}
 
 
 # --- what the page can do -------------------------------------------------------------------------
@@ -138,7 +168,7 @@ def _talk(root: Path, key: str, talks: Talks) -> Talk:
 def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
     parts = path.removeprefix("/api/").split("/")
     if parts == ["tasks"]:
-        task = tasks.add(root, given.get("request"), str(given.get("due") or ""))
+        task = tasks.add(root, given.get("request"), str(given.get("due") or ""), files=given.get("files"))
         if given.get("start"):
             try:
                 tasks.start(root, task["id"], talks)
@@ -151,7 +181,7 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         if what == "start":
             tasks.start(root, task_id, talks)
         elif what == "tell":
-            tasks.tell(root, task_id, given.get("text"), talks)
+            tasks.tell(root, task_id, given.get("text"), talks, given.get("files"))
         elif what in {"done", "review"}:
             tasks.set_state(root, task_id, what)
         elif what == "folder":
@@ -169,34 +199,109 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         elif parts[2] == "stop":
             talk.stop()
         elif parts[2] == "send" and parts[1] == "chat":
-            talk.send(tasks._text(given.get("text")))
+            files = [one.relative_to(root).as_posix() for one in attachments.find(root, given.get("files"))]
+            text = tasks._text(given.get("text") or ("Bạn xem giúp tôi tài liệu gửi kèm." if files else ""))
+            talk.send(text + attachments.explain(files), shown=text, files=files)
         elif parts[2] == "new" and parts[1] == "chat":
             talks.new_chat()
+        elif parts[2] == "open" and parts[1] == "chat":
+            talks.open_chat(given.get("id"))
+        elif parts[2] == "delete" and parts[1] == "chat":
+            talks.delete_chat(given.get("id"))
         else:
             raise tasks.TaskError("Không có thao tác này.")
         return {}
     if parts == ["sending-off"]:
         write_owner_state(root, KILL_SWITCH_FILE, "on\n", "owner")
         append_event(root, {"kind": "kill_switch", "result": "on", "actor": "owner"})
-    elif parts == ["connect"] and given.get("service") in connections.SERVICES:
-        message = connections.connect(str(given["service"]))
+    elif parts == ["connect"]:
+        message = connections.connect(_words(given, "service"), _words(given, "url") or None)
         talks.refresh()
         return {"message": message}
+    elif parts == ["connections-page"]:
+        webbrowser.open(connections.CONNECTORS_PAGE)
+    elif parts == ["files", "remove"]:
+        attachments.forget(root, _words(given, "ref"))
+    elif parts[0] == "knowledge":
+        _change_knowledge(root, parts[1:], given, talks)
+    elif parts[0] == "settings":
+        _change_setting(root, parts[1:], given, talks)
     else:
         raise tasks.TaskError("Không có thao tác này.")
     return {}
 
 
-def setup_steps(root: Path, talks: Talks) -> dict:
-    talks.refresh()  # the owner may just have connected a service
-    return {"steps": [vars(one) for one in steps(root)], "services": list(connections.SERVICES)}
+def _words(given: dict, key: str) -> str:
+    value = given.get(key)
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _change_knowledge(root: Path, parts: list[str], given: dict, talks: Talks) -> None:
+    if parts == ["guidelines"]:
+        learning.save_guidelines(root, _words(given, "text"))
+    elif parts in (["accept"], ["discard"]):
+        if talks.get("chat").working:
+            raise tasks.TaskError("Trợ lý còn đang làm trong cuộc trò chuyện. Hãy đợi nó xong rồi quyết định.")
+        learning.accept(root) if parts == ["accept"] else learning.discard(root)
+    elif len(parts) == 2 and parts[1] == "add":
+        learning.add_facts(root, parts[0], _words(given, "text"))
+    elif len(parts) == 2 and parts[1] == "change":
+        learning.change_line(root, parts[0], _words(given, "line"), _words(given, "text"))
+    else:
+        raise tasks.TaskError("Không có thao tác này.")
+    talks.refresh()  # Claude reads what it knows when it starts
+
+
+def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> None:
+    if parts == ["profile"]:
+        save_profile(root, name=_words(given, "name"), work=_words(given, "work"))
+    elif parts == ["model"]:
+        account.save_model(root, given.get("value"))
+        talks.refresh()
+    elif parts == ["allow-folder"]:
+        allow_folder(root, _words(given, "folder"))
+    elif parts == ["forbid-folder"]:
+        forbid_folder(root, _words(given, "folder"))
+    elif len(parts) == 1 and parts[0] in assistant.PLACES:
+        assistant.set_links(root, parts[0], given.get("on") is True)
+    else:
+        raise tasks.TaskError("Không có thao tác này.")
+
+
+# --- what a person has to confirm in a window outside the page ------------------------------------
+
+
+def allow_sending(root: Path) -> dict:
+    if machine_kind() != "windows":
+        raise tasks.TaskError("Trên máy này, bạn hãy tự chạy ./kill-switch --off trong terminal để cho phép gửi.")
+    more = "\n\nBạn đang ở chế độ chính thức (production), nên Trợ lý còn tự trả lời những câu hỏi thường gặp mà không hỏi bạn." if load_state(root).mode == "production" else ""
+    if not dialogs.confirm_box("Trợ lý: cho phép gửi", (
+        "Cho phép Trợ lý gửi thư và thay đổi dữ liệu trong các dịch vụ đã kết nối?\n\n"
+        f"Trước mỗi lần gửi hoặc thay đổi, Trợ lý vẫn dừng lại để hỏi bạn.{more}\n\n"
+        "Bấm Yes (Có) để cho phép. Nếu bạn không vừa bấm nút này trong Sổ việc, hãy bấm No (Không)."
+    )):
+        return {"warning": "Chưa thay đổi gì. Trợ lý vẫn chỉ đọc và soạn."}
+    write_owner_state(root, KILL_SWITCH_FILE, "off\n", "owner")
+    append_event(root, {"kind": "kill_switch", "result": "off", "actor": "owner"})
+    return {"message": "Đã cho phép gửi. Trợ lý vẫn hỏi bạn trước mỗi lần."}
+
+
+def pick_folder(root: Path) -> dict:
+    folder = dialogs.pick_folder("Chọn thư mục tài liệu cho Trợ lý xem")
+    return {"message": f"Đã cho phép xem: {allow_folder(root, folder)}"} if folder else {}
+
+
+WINDOWS = {"/api/sending-on": allow_sending, "/api/settings/pick-folder": pick_folder}
 
 
 VIEWS = {
     "/api/overview": overview,
     "/api/knowledge": knowledge,
     "/api/activity": lambda root, _talks: {"events": activity(root)},
-    "/api/setup": setup_steps,
+    "/api/connections": services,
+    "/api/settings": settings,
+    "/api/claude": claude,
+    "/api/chats": lambda _root, talks: {"chats": talks.chats()},
 }
 
 
@@ -261,7 +366,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         local = self._local() and self.path in {"/api/open", "/api/quit"}
         if not (local or self._allowed() or (self._here() and self.path == "/api/enter")):
+            self._skip()
             return self._json(403, {"error": CLOSED})
+        path, _, query = self.path.partition("?")
+        if path == "/api/files":
+            return self._answer(lambda: self._receive(dict(urllib.parse.parse_qsl(query)).get("name", "")))
         try:
             size = int(self.headers.get("Content-Length") or 0)
             if not 0 <= size <= MAX_BODY:
@@ -282,10 +391,38 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=self.server.shutdown).start()
             return None
 
+        if self.path in WINDOWS:
+            return self._answer(lambda: self._in_a_window(WINDOWS[self.path]))
+
         def run() -> dict:
             with self.server.lock:  # one change at a time
                 return act(self.server.root, self.path, given, self.server.talks)
         return self._answer(run)
+
+    def _skip(self) -> None:
+        """Windows may cut the connection before the answer arrives when a request was not read to its end."""
+        size = self.headers.get("Content-Length") or "0"
+        if size.isdigit() and int(size) <= MAX_BODY:
+            self.rfile.read(int(size))
+
+    def _receive(self, name: str) -> dict:
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = 0
+        if size > attachments.MAX_BYTES:
+            self.close_connection = True
+            raise attachments.AttachmentError(f"File {name} lớn hơn {attachments.MAX_BYTES // 1024 // 1024} MB.")
+        return attachments.save(self.server.root, name, self.rfile.read(max(size, 0)))
+
+    def _in_a_window(self, run) -> dict:
+        """Waits for a person, so it must not hold up the rest of the page. One window at a time."""
+        if not self.server.window.acquire(blocking=False):
+            raise tasks.TaskError("Một hộp xác nhận đang mở trên màn hình. Hãy trả lời hộp đó trước.")
+        try:
+            return run(self.server.root)
+        finally:
+            self.server.window.release()
 
     def _answer(self, make) -> None:
         try:
@@ -303,6 +440,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, root: Path, port: int = PORT) -> None:
         self.root, self.key, self.lock, self.build = root, secrets.token_urlsafe(24), threading.Lock(), _build()
+        self.window = threading.Lock()
         self.tickets: dict[str, float] = {}
         self.talks = Talks(root)
         try:

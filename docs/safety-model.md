@@ -25,10 +25,12 @@ Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Int
 - Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
 - Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi khung vừa hiện ra. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
 - Trợ lý không tự bấm các nút đó được. Trong các cuộc trò chuyện của Sổ việc, Claude bị cấm gọi địa chỉ của trang, cấm điều khiển trình duyệt và cấm điều khiển màn hình.
-- Trang có nút chặn gửi, nhưng không có nút cho phép gửi. Muốn cho phép lại, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
+- Nút **Dừng gửi** có tác dụng ngay. Nút **Cho phép gửi** thì chưa đủ: Windows hiện thêm một hộp xác nhận nằm ngoài trang, mặc định chọn **Không**, và coi như bạn từ chối nếu sau hai phút chưa có câu trả lời. Nhờ vậy, dù có ai điều khiển được trang thì cũng chưa cho phép gửi được. Trên máy Mac và Linux, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
+- Tài liệu bạn gửi kèm được chép vào `inbox/` hoặc `tasks/` trên máy, và nội dung được gửi đến Claude khi Trợ lý đọc. Trang chỉ nhận những loại tài liệu đọc được, không nhận chương trình.
+- Nội dung các cuộc trò chuyện được lưu trong `state/` trên máy để bạn mở lại. Khi bạn xóa một cuộc trò chuyện trong **Lịch sử**, bản lưu của Sổ việc bị xóa, nhưng Claude Code còn giữ bản riêng của nó trong thư mục người dùng.
 - Những lệnh chỉ xem của Trợ lý, việc ghi kết quả vào `tasks/` và các skill có sẵn được chạy mà không hỏi. Những lệnh khác trên máy vẫn hỏi theo thiết lập Claude Code của bạn.
 
-Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude bị dụ tự đồng ý. Chúng không ngăn được một phần mềm độc hại đang chạy bằng tài khoản máy tính của bạn, vì phần mềm đó có thể đọc bộ nhớ, bấm chuột thay bạn hoặc dùng thẳng tài khoản Claude của bạn. Quy tắc cấm lệnh cũng chỉ nhận ra địa chỉ viết theo cách thông thường. Vì vậy, chốt chính vẫn là khóa của trang.
+Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude bị dụ tự đồng ý. Chúng không ngăn được một phần mềm độc hại đang chạy bằng tài khoản máy tính của bạn, vì phần mềm đó có thể đọc bộ nhớ, bấm chuột thay bạn, kể cả trong hộp xác nhận của Windows, hoặc dùng thẳng tài khoản Claude của bạn. Quy tắc cấm lệnh cũng chỉ nhận ra địa chỉ viết theo cách thông thường. Vì vậy, chốt chính vẫn là khóa của trang.
 
 ## Khi Trợ lý tìm hiểu công việc của bạn
 
@@ -60,7 +62,7 @@ Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi l
 
 ## Những gì chưa ngăn được
 
-Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/` và `queue/approvals/`. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
+Muốn duyệt câu trả lời trên Page, phải có người trực tiếp thao tác trong terminal. Muốn tắt kill switch, phải có người trả lời hộp xác nhận của Windows hoặc gõ mã trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/` và `queue/approvals/`. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
 Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 
@@ -77,7 +79,9 @@ Lệnh `promote-check` yêu cầu:
 
 ## Xem phần trăm hạn mức đã dùng
 
-Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `statusLine`. Nếu muốn Trợ lý đọc được số liệu này, hãy thêm đoạn sau vào `.claude/settings.local.json`:
+Trang **Cài đặt** của Sổ việc hiện phần trăm hạn mức 5 giờ và 7 ngày. Bạn không phải cài thêm gì, và việc xem số liệu này không gửi tin nhắn nào đến Claude.
+
+Nếu bạn chỉ dùng terminal, Claude Code cung cấp số liệu này thông qua `statusLine`. Hãy thêm đoạn sau vào `.claude/settings.local.json`:
 
 ```json
 {

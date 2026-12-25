@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import webbrowser
 from dataclasses import dataclass
-from pathlib import Path
 
 CONNECTORS_PAGE = "https://claude.ai/customize/connectors"
 # `claude mcp add --web` opens the connect page for one service.
@@ -27,6 +26,7 @@ SERVICES = {
     "google-drive": Service("Google Drive", "https://drivemcp.googleapis.com/mcp/v1", "drive", "tìm và đọc tài liệu trên Drive"),
     "meta-ads": Service("Quảng cáo Meta", "https://mcp.facebook.com/ads", "mcp.facebook.com/ads", "xem và quản lý quảng cáo Facebook, Instagram"),
 }
+NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 LINE_RE = re.compile(r"^(?P<name>.+?): (?P<target>\S+).* - (?P<status>.+)$")
 
 
@@ -34,27 +34,28 @@ class ConnectionProblem(ValueError):
     pass
 
 
-def _claude(*args: str, timeout: int = 60, cwd: Path | None = None) -> subprocess.CompletedProcess | None:
+def run_claude(*args: str, timeout: int = 60, words: str | None = None) -> subprocess.CompletedProcess | None:
+    """None when it is missing, fails to start or takes too long."""
     program = shutil.which("claude")
     if not program:
         return None
     try:
         return subprocess.run(
             [program, *args], check=False, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=timeout, cwd=cwd, stdin=subprocess.DEVNULL,
+            timeout=timeout, **({"stdin": subprocess.DEVNULL} if words is None else {"input": words}),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
 
 
 def claude_version() -> tuple[int, ...] | None:
-    done = _claude("--version", timeout=15)
+    done = run_claude("--version", timeout=15)
     match = re.search(r"(\d+)\.(\d+)\.(\d+)", done.stdout) if done else None
     return tuple(int(one) for one in match.groups()) if match else None
 
 
 def signed_in() -> bool:
-    done = _claude("auth", "status", timeout=20)
+    done = run_claude("auth", "status", timeout=20)
     return bool(done and done.returncode == 0)
 
 
@@ -70,7 +71,7 @@ def parse_list(text: str) -> list[dict]:
 
 def list_connections() -> list[dict] | None:
     """None when Claude Code cannot be asked."""
-    done = _claude("mcp", "list")
+    done = run_claude("mcp", "list")
     return parse_list(done.stdout) if done and done.returncode == 0 else None
 
 
@@ -82,6 +83,15 @@ def service_state(key: str, connections: list[dict] | None) -> str:
     return "connected" if "connected" in states else states[0] if states else "not_connected"
 
 
+def others(found: list[dict]) -> list[dict]:
+    """Connected services this program has no special text for."""
+    matches = [one.match for one in SERVICES.values()]
+    return [
+        {"name": one["name"].removeprefix("claude.ai "), "state": one["state"]}
+        for one in found if not any(match in f"{one['name']} {one['url']}".lower() for match in matches)
+    ]
+
+
 def connect(name: str, url: str | None = None) -> str:
     """Open the page where the owner connects one service. Nothing secret passes through here."""
     service = SERVICES.get(name)
@@ -90,11 +100,13 @@ def connect(name: str, url: str | None = None) -> str:
         raise ConnectionProblem(f"Trợ lý chưa biết địa chỉ của {name}. Các dịch vụ có sẵn: {', '.join(SERVICES)}.")
     if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::\d+)?(?:/[\w./-]*)?", address):
         raise ConnectionProblem("Địa chỉ kết nối phải bắt đầu bằng https:// và không chứa thông tin bí mật.")
+    if not NAME_RE.fullmatch(name):
+        raise ConnectionProblem("Tên dịch vụ chỉ gồm chữ không dấu, số và dấu gạch ngang, ví dụ lich-lam-viec.")
     title = service.title if service else name
     version = claude_version()
     if version is None:
         raise ConnectionProblem("Máy chưa có Claude Code.")
-    done = _claude("mcp", "add", "--web", name, address) if version >= WEB_ADD_VERSION else None
+    done = run_claude("mcp", "add", "--web", name, address) if version >= WEB_ADD_VERSION else None
     if done and done.returncode == 0:
         return (done.stdout or done.stderr).strip()
     webbrowser.open(CONNECTORS_PAGE)

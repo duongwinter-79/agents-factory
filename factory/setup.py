@@ -125,8 +125,8 @@ def steps(root: Path) -> list[Step]:
     found.append(Step(
         "sending", "Cho phép thao tác thật", "done" if off else "todo",
         "Trợ lý được gửi và thay đổi, sau khi bạn đồng ý từng lần." if off
-        else "Kill switch đang bật, nên Trợ lý chỉ đọc và soạn nháp. Để cho phép, bạn tự chạy "
-        "`kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.",
+        else "Kill switch đang bật, nên Trợ lý chỉ đọc và soạn nháp. Để cho phép, bạn tự bấm "
+        "**Cho phép gửi** ở trang **Cài đặt** của Sổ việc.",
     ))
     return found
 

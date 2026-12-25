@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from factory.audit import append_event
+from factory.clock import now
+from factory.files import write_whole
 from factory.paths import GUIDELINES_FILE, LEARNING, WORK
 
 
@@ -108,6 +110,99 @@ def coverage(folder: Path) -> Coverage:
         rehearsed=len(results),
         failed=[one.group(2) for one in results if one.group(1).lower() != "đạt"],
     )
+
+
+def read_lines(path: Path) -> list[dict]:
+    """Every line the assistant works from, as the owner reads and corrects it."""
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return []
+    found = []
+    for line in (one.strip() for one in text.splitlines()):
+        if not line or line.startswith("#"):
+            continue
+        fact = FACT_RE.match(line)
+        if match := OPEN_RE.match(line):
+            found.append({"kind": "open", "text": match.group(1), "line": line})
+        elif match := LATER_RE.match(line):
+            found.append({"kind": "later", "text": match.group(1), "line": line})
+        elif fact:
+            found.append({"kind": "fact", "text": fact["text"], "source": fact["source"].strip(), "line": line})
+        else:
+            found.append({"kind": "other", "text": line.removeprefix("- "), "line": line})
+    return found
+
+
+def _owner_line(text: str) -> str:
+    return f"- {' '.join(text.split())} [nguồn: chủ, {now():%d/%m/%Y}]"
+
+
+def _areas(root: Path, key: str) -> list[Path]:
+    """What is in use and, while the assistant is learning, its working copy, so saving that later keeps the owner's change."""
+    if key not in AREAS:
+        raise ValueError("Không có phần hiểu biết này.")
+    return [root / WORK / f"{key}.md", *([root / LEARNING / f"{key}.md"] if (root / LEARNING).is_dir() else [])]
+
+
+def add_facts(root: Path, key: str, text: str) -> None:
+    lines = [_owner_line(one) for one in text.splitlines() if one.strip()]
+    if not lines:
+        raise ValueError("Hãy viết nội dung trước.")
+    for path in _areas(root, key):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        before = path.read_text(encoding="utf-8-sig").rstrip() if path.is_file() else f"# {AREAS[key].title}\n"
+        write_whole(path, "\n".join([before, *lines]) + "\n")
+    append_event(root, {"kind": "knowledge_changed", "result": "added", "area": AREAS[key].title, "actor": "owner"})
+
+
+def change_line(root: Path, key: str, line: str, text: str) -> None:
+    """The owner's own words replace a line, also an open question. No words remove it."""
+    changed = False
+    for path in _areas(root, key):
+        rows = path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []
+        at = next((index for index, one in enumerate(rows) if one.strip() == line), None)
+        if at is None:
+            continue
+        rows[at:at + 1] = [_owner_line(text)] if text.strip() else []
+        write_whole(path, "\n".join(rows) + "\n")
+        changed = True
+    if not changed:
+        raise ValueError("Nội dung này vừa thay đổi. Hãy xem lại rồi sửa.")
+    append_event(root, {"kind": "knowledge_changed", "result": "changed" if text.strip() else "removed", "area": AREAS[key].title, "actor": "owner"})
+
+
+def save_guidelines(root: Path, text: str) -> None:
+    if not text.strip():
+        raise ValueError("Hướng dẫn làm việc không được để trống.")
+    for path in (root / GUIDELINES_FILE, *([root / LEARNING / "guidelines.md"] if (root / LEARNING).is_dir() else [])):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_whole(path, text.replace("\r\n", "\n").rstrip() + "\n")
+    append_event(root, {"kind": "knowledge_changed", "result": "changed", "area": "Hướng dẫn làm việc", "actor": "owner"})
+
+
+def draft(root: Path) -> dict | None:
+    """What the assistant wants to save, compared with what it uses now. None when there is nothing to decide."""
+    folder = root / LEARNING
+    if not folder.is_dir():
+        return None
+    areas = []
+    for key, area in AREAS.items():
+        old, new = ([one["line"] for one in read_lines(place / f"{key}.md")] for place in (root / WORK, folder))
+        areas.append({
+            "title": area.title, "added": [one for one in read_lines(folder / f"{key}.md") if one["line"] not in old],
+            "removed": [one for one in read_lines(root / WORK / f"{key}.md") if one["line"] not in new],
+        })
+    areas = [one for one in areas if one["added"] or one["removed"]]
+    texts = [path.read_text(encoding="utf-8-sig").strip() if path.is_file() else "" for path in (folder / "guidelines.md", root / GUIDELINES_FILE)]
+    if not areas and texts[0] == texts[1]:
+        return None
+    return {"areas": areas, "guidelines": texts[0] if texts[0] != texts[1] else "", "ready": coverage(folder).ready}
+
+
+def discard(root: Path) -> None:
+    if (root / LEARNING).is_dir():
+        shutil.rmtree(root / LEARNING)
 
 
 def begin(root: Path) -> Path:

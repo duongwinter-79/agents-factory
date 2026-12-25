@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import threading
+from datetime import datetime
 from pathlib import Path
 
 from factory.clock import isoformat, now, today_iso
@@ -8,6 +10,7 @@ from factory.paths import USAGE_FILE
 from factory.state import Limits
 
 SUGGEST_AFTER_ROUNDS = 3
+LOCK = threading.Lock()
 
 
 def usage_path(root: Path) -> Path:
@@ -72,14 +75,40 @@ def _windows(rate_limits: dict) -> dict:
     return found
 
 
+def windows_from_event(info: object) -> dict:
+    """The shape a running conversation reports: unifiedWindows.five_hour.utilization, 0 to 1."""
+    given = info.get("unifiedWindows") if isinstance(info, dict) else None
+    return {
+        name: {"used_percentage": round(one["utilization"] * 100, 1), "resets_at": one.get("resetsAt")}
+        for name, one in (given if isinstance(given, dict) else {}).items()
+        if isinstance(one, dict) and isinstance(one.get("utilization"), (int, float))
+    }
+
+
+def windows_from_answer(limits: object) -> dict:
+    """The shape Claude Code answers with when asked: five_hour.utilization, 0 to 100, and a date as text."""
+    found = {}
+    for name in ("five_hour", "seven_day"):
+        one = limits.get(name) if isinstance(limits, dict) else None
+        if not isinstance(one, dict) or not isinstance(one.get("utilization"), (int, float)):
+            continue
+        try:
+            resets_at = datetime.fromisoformat(str(one.get("resets_at"))).timestamp()
+        except ValueError:
+            resets_at = None
+        found[name] = {"used_percentage": one["utilization"], "resets_at": resets_at}
+    return found
+
+
 def record_windows(root: Path, payload: object) -> dict:
     """Keep only the latest reading. A status line reports often and has no token count per run."""
     rate_limits = payload.get("rate_limits") if isinstance(payload, dict) else None
     found = _windows(rate_limits) if isinstance(rate_limits, dict) else {}
     if found:
-        data = load_usage(root)
-        data["latest_windows"] = {"at": isoformat(), **found}
-        save_usage(root, data)
+        with LOCK:  # several conversations may report at once
+            data = load_usage(root)
+            data["latest_windows"] = {"at": isoformat(), **found}
+            save_usage(root, data)
     return found
 
 

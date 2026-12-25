@@ -34,6 +34,7 @@ while True:
         out(type="result", subtype="error_during_execution", is_error=True, errors=["No conversation found with session ID: gone"])
         sys.exit(1)
     out(type="system", subtype="init", session_id=session or "new-session")
+    out(type="rate_limit_event", rate_limit_info={"unifiedWindows": {"five_hour": {"utilization": 0.25, "resetsAt": 4000000000}}})
     ok = True
     if "GỬI" in words:
         answer = ask("mcp__claude_ai_Gmail__send_message", {"to": ["a@example.com"], "subject": "Chào", "body": "Nội dung thư"})

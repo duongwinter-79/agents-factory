@@ -27,7 +27,7 @@ Trợ lý sẽ dẫn bạn đi từng bước:
 
 Ở bước cuối, Trợ lý đọc những tài liệu bạn đồng ý cho đọc, tìm thêm trên Internet khi cần, hỏi bạn phần còn thiếu và làm thử vài việc. Sau đó, nó tóm tắt những gì đã hiểu, cho biết như vậy đã đủ chưa, và chỉ lưu lại khi bạn xác nhận.
 
-Nếu dừng giữa chừng, bạn cứ mở lại Sổ việc và bấm **Làm bước này** ở trang **Kết nối**. Trợ lý sẽ làm tiếp từ bước còn thiếu.
+Nếu dừng giữa chừng, bạn cứ mở lại Sổ việc và bấm **Mở hướng dẫn** ở trang **Cài đặt**. Trợ lý sẽ làm tiếp từ bước còn thiếu.
 
 ## Giao việc và xem kết quả trong Sổ việc
 
@@ -37,9 +37,16 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `tro-ly.cmd` để mở **Sổ
 - **Trò chuyện:** hỏi nhanh, bàn bạc, cài đặt hoặc cho Trợ lý biết thêm về công việc của bạn. Bạn thấy câu trả lời ngay khi Trợ lý đang viết, xem được từng bước nó làm, và bấm **Dừng** lúc nào cũng được. Việc cần kết quả để xem lại thì nên giao ở trang **Công việc**.
 - **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách. Màu đỏ là việc phải có bạn mới chạy tiếp, màu vàng là kết quả hoặc câu hỏi để bạn xem.
 - **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đánh dấu xong**.
-- **Hiểu biết, Kết nối, Nhật ký:** xem Trợ lý hiểu gì về công việc của bạn, còn bước cài đặt nào chưa xong, và Trợ lý đã thay đổi gì trong các dịch vụ thật.
+- **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh và file văn bản, mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
+- **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
+- **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
+- **Kết nối:** xem những dịch vụ Trợ lý dùng được và kết nối thêm.
+- **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
+- **Cài đặt:** cho phép hoặc dừng gửi, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
 
-Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một khung màu đỏ hiện ra với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác. Trang này chặn được mọi thao tác gửi, nhưng chưa bật lại được; muốn cho phép lại, bạn tắt kill switch trong terminal.
+Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một khung màu đỏ hiện ra với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác.
+
+Nếu bạn chưa cho phép gửi khi cài đặt, Trợ lý chỉ đọc và soạn. Muốn cho gửi thật, bạn bấm **Cho phép gửi** ở trang **Cài đặt**, rồi xác nhận lần nữa trong hộp của Windows. Muốn dừng, bạn bấm **Dừng gửi**, và mọi thao tác gửi bị chặn ngay. Trên máy Mac và Linux chưa có hộp xác nhận này, nên bạn cho phép gửi bằng lệnh `./kill-switch --off` trong terminal.
 
 ## Mở, dừng và cho tự khởi động
 
@@ -57,7 +64,7 @@ Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đ�
 - Nếu Trợ lý đang làm dở một việc, nó vẫn làm tiếp sau khi bạn đóng trang. Khi cần bạn đồng ý, nó dừng lại và chờ.
 - Khi bạn tắt máy, Trợ lý cũng dừng. Lần sau mở lại, việc đang làm dở nằm trong nhóm **Cần bạn**, và bạn bấm **Làm tiếp**.
 - Mỗi lần mở, Sổ việc dùng một khóa mới. Nếu một trang cũ báo **Hãy mở lại trang này bằng biểu tượng Trợ lý**, bạn cứ đóng trang đó và bấm biểu tượng.
-- Sau khi Trợ lý lưu hiểu biết mới, hãy bấm **Cuộc trò chuyện mới** để nó áp dụng đầy đủ.
+- Khi bạn đổi hiểu biết, mô hình hay thư mục tài liệu, Trợ lý áp dụng từ tin nhắn tiếp theo.
 - Nếu bạn quen dùng terminal, bạn vẫn có thể chạy `claude` trong thư mục này. Đó là một cuộc trò chuyện riêng, không hiện trong Sổ việc.
 - Biểu tượng trỏ đến thư mục này. Nếu bạn chuyển thư mục đi chỗ khác, hãy chạy lại `tro-ly.cmd --icon on`, và cả `--startup on` nếu bạn đang dùng.
 
@@ -68,7 +75,7 @@ Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đ�
 - **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
 - **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.
 
-Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 
@@ -111,12 +118,12 @@ macOS hoặc Linux:
 - **`tro-ly`** mở Sổ việc để bạn giao việc và xem kết quả.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
 - **`approve`** hiện lần lượt từng bản nháp trả lời trên Page và yêu cầu bạn gõ mã để duyệt.
-- **`kill-switch --off`** tắt kill switch để cho phép gửi.
+- **`kill-switch --off`** tắt kill switch để cho phép gửi, giống nút **Cho phép gửi** ở trang **Cài đặt**.
 - **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
 
-Riêng việc duyệt câu trả lời trên Page và tắt kill switch, bạn phải tự làm trong terminal của mình, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
+Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn phải tự làm, không thể nhờ Trợ lý làm hộ. Câu trả lời trên Page hiện chỉ duyệt được trong terminal. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
-Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy bấm **Cập nhật hiểu biết** ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
+Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy sửa ngay ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
 
 Nếu bạn dùng câu trả lời mẫu cho Page Facebook, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
 

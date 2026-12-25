@@ -131,7 +131,7 @@ def _ask_sending(root: Path, term: Terminal) -> None:
     if term.yes("Cho phép thao tác thật?"):
         write_owner_state(root, KILL_SWITCH_FILE, "off\n", "owner")
         append_event(root, {"kind": "kill_switch", "result": "off", "actor": "owner"})
-        term.say("- Đã cho phép. Muốn dừng tất cả, chạy kill-switch.cmd --on hoặc ./kill-switch --on.")
+        term.say("- Đã cho phép. Muốn dừng, bấm Dừng gửi ở trang Cài đặt của Sổ việc.")
     else:
         term.say("- Trợ lý sẽ chỉ đọc và soạn nháp. Bạn có thể đổi ý bằng cách chạy lại lệnh này.")
 

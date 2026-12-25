@@ -329,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"- Chế độ: {label(MODES, state.mode)}")
         if state.kill_switch_on:
             print("- Mọi thao tác gửi, đăng bài, chuyển tiếp, xóa và thay đổi quảng cáo đều đang bị chặn.")
-            print("- Chỉ chủ máy mới tắt được, bằng cách chạy `kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.")
+            print("- Chỉ chủ máy mới tắt được, ở trang **Cài đặt** của Sổ việc, hoặc bằng cách chạy `kill-switch.cmd --off` hay `./kill-switch --off` trong terminal.")
         else:
             print("- Trợ lý có thể gửi. Để dừng gửi, chạy `kill-switch.cmd --on` hoặc `./kill-switch --on`.")
         return 0

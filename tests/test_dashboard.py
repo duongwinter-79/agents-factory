@@ -11,11 +11,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from factory import dashboard, talk, tasks
+from factory import account, attachments, connections, dashboard, learning, talk, tasks
 from factory.audit import read_events
+from factory.folders import check_allowed
 from factory.init import ensure_local_skeleton
 from factory.paths import REPO_ROOT
 from factory.state import load_state
+from factory.usage import latest_percents
 
 FAKE = Path(__file__).parent / "fake_claude.py"
 
@@ -41,10 +43,12 @@ class Base(unittest.TestCase):
 
     def until(self, test, one: talk.Talk) -> talk.Talk:
         end = time.monotonic() + 20
-        while not test(one):
+        while True:
+            with one.changed:  # as the page does, never halfway through a change
+                if test(one):
+                    return one
             self.assertLess(time.monotonic(), end, f"{one.items} {one.errors}")
             time.sleep(0.01)
-        return one
 
     def finish(self, one: talk.Talk) -> talk.Talk:
         return self.until(lambda it: not it.working, one)
@@ -71,6 +75,7 @@ class TalkTests(Base):
             words = talk.command(self.root, "abc")
         self.assertEqual(words[-2:], ["--resume", "abc"])
         self.assertNotIn("--dangerously-skip-permissions", words)
+        self.assertNotIn("--model", words)
         self.assertEqual(words[words.index("--permission-prompt-tool") + 1], "stdio")
 
     def test_a_conversation_is_kept_and_continued(self) -> None:
@@ -85,6 +90,56 @@ class TalkTests(Base):
         self.assertEqual(self.talks.get("chat").items, [])
         self.finish(self.say("mới"))
         self.assertEqual(self.sessions[-1], "")
+
+    def test_the_chosen_model_is_used_and_a_strange_one_never_reaches_the_command(self) -> None:
+        mock.patch.stopall()
+        with mock.patch.object(talk.shutil, "which", return_value="claude"):
+            account.save_model(self.root, "sonnet")
+            words = talk.command(self.root, "")
+            self.assertEqual(words[words.index("--model") + 1], "sonnet")
+            for bad in ("--dangerously-skip-permissions", "a b", 5, ["x"], "x\ny"):
+                with self.assertRaises(ValueError):
+                    account.save_model(self.root, bad)
+            (self.root / "state" / "model").write_text("--dangerously-skip-permissions", encoding="utf-8")
+            self.assertNotIn("--dangerously-skip-permissions", talk.command(self.root, ""))
+            account.save_model(self.root, "")
+            self.assertNotIn("--model", talk.command(self.root, ""))
+
+    def test_old_conversations_can_be_opened_continued_and_deleted(self) -> None:
+        self.finish(self.say("việc cũ"))
+        old = self.talks.chat_log.stem
+        self.talks.new_chat()
+        self.assertEqual([one["title"] for one in self.talks.chats()], ["việc cũ"])
+        self.finish(self.say("việc mới"))
+        new = self.talks.chat_log.stem
+        self.assertEqual({one["id"]: one["open"] for one in self.talks.chats()}, {old: False, new: True})
+        self.talks.open_chat(old)
+        self.assertEqual(self.talks.get("chat").items[0]["text"], "việc cũ")
+        self.finish(self.say("nói tiếp"))
+        self.assertEqual(self.sessions, ["", "", "new-session"])
+        self.assertEqual(talk.Talks(self.root).chat_log.stem, old)
+        self.talks.delete_chat(old)
+        self.assertEqual(([one["id"] for one in self.talks.chats()], self.talks.get("chat").items), ([new], []))
+        for bad in (old, "../dashboard", "", None, f"../chats/{new}"):
+            for run in (self.talks.open_chat, self.talks.delete_chat):
+                with self.assertRaises(talk.TalkError):
+                    run(bad)
+
+    def test_a_working_conversation_is_neither_left_nor_deleted(self) -> None:
+        self.finish(self.say("việc cũ"))
+        old = self.talks.chat_log.stem
+        self.talks.new_chat()
+        chat = self.until(lambda it: it.live, self.say("LÂU"))
+        with self.assertRaises(talk.TalkError):
+            self.talks.open_chat(old)
+        with self.assertRaises(talk.TalkError):
+            self.talks.delete_chat(self.talks.chat_log.stem)
+        chat.stop()
+        self.finish(chat)
+
+    def test_what_the_plan_has_left_is_noted_while_talking(self) -> None:
+        self.finish(self.say("chào"))
+        self.assertEqual(latest_percents(self.root)["five_hour_percent"], 25)
 
     def test_an_action_waits_for_the_owner_and_shows_everything(self) -> None:
         self.switch("off")
@@ -144,6 +199,12 @@ class TalkTests(Base):
         chat.session = "gone"
         self.finish(self.say("xin chào"))
         self.assertEqual((self.sessions, self.last(chat, "said")["text"]), (["gone", ""], "Đã nghe: xin chào"))
+        self.talks.close()
+        chat.session = "gone"
+        chat.send("nói tiếp")
+        heard = self.last(self.finish(chat), "said")["text"]
+        self.assertIn("Chủ: xin chào", heard)
+        self.assertTrue(heard.endswith("nói tiếp"))
 
     def test_a_new_connection_is_seen_by_the_next_message(self) -> None:
         self.finish(self.say("KẾT NỐI"))
@@ -187,6 +248,35 @@ class TaskTests(Base):
         self.assertIn("sửa lại", tasks.render(self.root, task))
         tasks.set_state(self.root, task, "done")
         self.assertEqual(self.situation(task), "done")
+
+    def test_given_documents_move_in_without_replacing_anything(self) -> None:
+        refs = [attachments.save(self.root, name, b"x")["ref"] for name in ("result.md", "báo giá.docx", "báo giá.docx")]
+        task = tasks.add(self.root, "Đọc giúp", files=refs)
+        self.assertEqual(tasks.files(self.root, task["id"]), ["báo giá (2).docx", "báo giá.docx", "result (2).md"])
+        self.assertEqual((tasks.result(self.root, task["id"]), list((self.root / "inbox").iterdir())), ("", []))
+        tasks.start(self.root, task["id"], self.talks)
+        one = self.finish(tasks.talk(self.root, task["id"], self.talks))
+        self.assertIn(f"- tasks/{task['id']}/báo giá.docx", self.last(one, "said")["text"])
+        more = attachments.save(self.root, "ảnh.png", b"x")["ref"]
+        tasks.tell(self.root, task["id"], "thêm ảnh", self.talks, [more])
+        self.finish(one)
+        self.assertEqual(self.last(one, "user")["files"], [f"tasks/{task['id']}/ảnh.png"])
+        self.assertIn("ảnh.png", tasks.render(self.root, task["id"]))
+        self.assertEqual(check_allowed(self.root, self.root / "tasks" / task["id"] / "ảnh.png").name, "ảnh.png")
+
+    def test_a_document_name_is_never_a_path(self) -> None:
+        names = {"..\\..\\state\\kill_switch.txt": "kill_switch.txt", "../../a.md": "a.md", "CON.txt": "_CON.txt", "a\nb?.pdf": "a b.pdf", "BÁO CÁO.PDF": "BÁO CÁO.pdf"}
+        for given, clean in names.items():
+            self.assertEqual(attachments.clean_name(given), clean)
+            self.assertNotRegex(attachments.clean_name(given), r"[/\\\n]|^\.")
+        for name, data in (("a.exe", b"x"), ("a.doc", b"x"), ("a", b"x"), ("a.txt", b"")):
+            with self.assertRaises(attachments.AttachmentError):
+                attachments.save(self.root, name, data)
+        for ref in ("../state/kill_switch", "0123456789abcdef/..", "0123456789abcdef/missing.txt", 5):
+            with self.assertRaises(attachments.AttachmentError):
+                attachments.find(self.root, [ref])
+        attachments.forget(self.root, "../state")
+        self.assertTrue((self.root / "state").is_dir())
 
     def test_work_cut_short_can_be_continued_after_a_restart(self) -> None:
         task = tasks.add(self.root, "LÂU")["id"]
@@ -238,11 +328,16 @@ class ServerTests(Base):
         patch = mock.patch.object(dashboard.webbrowser, "open", side_effect=self.opened.append)
         patch.start()
         self.addCleanup(patch.stop)
+        # No test may open a real window or change this machine's icons.
+        for place, name, answer in ((dashboard.dialogs, "confirm_box", False), (dashboard.dialogs, "pick_folder", ""), (dashboard.assistant, "set_links", []), (dashboard, "machine_kind", "windows")):
+            patch = mock.patch.object(place, name, return_value=answer)
+            setattr(self, name, patch.start())
+            self.addCleanup(patch.stop)
 
     def ask(self, path: str, body: object = None, **headers: str) -> tuple[int, str, dict]:
         connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
         self.addCleanup(connection.close)
-        connection.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body), {"X-Key": self.server.key, **headers})
+        connection.request("GET" if body is None else "POST", path, body if body is None or isinstance(body, bytes) else json.dumps(body), {"X-Key": self.server.key, **headers})
         answer = connection.getresponse()
         return answer.status, answer.read().decode("utf-8", errors="replace"), dict(answer.getheaders())
 
@@ -276,13 +371,133 @@ class ServerTests(Base):
             if path.is_file():
                 self.assertNotIn(self.server.key.encode(), path.read_bytes(), path)
 
-    def test_the_page_can_stop_sending_but_never_allow_it(self) -> None:
+    def test_sending_is_allowed_only_by_a_person_in_a_window_of_windows(self) -> None:
+        self.switch("on")
+        self.assertIn("warning", self.ask("/api/sending-on", {"yes": True})[1])
+        self.assertTrue(load_state(self.root).kill_switch_on)
+        self.confirm_box.return_value = True
+        self.assertEqual(self.ask("/api/sending-on", {}, **{"X-Key": "wrong"})[0], 403)
+        self.assertEqual(self.confirm_box.call_count, 1)
+        self.assertEqual(self.ask("/api/sending-on", {})[0], 200)
+        self.assertFalse(load_state(self.root).kill_switch_on)
+        self.assertEqual([one["result"] for one in read_events(self.root) if one.get("kind") == "kill_switch"], ["off"])
+        self.switch("on")
+        self.machine_kind.return_value = "linux"
+        self.assertEqual(self.ask("/api/sending-on", {})[0], 400)
+        self.assertTrue(load_state(self.root).kill_switch_on)
+
+    def test_an_open_window_holds_up_nothing_else(self) -> None:
+        shown, answer = threading.Event(), threading.Event()
+        self.confirm_box.side_effect = lambda *_: shown.set() or answer.wait(10)
+        first = threading.Thread(target=self.ask, args=("/api/sending-on", {}))
+        first.start()
+        self.assertTrue(shown.wait(5))
+        self.assertEqual(self.ask("/api/sending-on", {})[0], 400)
+        self.assertEqual(self.ask("/api/sending-off", {})[0], 200)
+        answer.set()
+        first.join(5)
+
+    def test_documents_arrive_with_a_message(self) -> None:
+        status, text, _ = self.ask("/api/files?name=b%C3%A1o%20gi%C3%A1.docx", b"PK")
+        ref = json.loads(text)["ref"]
+        self.assertEqual((status, (self.root / "inbox" / ref).read_bytes()), (200, b"PK"))
+        self.assertEqual(self.ask("/api/files?name=a.txt", b"x", **{"X-Key": ""})[0], 403)
+        self.assertEqual(self.ask("/api/files?name=a.exe", b"x")[0], 400)
+        self.assertEqual(self.ask("/api/files?name=a.txt", b"", **{"Content-Length": str(attachments.MAX_BYTES + 1)})[0], 400)
+        self.assertEqual(self.ask("/api/talk/chat/send", {"text": "", "files": [ref]})[0], 200)
+        chat = self.finish(self.talks.get("chat"))
+        self.assertEqual(chat.items[0]["files"], [f"inbox/{ref}"])
+        self.assertIn(f'read-doc "inbox/{ref}"', self.last(chat, "said")["text"])
+        self.assertNotIn("inbox", chat.items[0]["text"])
+        self.assertEqual(self.ask("/api/talk/chat/delete", {"id": self.talks.chat_log.stem})[0], 200)
+        self.assertFalse((self.root / "inbox" / ref).exists())
+        spare = json.loads(self.ask("/api/files?name=a.txt", b"x")[1])["ref"]
+        self.assertEqual(self.ask("/api/files/remove", {"ref": spare})[0], 200)
+        self.assertEqual(list((self.root / "inbox").iterdir()), [])
+
+    def test_settings_are_changed_from_the_page(self) -> None:
+        docs = self.root / "Tài liệu"
+        docs.mkdir()
+        for path, body in (
+            ("profile", {"name": "Lan", "work": "Kế toán"}), ("model", {"value": "haiku"}), ("allow-folder", {"folder": str(docs)}), ("startup", {"on": True}),
+        ):
+            self.assertEqual(self.ask(f"/api/settings/{path}", body)[0], 200, path)
+        shown = json.loads(self.ask("/api/settings")[1])
+        self.assertEqual((shown["name"], shown["work"], shown["model"], shown["folders"]), ("Lan", "Kế toán", "haiku", [str(docs.resolve())]))
+        self.set_links.assert_called_once_with(self.root, "startup", True)
+        self.assertTrue(self.talks.get("chat").stale or self.talks.get("chat").process is None)
+        self.ask("/api/settings/forbid-folder", {"folder": shown["folders"][0]})
+        self.assertEqual(json.loads(self.ask("/api/settings")[1])["folders"], [])
+        self.pick_folder.return_value = str(docs)
+        self.assertEqual(self.ask("/api/settings/pick-folder", {})[0], 200)
+        self.assertEqual(json.loads(self.ask("/api/settings")[1])["folders"], [str(docs.resolve())])
+        for path, body in (("model", {"value": "--x"}), ("allow-folder", {"folder": "C:\\"}), ("allow-folder", {}), ("mode", {"value": "production"}), ("", {})):
+            self.assertEqual(self.ask(f"/api/settings/{path}", body)[0], 400, path)
+
+    def test_knowledge_is_corrected_from_the_page(self) -> None:
+        work = self.root / "knowledge" / "work"
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "rules.md").write_text("# Quy định\n\n- Không hứa ngày giao [nguồn: https://a.example]\n- Chưa rõ: Giảm giá bao nhiêu?\n", encoding="utf-8")
+        learning.begin(self.root)
+        area = lambda: next(one for one in json.loads(self.ask("/api/knowledge")[1])["areas"] if one["key"] == "rules")
+        self.assertEqual([one["kind"] for one in area()["lines"]], ["fact", "open"])
+        self.assertEqual(self.ask("/api/knowledge/rules/change", {"line": area()["lines"][1]["line"], "text": "Khách quen\ngiảm 5%"})[0], 200)
+        self.assertEqual(self.ask("/api/knowledge/rules/change", {"line": area()["lines"][0]["line"], "text": ""})[0], 200)
+        self.assertEqual(self.ask("/api/knowledge/rules/add", {"text": "Điều một\n\nĐiều hai"})[0], 200)
+        self.assertEqual([one["text"] for one in area()["lines"]], ["Khách quen giảm 5%", "Điều một", "Điều hai"])
+        self.assertTrue(all(one["source"].startswith("chủ, ") for one in area()["lines"]))
+        # The assistant's unsaved copy has the same corrections, so saving it later loses nothing.
+        self.assertEqual((self.root / "learning" / "rules.md").read_text(encoding="utf-8"), (work / "rules.md").read_text(encoding="utf-8"))
+        for path, body in (("rules/change", {"line": "- không có", "text": "x"}), ("rules/add", {"text": " "}), ("../state/add", {"text": "x"}), ("none/add", {"text": "x"}), ("guidelines", {"text": ""})):
+            self.assertEqual(self.ask(f"/api/knowledge/{path}", body)[0], 400, path)
+
+    def test_what_the_assistant_learned_waits_for_the_owner(self) -> None:
+        shown = lambda: json.loads(self.ask("/api/knowledge")[1])
+        self.assertIsNone(shown()["draft"])
+        folder = learning.begin(self.root)
+        self.assertIsNone(shown()["draft"])
+        with (folder / "business.md").open("a", encoding="utf-8") as handle:
+            handle.write("- Bán hoa [nguồn: chủ]\n")
+        (folder / "guidelines.md").write_text("# Hướng dẫn\n\nNgắn gọn.\n", encoding="utf-8")
+        draft = shown()["draft"]
+        self.assertEqual(([one["text"] for one in draft["areas"][0]["added"]], "Ngắn gọn" in draft["guidelines"]), (["Bán hoa"], True))
+        self.talks.get("chat").working = True
+        self.assertEqual(self.ask("/api/knowledge/accept", {})[0], 400)
+        self.talks.get("chat").working = False
+        self.assertEqual(self.ask("/api/knowledge/accept", {})[0], 200)
+        self.assertEqual((shown()["draft"], "Ngắn gọn" in shown()["guidelines"], shown()["areas"][0]["lines"][0]["text"]), (None, True, "Bán hoa"))
+        learning.begin(self.root)
+        self.assertEqual(self.ask("/api/knowledge/discard", {})[0], 200)
+        self.assertFalse((self.root / "learning").exists())
+
+    def test_services_are_listed_and_connected(self) -> None:
+        found = [{"name": "claude.ai Gmail", "url": "https://gmailmcp.googleapis.com/mcp/v1", "state": "connected"}, {"name": "claude.ai Notion", "url": "https://mcp.notion.com/mcp", "state": "needs_sign_in"}]
+        with mock.patch.object(connections, "list_connections", return_value=found):
+            shown = json.loads(self.ask("/api/connections")[1])
+        self.assertEqual((shown["services"][0]["state"], shown["others"]), ("connected", [{"name": "Notion", "state": "needs_sign_in"}]))
+        with mock.patch.object(connections, "run_claude", return_value=None) as ran:
+            for body in ({"service": "--x", "url": "https://a.example"}, {"service": "x"}, {"service": "x", "url": "http://a.example"}, {}):
+                self.assertEqual(self.ask("/api/connect", body)[0], 400, body)
+            ran.assert_not_called()
+
+    def test_claude_is_asked_about_the_plan_without_a_message(self) -> None:
+        reply = lambda key, response: json.dumps({"type": "control_response", "response": {"request_id": key, "response": response}})
+        models = [{"value": "default", "description": "Opus 5.6 · For complex work"}, {"value": "sonnet", "displayName": "Sonnet", "description": "Fastest for quick answers"}, {"value": "old", "overflow": True}, {"value": "--bad"}]
+        text = "\n".join(["not json", "[]", reply("models", {"models": models}), reply("usage", {"rate_limits": {"five_hour": {"utilization": 12, "resets_at": "2099-01-01T00:00:00+00:00"}, "seven_day": None}})])
+        with mock.patch.object(account, "run_claude", return_value=mock.Mock(stdout=text)) as ran:
+            found = account.ask(self.root)
+        self.assertNotIn('"user"', ran.call_args.kwargs["words"])
+        self.assertEqual([one["value"] for one in found["models"]], ["", "sonnet"])
+        self.assertEqual((found["usage"]["five_hour"]["used_percentage"], latest_percents(self.root)["five_hour_percent"]), (12, 12))
+        with mock.patch.object(account, "run_claude", return_value=None):
+            self.assertEqual(account.ask(self.root), {"models": [], "usage": {}})
+
+    def test_the_page_can_stop_sending_by_itself(self) -> None:
         self.switch("off")
         self.assertEqual(self.ask("/api/sending-off", {})[0], 200)
         self.assertTrue(load_state(self.root).kill_switch_on)
-        for path in ("/api/sending-on", "/api/kill-switch"):
-            self.assertEqual(self.ask(path, {"on": False})[0], 400)
-        self.assertTrue(load_state(self.root).kill_switch_on)
+        self.assertEqual(self.ask("/api/kill-switch", {"on": False})[0], 400)
+        self.confirm_box.assert_not_called()
 
     def test_talking_and_answering_from_the_page(self) -> None:
         self.assertEqual(self.ask("/api/talk/chat/send", {"text": "HỎI tôi"})[0], 200)
