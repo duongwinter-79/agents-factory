@@ -12,6 +12,7 @@ from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
 from factory.language import forbidden_from_style, style_problem
+from factory.replies import OWN_REPLY, current, outdated_problem
 from factory.textnorm import has_phrase, norm
 
 VIETNAMESE_RE = re.compile(
@@ -92,7 +93,16 @@ def _source_text(root: Path, source: str, draft: dict) -> str:
         return ""
 
 
+def _from_saved_reply(draft: dict) -> bool:
+    """False once the owner rewrote the draft: then it is checked like any other."""
+    return draft.get("kind") == OWN_REPLY and bool(draft.get("template_id"))
+
+
 def check_a1(root: Path, draft: dict) -> GateResult:
+    if _from_saved_reply(draft):
+        if current(root, draft):
+            return GateResult("A1", True, "Chủ tự viết câu trả lời này.")
+        return GateResult("A1", False, "Câu trả lời tự động này vừa được sửa, tắt hoặc xóa ở trang Trả lời.")
     claims = draft.get("claims") or []
     sources = draft.get("sources") or []
     if not claims and not sources:
@@ -120,6 +130,10 @@ def check_a1(root: Path, draft: dict) -> GateResult:
 
 
 def check_a2(root: Path, draft: dict) -> GateResult:
+    own = current(root, draft)
+    if own:  # The owner's own words are the fact, until the owner changes that number in knowledge/.
+        problem = outdated_problem(root, own)
+        return GateResult("A2", not problem, problem or "Chủ tự viết câu trả lời này.")
     body = str(draft.get("body") or "")
     unknowns = [str(item).lower() for item in (draft.get("unknowns") or [])]
     facts = facts_blob(root)
@@ -188,7 +202,7 @@ def check_a5(draft: dict) -> GateResult:
         return GateResult("A5", False, "Còn ghi chú kiểm tra chưa được xác minh.")
     if draft.get("checker_pass") is False:
         return GateResult("A5", False, "Bước kiểm tra lại chưa đạt.")
-    if draft.get("kind") in FAQ and not is_public_post(draft):
+    if (draft.get("kind") in FAQ or draft.get("kind") == OWN_REPLY) and not is_public_post(draft):
         found = classify(str(draft.get("inbound_text") or ""))
         if found in HARD_KINDS:
             return GateResult("A5", False, f"Bản nháp được xếp vào câu hỏi thường gặp, nhưng tin nhắn của khách thuộc nhóm: {label(KINDS, found)}.")

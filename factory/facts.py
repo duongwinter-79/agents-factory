@@ -5,6 +5,7 @@ from pathlib import Path
 
 from factory.hashutil import digest
 from factory.knowledge import read_knowledge, still_sample
+from factory.replies import OWN_REPLY, current
 
 # kind: (template id, fact file, placeholder the template must contain)
 FAQ = {
@@ -53,6 +54,9 @@ def sample_problem(root: Path, relative: str) -> str | None:
 def template_version(root: Path, draft: dict) -> str | None:
     """Which template wording this draft is, or None when its body is not the current template plus facts."""
     kind = str(draft.get("kind") or "")
+    if kind == OWN_REPLY:
+        own = current(root, draft)
+        return own.version if own else None
     if kind not in FAQ:
         return None
     reply = render_faq(root, kind)

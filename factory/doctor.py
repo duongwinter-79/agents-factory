@@ -12,6 +12,8 @@ from factory.install import runtime_available, runtime_install_command
 from factory.labels import MODES, label
 from factory.language import style_problem
 from factory.messenger import human_agent_approved
+from factory.replies import load as load_replies
+from factory.replies import outdated_problem
 from factory.setup import MARKS, Step, steps
 from factory.state import limits_note, load_state
 
@@ -46,6 +48,9 @@ def run_doctor(root: Path, found: list[Step] | None = None) -> dict:
         for kind in FAQ:
             if problem := render_faq(root, kind).problem:
                 problems.append(problem + " Những tin thuộc loại này sẽ phải chờ bạn duyệt.")
+    own, broken = load_replies(root)
+    problems += [broken] if broken else []
+    problems += [f"“{one.questions[0]}”: {problem}" for one in own if one.on and (problem := outdated_problem(root, one))]
     ready = runtime_available()
     return {
         "os": platform.platform(),

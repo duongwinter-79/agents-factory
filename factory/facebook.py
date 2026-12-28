@@ -11,6 +11,7 @@ from factory.drafting import draft_file, reply_fields, save_draft
 from factory.gates import detect_injection
 from factory.hashutil import digest
 from factory.received import record_message
+from factory.replies import OWN_REPLY, match
 from factory.safe_id import make_safe_id
 from factory.textnorm import norm
 
@@ -96,8 +97,8 @@ def _draft_id(root: Path, thread: dict, fallback: str) -> str:
 
 def draft_from_paste(root: Path, path: Path) -> dict:
     thread = read_paste(path)
-    kind = thread["kind"]
     inbound = thread.get("inbound_text") or ""
+    kind = OWN_REPLY if match(root, inbound) else thread["kind"]
     draft = {
         "id": _draft_id(root, thread, path.stem),
         "kind": kind,

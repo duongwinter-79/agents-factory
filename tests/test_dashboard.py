@@ -437,6 +437,22 @@ class ServerTests(Base):
         for path, body in (("model", {"value": "--x"}), ("allow-folder", {"folder": "C:\\"}), ("allow-folder", {}), ("mode", {"value": "production"}), ("", {})):
             self.assertEqual(self.ask(f"/api/settings/{path}", body)[0], 400, path)
 
+    def test_replies_are_written_from_the_page(self) -> None:
+        shown = lambda: json.loads(self.ask("/api/replies")[1])["replies"]
+        given = {"questions": "Có giao hàng tận nơi không?\nCó ship tỉnh không?", "text": "Có bạn nhé."}
+        self.assertEqual(self.ask("/api/replies/save", given, **{"X-Key": "sai"})[0], 403)
+        self.assertEqual((self.ask("/api/replies/save", given)[0], len(shown())), (200, 1))
+        one = shown()[0]
+        self.assertEqual((one["questions"], one["text"], one["on"], one["seen"]), (given["questions"].split("\n"), "Có bạn nhé.", True, False))
+        self.assertEqual(json.loads(self.ask("/api/replies/try", {"text": "shop có ship tỉnh ko"})[1])["id"], one["id"])
+        self.assertEqual(self.ask("/api/replies/save", {**given, "id": one["id"], "text": "Có, phí 30k bạn nhé."})[0], 200)
+        self.assertEqual(self.ask("/api/replies/switch", {"id": one["id"], "on": False})[0], 200)
+        self.assertEqual([(it["text"], it["on"]) for it in shown()], [("Có, phí 30k bạn nhé.", False)])
+        for path, body in (("save", {}), ("save", {**given, "questions": "Giá?"}), ("switch", {"id": "x"}), ("try", {}), ("none", {})):
+            self.assertEqual(self.ask(f"/api/replies/{path}", body)[0], 400, path)
+        self.assertEqual((self.ask("/api/replies/delete", {"id": one["id"]})[0], shown()), (200, []))
+        self.assertIn("Bạn thêm câu trả lời tự động: Có giao hàng tận nơi không?", [it["text"] for it in json.loads(self.ask("/api/activity")[1])["events"]])
+
     def test_knowledge_is_corrected_from_the_page(self) -> None:
         work = self.root / "knowledge" / "work"
         work.mkdir(parents=True, exist_ok=True)

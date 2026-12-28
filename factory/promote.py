@@ -3,9 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.audit import append_event, damaged_lines, read_events
-from factory.facts import FACT_FILES, FAQ, current_template_version, render_faq
+from factory.facts import FACT_FILES, FAQ, current_template_version, render_faq, template_file
 from factory.knowledge import list_knowledge_files, still_sample
 from factory.labels import PROMOTION_CHECKS, label
+from factory.replies import OWN_REPLY
+from factory.replies import load as load_replies
 from factory.state import load_state, write_owner_state
 
 # Different replies the owner has approved and seen sent before anything may send by itself.
@@ -48,6 +50,14 @@ def _since_last_failure(events: list[dict]) -> list[dict]:
     return events[failed[-1] + 1 :] if failed else events
 
 
+def seen_by_owner(root: Path, version: str) -> bool:
+    """True once the owner approved a reply in exactly this wording and it was sent, since the last wrong reply."""
+    return any(
+        event.get("template_version") == version and event.get("lane") == "owner" and event.get("owner_decision") == "approve"
+        for event in _sent(_since_last_failure(read_events(root)))
+    )
+
+
 def check_promotion(root: Path) -> dict:
     state = load_state(root)
     events = _since_last_failure(read_events(root))
@@ -72,15 +82,18 @@ def check_promotion(root: Path) -> dict:
         for event in events
     )
     knowledge_files = set(list_knowledge_files(root))
-    missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files]
+    # An owner who only uses replies of their own never set up these templates, and nothing is sent from them.
+    auto_types = [kind for kind in state.lane_config.auto_types if template_file(FAQ[kind][0]) in knowledge_files]
+    own = {one.version for one in load_replies(root)[0] if one.on}
+    missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files] if auto_types or not own else []
     sample_knowledge = [relative for relative in FACT_FILES if still_sample(root, relative)]
-    auto_types = state.lane_config.auto_types
-    # An FAQ reply counts only if the owner saw it in the wording that would be sent now.
+    # A saved reply or an FAQ reply counts only if the owner saw it in the wording that would be sent now.
     evidence = [
         event
         for event in development_owner_sends
-        if event.get("draft_kind") not in FAQ
-        or event.get("template_version") == current_template_version(root, event["draft_kind"])
+        if event.get("draft_kind") not in (*FAQ, OWN_REPLY)
+        or (event["draft_kind"] == OWN_REPLY and event.get("template_version") in own)
+        or (event["draft_kind"] in FAQ and event.get("template_version") == current_template_version(root, event["draft_kind"]))
     ]
     supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
     tried_kinds = {event.get("draft_kind") for event in evidence}
@@ -91,7 +104,7 @@ def check_promotion(root: Path) -> dict:
     ]
     checks = {
         "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,
-        "every_auto_type_tried": bool(auto_types) and set(auto_types) <= tried_kinds,
+        "every_auto_type_tried": bool(auto_types or own) and set(auto_types) <= tried_kinds,
         "gates_on_every_send": bool(sent) and not missing_gates,
         "log_readable": not damaged_lines(root),
         "kill_switch_tested": kill_refused,
@@ -100,7 +113,7 @@ def check_promotion(root: Path) -> dict:
         "knowledge_is_yours": not sample_knowledge,
         "templates_use_facts": not template_problems,
         "config_valid": state.config_error is None,
-        "auto_types_chosen": bool(auto_types),
+        "auto_types_chosen": bool(auto_types or own),
         "auto_reply_cap_set": state.limits.auto_reply_daily_cap > 0,
         "token_cap_optional": True,
     }

@@ -40,6 +40,7 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **S�
 - **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh và file văn bản, mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
 - **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
 - **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
+- **Trả lời:** viết sẵn, sửa, tắt hoặc xóa câu trả lời tự động cho những câu khách hay hỏi trên Page. Mỗi câu trả lời gắn với một hoặc nhiều cách hỏi, và bạn thử được một tin nhắn để xem Trợ lý chọn câu nào. Trợ lý gửi đúng từng chữ bạn viết, không tự viết câu nào.
 - **Kết nối:** xem những dịch vụ Trợ lý dùng được và kết nối thêm.
 - **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
 - **Cài đặt:** cho phép hoặc dừng gửi, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
@@ -125,7 +126,7 @@ Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn ph�
 
 Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy sửa ngay ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
 
-Nếu bạn dùng câu trả lời mẫu cho Page Facebook, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Khi chưa thay, Trợ lý sẽ không dùng thông tin đó để trả lời khách. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
+Ngoài các câu bạn tự viết ở trang **Trả lời**, Trợ lý có sẵn khung trả lời cho ba câu hỏi về giá, giờ mở cửa và địa chỉ. Bạn không bắt buộc phải dùng. Nếu muốn dùng, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Khi chưa thay, Trợ lý sẽ không dùng thông tin đó để trả lời khách. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
 
 Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng với máy của bạn rồi chạy lại `setup`:
 

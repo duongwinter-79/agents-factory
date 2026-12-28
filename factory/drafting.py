@@ -12,12 +12,14 @@ from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.language import apply_style
 from factory.paths import DRAFTS
 from factory.queue import write_item
+from factory.replies import OWN_REPLY, OWN_SOURCE, match
 from factory.safe_id import require_safe_id
 
 RESTATEMENTS = {
     "faq_hours": "Khách hỏi giờ mở cửa của cửa hàng.",
     "faq_price": "Khách hỏi giá các gói tư vấn.",
     "faq_address": "Khách hỏi địa chỉ cửa hàng.",
+    OWN_REPLY: "Khách hỏi một câu mà bạn đã viết sẵn câu trả lời.",
     "complaint": "Khách đang khiếu nại và cần chủ xem.",
     "spam": "Tin có dấu hiệu spam.",
     "lead": "Khách có ý định mua hoặc đặt lịch.",
@@ -36,7 +38,13 @@ def restate(kind: str) -> str:
 
 
 def reply_fields(root: Path, kind: str, inbound: str) -> dict:
-    """The approved FAQ answer when there is one, otherwise a neutral acknowledgement."""
+    """The owner's own reply or the approved FAQ answer when there is one, otherwise a neutral acknowledgement."""
+    own = match(root, inbound) if kind == OWN_REPLY else None
+    if own:  # Sent word for word, so no style is applied.
+        return {
+            "restatement": restate(kind), "body": own.text, "language": "vi",
+            "sources": [OWN_SOURCE], "claims": [], "template_id": own.template_id,
+        }
     reply = render_faq(root, kind) if kind in FAQ else FaqReply("")
     if reply.body:
         body, claims, sources = reply.body, reply.claims, reply.sources

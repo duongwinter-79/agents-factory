@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory import account, assistant, attachments, connections, dialogs, learning, tasks
+from factory import account, assistant, attachments, connections, dialogs, learning, reply_edits, tasks
 from factory.audit import append_event, read_events
 from factory.files import write_whole
 from factory.folders import allow_folder, allowed_folders, forbid_folder, usual_folders
@@ -110,6 +110,9 @@ def activity(root: Path) -> list[dict]:
             text = "Lưu hiểu biết mới về công việc của bạn"
         elif kind == "knowledge_changed":
             text = {"added": "Bạn thêm vào hiểu biết: ", "removed": "Bạn xóa bớt hiểu biết: "}.get(str(done), "Bạn sửa hiểu biết: ") + str(one.get("area"))
+        elif kind == "reply_changed":
+            said = {"added": "Bạn thêm", "removed": "Bạn xóa", "on": "Bạn bật", "off": "Bạn tắt"}.get(str(done), "Bạn sửa")
+            text = f"{said} câu trả lời tự động: {one.get('title')}"
         elif kind == "task":
             text = ("Giao việc: " if done == "started" else "Xong việc: ") + str(one.get("title"))
         elif kind == "approval":
@@ -224,6 +227,8 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         attachments.forget(root, _words(given, "ref"))
     elif parts[0] == "knowledge":
         _change_knowledge(root, parts[1:], given, talks)
+    elif parts[0] == "replies":
+        return _change_reply(root, parts[1:], given)
     elif parts[0] == "settings":
         _change_setting(root, parts[1:], given, talks)
     else:
@@ -252,6 +257,20 @@ def _change_knowledge(root: Path, parts: list[str], given: dict, talks: Talks) -
     talks.refresh()  # Claude reads what it knows when it starts
 
 
+def _change_reply(root: Path, parts: list[str], given: dict) -> dict:
+    if parts == ["save"]:
+        reply_edits.save(root, _words(given, "questions"), _words(given, "text"), _words(given, "id"))
+    elif parts == ["switch"]:
+        reply_edits.switch(root, _words(given, "id"), given.get("on") is True)
+    elif parts == ["delete"]:
+        reply_edits.remove(root, _words(given, "id"))
+    elif parts == ["try"]:
+        return reply_edits.try_out(root, _words(given, "text"))
+    else:
+        raise tasks.TaskError("Không có thao tác này.")
+    return {}
+
+
 def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> None:
     if parts == ["profile"]:
         save_profile(root, name=_words(given, "name"), work=_words(given, "work"))
@@ -274,7 +293,7 @@ def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> 
 def allow_sending(root: Path) -> dict:
     if machine_kind() != "windows":
         raise tasks.TaskError("Trên máy này, bạn hãy tự chạy ./kill-switch --off trong terminal để cho phép gửi.")
-    more = "\n\nBạn đang ở chế độ chính thức (production), nên Trợ lý còn tự trả lời những câu hỏi thường gặp mà không hỏi bạn." if load_state(root).mode == "production" else ""
+    more = "\n\nBạn đang ở chế độ chính thức (production), nên Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt mà không hỏi lại." if load_state(root).mode == "production" else ""
     if not dialogs.confirm_box("Trợ lý: cho phép gửi", (
         "Cho phép Trợ lý gửi thư và thay đổi dữ liệu trong các dịch vụ đã kết nối?\n\n"
         f"Trước mỗi lần gửi hoặc thay đổi, Trợ lý vẫn dừng lại để hỏi bạn.{more}\n\n"
@@ -297,6 +316,7 @@ WINDOWS = {"/api/sending-on": allow_sending, "/api/settings/pick-folder": pick_f
 VIEWS = {
     "/api/overview": overview,
     "/api/knowledge": knowledge,
+    "/api/replies": lambda root, _talks: reply_edits.show(root),
     "/api/activity": lambda root, _talks: {"events": activity(root)},
     "/api/connections": services,
     "/api/settings": settings,

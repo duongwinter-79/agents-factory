@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from factory.replies import OWN_REPLY
 from factory.state import FactoryState
 
 HARD_KINDS = frozenset(
@@ -83,7 +84,7 @@ def classify_lane(
     if hard_blocked(draft):
         return "owner", "nội dung nhạy cảm, không được trả lời tự động"
     kind = str(draft.get("kind") or "")
-    if kind not in state.lane_config.auto_types:
+    if kind not in state.lane_config.auto_types and kind != OWN_REPLY:  # the owner turns those on one by one
         return "owner", "chủ chưa bật trả lời tự động cho loại việc này"
     channel = str(draft.get("channel") or "")
     if channel not in REPLY_CHANNELS:

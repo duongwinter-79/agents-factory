@@ -30,6 +30,7 @@ KINDS = {
     "faq_hours": "hỏi giờ mở cửa",
     "faq_price": "hỏi giá",
     "faq_address": "hỏi địa chỉ",
+    "own_reply": "câu hỏi bạn đã viết sẵn câu trả lời",
     "complaint": "khiếu nại",
     "angry": "khách đang giận",
     "medical": "sức khỏe",

@@ -45,14 +45,24 @@ Phần này hiện mới chạy giả lập.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
-- Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
-- Câu trả lời giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
+- Khách chỉ hỏi đúng một câu mà bạn đã viết sẵn câu trả lời ở trang **Trả lời**, hoặc đúng một câu về giờ mở cửa, giá hay địa chỉ. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
+- Câu trả lời giống hệt câu bạn đã viết, hoặc giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
 - Người nhận, cuộc trò chuyện và nội dung tin nhắn khớp với bản Trợ lý đã lưu trong `inbox/` khi đọc tin.
 - Với Messenger, khách nhắn chưa quá 24 giờ. Sau đó, Meta chỉ cho người thật trả lời, nên tin phải chờ bạn duyệt.
 - Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
 - Các file cấu hình đọc được bình thường.
 
 Sau khi bỏ lời chào và những cụm từ có trong thông tin của bạn (như tên gói), phần còn lại của tin nhắn phải khớp trọn vẹn với một mẫu câu hỏi trong `QUESTIONS` hoặc `TOPICS` ở file `factory/classify.py`. Các mẫu này còn ít, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
+
+### Câu trả lời bạn tự viết ở trang Trả lời
+
+- Chỉ bạn thêm, sửa hay xóa được, ở trang **Trả lời** của Sổ việc. Trợ lý không có lệnh nào để làm việc này.
+- Sau khi bỏ lời chào và cách xưng hô, tin nhắn của khách phải có đúng những từ trong câu hỏi bạn viết, theo đúng thứ tự. Tin có thêm ý khác, hoặc khớp với hai câu trả lời cùng lúc, sẽ chờ bạn.
+- Tin về thanh toán, hoàn tiền, khiếu nại, sức khỏe hay pháp lý luôn chờ bạn. Trang này cũng không cho lưu câu hỏi thuộc các nhóm đó.
+- Câu trả lời mới hoặc vừa sửa phải được bạn duyệt và gửi một lần, rồi mới được gửi tự động. Nếu bạn đánh dấu có tin sai, mọi câu đều phải duyệt lại lần đầu.
+- Các điều kiện chung ở trên vẫn áp dụng: chế độ chính thức, trong 24 giờ, đúng người nhận và còn hạn mức trong ngày.
+
+Rủi ro vẫn còn: Trợ lý tin lời bạn viết, nên không kiểm tra câu trả lời có đúng hay không. Nếu một con số trong câu trả lời từng có trong **Hiểu biết** mà bạn đã đổi, câu đó ngừng được dùng cho đến khi bạn xem lại. Những con số chỉ có trong câu trả lời thì bạn phải tự nhớ cập nhật.
 
 Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý chặn những con số và những lời hứa thường gặp (như miễn phí, giao hàng, bảo hành) khi `knowledge/` không nhắc đến. Tuy nhiên, các bước kiểm tra này chỉ so từng từ và từng con số, nên không phát hiện được:
 
@@ -84,7 +94,7 @@ Vì vậy, trước khi gửi tin thật, token của Page phải được giao 
 Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
 
 - Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần. Chỉ tính những lần gửi đúng với câu trả lời mẫu hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
-- Giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu.
+- Nếu bạn dùng khung trả lời có sẵn: giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu. Nếu bạn chỉ dùng câu tự viết thì không cần các file này.
 - Câu trả lời mẫu có chỗ để điền thông tin, và các file cấu hình không có lỗi.
 - Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.
 

@@ -13,6 +13,7 @@ const TABS = [
   { key: "work", title: "Công việc", icon: "inbox" },
   { key: "chat", title: "Trò chuyện", icon: "message-circle" },
   { key: "knowledge", title: "Hiểu biết", icon: "book-open" },
+  { key: "replies", title: "Trả lời", icon: "message-square-reply" },
   { key: "connections", title: "Kết nối", icon: "plug" },
   { key: "activity", title: "Nhật ký", icon: "history" },
   { key: "settings", title: "Cài đặt", icon: "settings" },
@@ -56,7 +57,7 @@ const picture = (text) => (PICTURES.find(([, words]) => words.test(text)) || ["�
 const drafts = {}; // what the owner is typing, kept while the page refreshes
 const pages = {}; // slower pages, once loaded
 const bags = {}; // documents waiting to go with a message, by the field they were added to
-let phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, editing = "", past = false, busy = false, composing = false;
+let phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, editing = "", past = false, tried = null, busy = false, composing = false;
 
 /* ---- Small tools ---- */
 
@@ -706,6 +707,35 @@ function guidelines(text) {
   return card("Hướng dẫn làm việc", mark, written(text.replace(/^# .*\n/, "")), small("Sửa hướng dẫn", icon("pencil", "size-4"), () => { editing = "guidelines"; drafts.guidelines = text; render(true); }));
 }
 
+/* Automatic replies. Every word here is the owner's: the page never suggests one. */
+
+const AREA = "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none";
+function replyForm(one) {
+  const close = () => { editing = ""; delete drafts.questions; delete drafts.reply; render(true); };
+  const save = async () => { if (await act("replies/save", { id: one ? one.id : "", questions: drafts.questions || "", text: drafts.reply || "" }, "Đã lưu.")) { tried = null; close(); await load("replies"); } };
+  const label = (title, note, input) => h("label", { className: "flex flex-col gap-1.5" }, h("span", { className: "font-medium" }, title), h("span", { className: "text-sm text-soft" }, note), input);
+  return h("div", { className: "space-y-4 rounded-2xl border border-brand-ink bg-surface p-4 md:p-5" },
+    label("Khách hỏi thế nào?", "Mỗi dòng một cách hỏi. Càng nhiều cách hỏi, Trợ lý nhận ra càng nhiều tin.", field("questions", { rows: 3, placeholder: "Shop có giao hàng tận nơi không?\nShip về tỉnh được không?", send: save, className: AREA })),
+    label("Bạn trả lời", "Trợ lý gửi đúng từng chữ bạn viết ở đây.", field("reply", { rows: 4, maxLength: 1000, send: save, className: AREA })),
+    h("div", { className: "flex justify-end gap-2" }, button("Thôi", close, "plain"), button("Lưu", save, "main", icon("check", "size-4"))));
+}
+function replyRow(one) {
+  if (editing === "reply " + one.id) return h("li", {}, replyForm(one));
+  const change = async (path, body, words) => { if (await act("replies/" + path, { id: one.id, ...body }, words)) { tried = null; await load("replies"); } };
+  const edit = () => { editing = "reply " + one.id; drafts.questions = one.questions.join("\n"); drafts.reply = one.text; render(true); document.getElementById("reply").focus(); };
+  const remove = async () => { if (await ask({ emoji: "🗑️", title: "Xóa câu trả lời này?", yes: "Xóa", danger: true, body: h("p", { className: "whitespace-pre-line" }, one.text) })) await change("delete", {}, "Đã xóa."); };
+  const state = !one.on ? badge("Đang tắt", "wait") : one.problem ? badge("Cần xem lại", "need") : one.seen ? badge("Đã duyệt lần đầu", "done") : badge("Lần đầu chờ bạn duyệt", "ask");
+  return h("li", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    h("div", { className: "flex items-center gap-2" }, state, h("div", { className: "ml-auto flex shrink-0 items-center gap-1" }, toggle(one.on, `Dùng câu trả lời cho “${one.questions[0]}”`, () => change("switch", { on: !one.on }, one.on ? "Đã tắt." : "Đã bật.")), small("Sửa", icon("pencil", "size-4"), edit), small("Xóa", icon("trash-2", "size-4"), remove))),
+    h("ul", { className: "space-y-1" }, one.questions.map((text) => h("li", { className: "font-medium [overflow-wrap:anywhere]" }, text))),
+    h("p", { className: "whitespace-pre-line border-l-2 border-line pl-4 text-soft [overflow-wrap:anywhere]" }, one.text), one.problem ? h("p", { className: "text-sm text-need" }, one.problem) : null);
+}
+function tryReply() {
+  const run = async () => { const found = await act("replies/try", { text: drafts.try || "" }); if (found) { tried = found; render(true); } };
+  return section("Thử một tin nhắn", "Xem Trợ lý sẽ chọn câu nào. Không có gì được gửi đi.", h("div", { className: "flex gap-2" }, line("try", "", { placeholder: "Ví dụ: ship về Đà Nẵng được ko shop", ariaLabel: "Tin nhắn thử của khách" }, run), button("Thử", run, "line", null, "min-h-11")),
+    tried ? h("div", { role: "status", className: `rounded-xl border px-4 py-3 text-sm whitespace-pre-line [overflow-wrap:anywhere] ${TONES[tried.id ? "done" : "wait"].box}` }, tried.id ? tried.text : tried.why) : null);
+}
+
 /* What the plan allows. */
 
 function meter(title, given) {
@@ -745,6 +775,16 @@ const PAGES = {
       button(page.started ? "Nhờ Trợ lý tìm hiểu thêm" : "Bắt đầu tìm hiểu", () => say("/learn"), page.ready ? "line" : "main", icon("message-circle", "size-4")),
       page.guidelines ? guidelines(page.guidelines) : null,
       h("div", { className: "grid grid-flow-row-dense items-start gap-3 lg:grid-cols-2" }, page.areas.map(learned)));
+  },
+  replies() {
+    const page = pages.replies, add = () => { editing = "reply new"; drafts.questions = drafts.reply = ""; render(true); document.getElementById("questions").focus(); };
+    if (page.problem) return plain("Trả lời tự động", null, h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), page.problem));
+    return plain("Trả lời tự động", "Bạn viết sẵn câu trả lời cho những câu khách hay hỏi. Trợ lý không tự viết và không sửa lời của bạn.",
+      h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.ask.box}` }, h("span", { className: "text-ask" }, icon("circle-alert")), h("span", {}, "Page Facebook chưa kết nối, nên hiện chưa có câu nào đến tay khách. ",
+        page.production ? "Mỗi câu mới hoặc vừa sửa đều chờ bạn duyệt lần đầu." : "Trợ lý còn ở chế độ thử nghiệm, nên mọi câu trả lời đều chờ bạn duyệt.")),
+      editing === "reply new" ? replyForm(null) : button("Thêm câu trả lời", add, "main", icon("plus", "size-4")),
+      page.replies.length ? h("ul", { className: "space-y-3" }, page.replies.map(replyRow)) : editing ? null : h("div", { className: "rounded-2xl border border-dashed border-edge px-6 py-14 text-center" }, h("p", { className: "text-3xl", ariaHidden: "true" }, "💬"), h("p", { className: "mt-3 font-semibold" }, "Chưa có câu trả lời nào"), h("p", { className: "text-soft" }, "Mọi tin nhắn của khách đều chờ bạn.")),
+      page.replies.length ? tryReply() : null);
   },
   connections() {
     const { asked, services, others } = pages.connections;
@@ -789,7 +829,7 @@ const PAGES = {
   },
   activity() {
     const { events } = pages.activity, days = Map.groupBy ? Map.groupBy(events, (one) => (one.at || "").slice(0, 10)) : new Map([["", events]]);
-    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")]
+    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")] : one.kind === "reply_changed" ? ["wait", icon("message-square-reply", "size-4")]
       : one.result === "done" ? ["done", icon("check", "size-4")] : ["work", icon("send", "size-4")]);
     return plain("Nhật ký", "Các việc đã giao và những thay đổi thật trong dịch vụ của bạn.", events.length ? [...days].map(([date, all]) => h("section", {},
       h("h2", { className: "mb-2 text-sm font-semibold text-soft" }, date === later(0) ? "Hôm nay" : date === later(-1) ? "Hôm qua" : day(date)),
@@ -840,7 +880,7 @@ function render(force) {
 
 async function open(key) {
   if (key === tab) { phone = "list"; past = false; }
-  if (key !== tab) editing = "";
+  if (key !== tab) { editing = ""; tried = null; }
   tab = key;
   if (["work", "chat"].includes(key)) return render(true);
   delete pages[key];
