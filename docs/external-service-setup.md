@@ -165,7 +165,7 @@ Nếu bạn dùng gói Claude của công ty, quản trị viên có thể phả
 ### 2.2 Khi Trợ lý gửi thư
 
 1. Trợ lý cho bạn xem người nhận, tiêu đề và toàn bộ nội dung.
-2. Khi bạn đồng ý, một khung màu đỏ hiện ra với đúng lá thư sắp gửi: người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi mới bấm **Đồng ý**.
+2. Khi bạn đồng ý, một hộp xác nhận hiện ra với đúng lá thư sắp gửi: người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi mới bấm **Đồng ý**.
 3. Trợ lý báo kết quả. Báo cáo ngày ghi lại số thao tác đã làm trong từng dịch vụ.
 
 Nếu chưa muốn cho gửi thư, bạn cứ để kill switch bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy bấm **Cho phép gửi** ở trang **Cài đặt**, rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, hãy chạy `./kill-switch --off` trong terminal.

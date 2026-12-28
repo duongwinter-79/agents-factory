@@ -197,6 +197,14 @@ class OutwardTests(Rooted):
             for tool in ("delete_search", "notion", "send_message", "reply", "forward", "trash_thread", "create_filter", "something_new", "getaway"):
                 self.assertEqual(self.decide(f"mcp__{server}__{tool}"), "ask", tool)
 
+    def test_services_that_come_with_a_plugin_are_not_let_through(self) -> None:
+        self.assertEqual(self.decide("mcp__plugin_slack_slack__send_message"), "deny")
+        self.allow_actions()
+        for tool in ("plugin_slack_slack__send_message", "plugin_github_github__create_issue", "plugin_slack_slack__slack_send_message"):
+            self.assertEqual(self.decide(f"mcp__{tool}"), "ask", tool)
+        for tool in ("plugin_slack_slack__slack_search_public", "plugin_claude-platform_docs__get_doc", "ccd_session__start_session"):
+            self.assertIsNone(self.decide(f"mcp__{tool}"), tool)
+
     def test_the_question_names_every_recipient(self) -> None:
         self.allow_actions()
         call = {"tool_name": "mcp__claude_ai_Gmail__send_message", "tool_input": {"to": ["a@b.vn"], "bcc": "c@d.vn"}}

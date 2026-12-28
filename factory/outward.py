@@ -12,10 +12,10 @@ from factory.state import load_state
 READ_VERBS = frozenset({"get", "list", "search", "read", "fetch", "find", "describe", "view"})
 # The app names servers by id, not by name, so these are listed.
 BRANDS = frozenset({"notion", "slack", "gmail", "google", "drive", "calendar", "jira", "hubspot", "asana", "meta"})
-# Claude's own panels and browsers, which ask for permission themselves.
+# Claude's own panels and browsers, which ask for permission themselves. Services that come with a plugin are not here: they act for real.
 LOCAL_SERVERS = re.compile(
     r"^(?:ccd_|terminal$|visualize$|mcp-registry$|scheduled-tasks$|Claude_Browser$|claude-in-chrome$|computer-use$"
-    r"|claude-code-remote$|remote-devices$|plugin_)"
+    r"|claude-code-remote$|remote-devices$)"
 )
 NAME_RE = re.compile(r"^mcp__(?P<server>.+?)__(?P<tool>.+)$")
 TO_KEYS = ("to", "toRecipients", "cc", "ccRecipients", "bcc", "bccRecipients", "recipient", "recipients")

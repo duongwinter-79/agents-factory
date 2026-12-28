@@ -61,6 +61,8 @@ class TalkError(ValueError):
 
 
 def service_name(server: str) -> str:
+    if server.startswith("plugin_"):  # plugin_slack_slack: the plugin, then its server
+        return " ".join(dict.fromkeys(server.split("_")[1:]))
     return server.removeprefix("claude_ai_").replace("_", " ")
 
 
@@ -411,12 +413,12 @@ class Talks:
         # path has to start from the drive, written //c/folder.
         here = "//" + self.root.resolve().as_posix().replace(":", "", 1).lstrip("/")
         project = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]
-        shared, denied = ([re.sub(r"^(Edit|Read)\(/", lambda found: f"{found[1]}({here}/", one) for one in project[kind]] for kind in ("allow", "deny"))
+        shared, asked, denied = ([re.sub(r"^(Edit|Read)\(/", lambda found: f"{found[1]}({here}/", one) for one in project[kind]] for kind in ("allow", "ask", "deny"))
         rules += denied
         shared += [f"Skill({one.parent.name})" for one in sorted((REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md"))]
         path = self.root / SETTINGS_FILE
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"language": "vietnamese", "permissions": {"allow": shared, "deny": rules}}, indent=1) + "\n", encoding="utf-8")
+        path.write_text(json.dumps({"language": "vietnamese", "permissions": {"allow": shared, "ask": asked, "deny": rules}}, indent=1) + "\n", encoding="utf-8")
 
     def get(self, key: str, log: Path | None = None) -> Talk:
         with self.lock:

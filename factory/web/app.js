@@ -120,14 +120,15 @@ function problem(text) {
 function ask({ emoji, title, body, yes, danger }) {
   const box = document.getElementById("dialog");
   return new Promise((resolve) => {
-    box.onclose = () => resolve(box.returnValue === "yes");
-    box.returnValue = "";
+    // The button itself gives the answer: a slow browser may report the closing of an earlier question only after this one has opened.
+    const answer = (given) => { resolve(given); box.close(); };
+    box.onclose = () => { if (!box.open) resolve(false); popup(); };
     box.replaceChildren(
       h("p", { className: "text-3xl", ariaHidden: "true" }, emoji),
       h("h2", { className: "mt-3 text-lg font-semibold leading-snug" }, title),
       h("div", { className: "mt-2 space-y-3 text-soft" }, body),
-      h("div", { className: "mt-6 flex justify-end gap-2" }, button(yes ? "Thôi" : "Đã hiểu", () => box.close(), yes ? "plain" : "main"),
-        yes ? button(yes, () => box.close("yes"), danger ? "danger" : "main") : null));
+      h("div", { className: "mt-6 flex justify-end gap-2" }, button(yes ? "Thôi" : "Đã hiểu", () => answer(false), yes ? "plain" : "main"),
+        yes ? button(yes, () => answer(true), danger ? "danger" : "main") : null));
     box.showModal();
   });
 }
@@ -152,12 +153,22 @@ async function act(path, body = {}, said = "") {
   }
 }
 
+/** Asks first, then does it. Everything that changes what is saved or set goes through here; act() alone is for talking, handing over work and looking. */
+async function sure(words, path, body = {}, said = "") {
+  return (await ask(words)) ? act(path, body, said) : null;
+}
+
 /** Something the owner answers in a window of Windows, not here. */
 async function outside(path, words) {
   const note = toast(words, "ask");
-  await act(path);
+  const result = await act(path);
   note.remove();
+  return result;
 }
+
+/** What a question is about, word for word, so the owner reads what will be saved. */
+const quote = (title, text) => h("div", {}, h("p", { className: "text-sm font-medium" }, title), h("p", { className: "whitespace-pre-line text-text [overflow-wrap:anywhere]" }, text || "(để trống)"));
+const change = (title, old, text) => (old === text ? null : [quote(`${title} (đang dùng)`, old), quote(`${title} (sau khi đổi)`, text)]);
 
 const LOOKS = {
   main: "bg-brand text-on-brand hover:bg-brand-hover shadow-sm",
@@ -318,8 +329,8 @@ async function sending() {
     if (!await ask({ emoji: "🔓", title: "Cho phép Trợ lý gửi?", yes: "Cho phép gửi", body: [h("p", {}, "Trợ lý sẽ gửi thư và thay đổi được dữ liệu trong các dịch vụ bạn đã kết nối. Trước mỗi lần, nó vẫn cho bạn xem toàn bộ nội dung và chờ bạn đồng ý."),
       h("p", {}, "Windows sẽ hiện thêm một hộp để bạn xác nhận lần nữa.")] })) return;
     await outside("sending-on", "Hãy trả lời hộp xác nhận vừa hiện trên màn hình.");
-  } else if (await ask({ emoji: "✋", title: "Dừng mọi thao tác gửi?", yes: "Dừng gửi", danger: true, body: [
-    h("p", {}, "Trợ lý vẫn đọc và soạn được, nhưng không gửi hay thay đổi được gì."), h("p", {}, "Bạn cho phép lại được bất cứ lúc nào.")] })) await act("sending-off", {}, "Đã dừng mọi thao tác gửi.");
+  } else await sure({ emoji: "✋", title: "Dừng mọi thao tác gửi?", yes: "Dừng gửi", danger: true, body: [
+    h("p", {}, "Trợ lý vẫn đọc và soạn được, nhưng không gửi hay thay đổi được gì."), h("p", {}, "Bạn cho phép lại được bất cứ lúc nào.")] }, "sending-off", {}, "Đã dừng mọi thao tác gửi.");
 }
 
 /* ---- Conversations: the chat, and what happens inside one task. New words touch only this part of the page. ---- */
@@ -364,20 +375,50 @@ function told() {
   return out;
 }
 
-/** One action waiting for a yes. Everything that would be sent is on the card, in full. */
+const met = new Set(); // actions whose popup has opened by itself once
+let facing = ""; // the action in the popup
+const mark = (one) => `${talk.id} ${one.id}`;
+
+/** Opens the next action of this conversation that waits for a yes, and closes one that no longer waits. */
+function popup() {
+  const box = document.getElementById("approval"), all = talk.key && talk.key === talkKey() ? talk.asks.filter((one) => one.kind !== "question") : [];
+  if (box.open && !all.some((one) => mark(one) === facing)) box.close();
+  if (box.open || busy || composing || document.getElementById("dialog").open) return;
+  const next = all.find((one) => !met.has(mark(one)));
+  if (next) face(next);
+}
+
+function face(one) {
+  const box = document.getElementById("approval");
+  facing = mark(one);
+  met.add(facing);
+  box.onclose = popup;
+  box.replaceChildren(approval(one));
+  box.showModal();
+  box.scrollTop = 0;
+}
+
+/** What stays in the conversation while an action waits. The answer itself is only given in the popup. */
+const waits = (one) => h("section", { className: "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-need-line bg-need-soft px-5 py-4" }, h("span", { className: "text-need" }, icon("hand", "size-6")),
+  h("div", { className: "min-w-52 flex-1" }, h("p", { className: "text-sm font-medium text-need" }, one.where ? `Chờ bạn đồng ý trong ${one.where}` : "Chờ bạn đồng ý"), h("p", { className: "font-semibold [overflow-wrap:anywhere]" }, one.title)),
+  button("Xem và trả lời", () => face(one), "main"));
+
+/** One action waiting for a yes. Everything that would be sent is in the popup, in full. */
 function approval(one) {
-  const key = "note-" + one.id, reply = (yes) => act(`talk/${talk.key}/answer`, { id: one.id, yes, note: drafts[key] || "" });
+  const key = "note-" + one.id, box = document.getElementById("approval");
+  const reply = (yes) => { box.close(); return act(`talk/${talk.key}/answer`, { id: one.id, yes, note: drafts[key] || "" }); };
   const yes = button("Đồng ý", () => reply(true), "main", icon("check", "size-4"));
   yes.disabled = true; // so a click meant for something else cannot land here
   setTimeout(() => { yes.disabled = busy; }, 700);
-  return h("section", { className: "overflow-hidden rounded-2xl border border-need-line bg-surface shadow-sm", ariaLabel: "Chờ bạn đồng ý" },
-    h("header", { className: "flex items-start gap-3 border-b border-need-line bg-need-soft px-5 py-4" }, h("span", { className: "text-need" }, icon("hand", "size-6")),
+  // The heading takes the cursor, so keys meant for something else press no button here.
+  return h("section", {},
+    h("header", { tabIndex: -1, autofocus: true, className: "flex items-start gap-3 border-b border-need-line bg-need-soft px-5 py-4 focus:outline-none" }, h("span", { className: "text-need" }, icon("hand", "size-6")),
       h("div", { className: "min-w-0" }, h("p", { className: "text-sm font-medium text-need" }, one.where ? `Chờ bạn đồng ý trong ${one.where}` : "Chờ bạn đồng ý"), h("h3", { className: "text-lg leading-snug font-semibold [overflow-wrap:anywhere]" }, one.title))),
     h("dl", { className: "space-y-4 px-5 py-4" }, one.reason ? h("p", { className: "text-sm text-soft" }, one.reason) : null,
       one.fields.map((field_) => h("div", {}, h("dt", { className: "text-sm font-medium text-soft" }, field_.name), h("dd", { className: "whitespace-pre-wrap [overflow-wrap:anywhere]" }, field_.value)))),
     h("footer", { className: "space-y-3 border-t border-line px-5 py-4" },
       field(key, { rows: 1, placeholder: "Nếu từ chối, bạn muốn sửa gì? (không bắt buộc)", ariaLabel: "Điều cần sửa", send: () => {}, className: "block min-h-10 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-sm focus:border-brand-ink focus:outline-none" }),
-      h("div", { className: "flex justify-end gap-2" }, button("Từ chối", () => reply(false), "line", icon("x", "size-4")), yes)));
+      h("div", { className: "flex flex-wrap justify-end gap-2" }, button("Để sau", () => box.close(), "plain"), button("Từ chối", () => reply(false), "line", icon("x", "size-4")), yes)));
 }
 
 function question(one) {
@@ -406,6 +447,7 @@ function question(one) {
 
 /** Draws what changed in the conversation on screen, and leaves everything else alone. */
 function fill(force) {
+  popup();
   const box = document.getElementById("talk");
   if (!box || box.dataset.of !== talk.key) return;
   const [items, live, asks] = box.children, done = (node, mark) => { const same = !force && node.dataset.mark === mark; node.dataset.mark = mark; return same; };
@@ -414,7 +456,7 @@ function fill(force) {
     const last = talk.items[talk.items.length - 1];
     live.replaceChildren(...(talk.live ? [written(talk.live)] : talk.working && !talk.asks.length && (!last || last.kind !== "step") ? [h("p", { className: "flex items-center gap-2 text-sm text-soft" }, icon("loader-circle", "size-4"), "Trợ lý đang nghĩ…")] : []));
   }
-  if (!done(asks, talk.asks.map((one) => one.id).join())) keep(asks, () => asks.replaceChildren(...talk.asks.map((one) => (one.kind === "question" ? question(one) : approval(one)))));
+  if (!done(asks, talk.asks.map((one) => one.id).join())) keep(asks, () => asks.replaceChildren(...talk.asks.map((one) => (one.kind === "question" ? question(one) : waits(one)))));
   const place = box.closest("[data-scroll]");
   if (place && place.dataset.scroll === "chat" && stick) place.scrollTop = place.scrollHeight;
 }
@@ -461,7 +503,7 @@ function chat() {
     stick = true;
     if (await act("talk/chat/send", { text, files })) { drafts.chat = ""; bags.chat = []; render(true); }
   };
-  const fresh = async () => { if (await ask({ emoji: "💬", title: "Bắt đầu cuộc trò chuyện mới?", yes: "Bắt đầu mới", body: [h("p", {}, "Trợ lý sẽ quên những gì vừa trao đổi, nhưng vẫn nhớ hiểu biết đã lưu về công việc của bạn."), h("p", {}, "Cuộc trò chuyện này vẫn nằm trong Lịch sử, và bạn mở lại để nói tiếp được.")] })) act("talk/chat/new"); };
+  const fresh = () => sure({ emoji: "💬", title: "Bắt đầu cuộc trò chuyện mới?", yes: "Bắt đầu mới", body: [h("p", {}, "Trợ lý sẽ quên những gì vừa trao đổi, nhưng vẫn nhớ hiểu biết đã lưu về công việc của bạn."), h("p", {}, "Cuộc trò chuyện này vẫn nằm trong Lịch sử, và bạn mở lại để nói tiếp được.")] }, "talk/chat/new");
   const doing = ["doing", "approve", "ask"].includes(data.chat), started = talk.key === "chat" && talk.items.length > 0;
   const offer = (text, emoji, title, note) => h("button", { type: "button", disabled: busy, onclick: () => say(text), className: "flex w-full items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-edge hover:bg-subtle" }, h("span", { className: "text-xl leading-tight", ariaHidden: "true" }, emoji), h("span", {}, h("span", { className: "block font-medium" }, title), h("span", { className: "block text-sm text-soft" }, note)));
   return h("div", { className: "flex h-full flex-col" },
@@ -483,8 +525,8 @@ function history_() {
   const all = pages.chats && pages.chats.chats, back = () => { past = false; render(true); };
   const bring = async (one) => { if (one.open || await act("talk/chat/open", { id: one.id })) { stick = true; back(); } };
   const remove = async (one) => {
-    if (!await ask({ emoji: "🗑️", title: "Xóa cuộc trò chuyện này?", yes: "Xóa hẳn", danger: true, body: [h("p", { className: "font-medium text-text" }, COMMANDS[one.title] || one.title), h("p", {}, "Nội dung và tài liệu bạn gửi kèm trong đó cũng bị xóa khỏi Sổ việc, không lấy lại được.")] })) return;
-    if (await act("talk/chat/delete", { id: one.id }, "Đã xóa cuộc trò chuyện.")) await load("chats");
+    if (await sure({ emoji: "🗑️", title: "Xóa cuộc trò chuyện này?", yes: "Xóa hẳn", danger: true, body: [h("p", { className: "font-medium text-text" }, COMMANDS[one.title] || one.title), h("p", {}, "Nội dung và tài liệu bạn gửi kèm trong đó cũng bị xóa khỏi Sổ việc, không lấy lại được.")] },
+      "talk/chat/delete", { id: one.id }, "Đã xóa cuộc trò chuyện.")) await load("chats");
   };
   return h("div", { className: "flex h-full flex-col" },
     h("header", { className: "flex min-h-14 items-center gap-3 border-b border-line px-5 md:px-8" }, h("h1", { className: "font-semibold" }, "Lịch sử trò chuyện"), h("div", { className: "ml-auto" }, button("Quay lại", back, "plain", icon("arrow-left", "size-4")))),
@@ -594,11 +636,11 @@ function detail(task) {
   const state = now(task), tone = TONES[state.tone], key = "reply-" + task.id, { result, questions } = split(task);
   const reply = async () => { const files = refs(key); if (files && await go("tell", { text: drafts[key] || "", files }, "Đã nhắn cho Trợ lý.")) { drafts[key] = ""; bags[key] = []; render(true); } };
   const remove = async () => {
-    if (!await ask({ emoji: "🗑️", title: "Xóa việc này?", yes: "Xóa hẳn", danger: true, body: [h("p", { className: "font-medium text-text" }, task.title), h("p", {}, "Kết quả và các tài liệu kèm theo cũng bị xóa, không lấy lại được.")] })) return;
-    if (await go("delete", {}, "Đã xóa việc.")) { chosen = ""; phone = "list"; render(true); }
+    if (await sure({ emoji: "🗑️", title: "Xóa việc này?", yes: "Xóa hẳn", danger: true, body: [h("p", { className: "font-medium text-text" }, task.title), h("p", {}, "Kết quả và các tài liệu kèm theo cũng bị xóa, không lấy lại được.")] },
+      `tasks/${task.id}/delete`, {}, "Đã xóa việc.")) { chosen = ""; phone = "list"; render(true); }
   };
   const words = {
-    approve: "Trợ lý muốn làm một thao tác cần bạn cho phép. Hãy đọc kỹ ở dưới rồi trả lời.", ask: "Trợ lý cần bạn trả lời để làm tiếp.",
+    approve: "Trợ lý muốn làm một thao tác cần bạn cho phép. Hãy đọc kỹ rồi trả lời.", ask: "Trợ lý cần bạn trả lời để làm tiếp.",
     stopped: "Việc này chưa làm xong, có thể vì bạn đã dừng, máy đã tắt hoặc Claude hết hạn mức.",
     review: questions.trim() ? "Trợ lý cần bạn trả lời vài câu để làm cho trọn." : task.result ? "Trợ lý làm xong. Bạn xem kết quả, rồi đánh dấu xong hoặc nhắn chỗ cần sửa." : "Trợ lý đã dừng nhưng chưa ghi kết quả. Hãy xem phần trao đổi ở dưới.",
     doing: "Bạn có thể đóng trang này, việc vẫn chạy tiếp.", todo: "Việc này đang chờ bạn giao.", done: `Xong lúc ${moment(task.updated)}.`,
@@ -665,14 +707,21 @@ function toggle(on, label, run) {
 
 /* What the assistant knows, line by line. The owner's own words replace a line, and count as theirs from then on. */
 
+const FROM_NEXT = "Trợ lý áp dụng từ tin nhắn tiếp theo.";
 const source = (one) => (/^https?:/i.test(one) ? "từ Internet" : /^chủ/i.test(one) ? "bạn cho biết" : `từ ${one.split(/[\\/]/).pop()}`);
 function fact(area, one) {
   const key = `${area.key} ${one.line}`, open_ = one.kind === "open" || one.kind === "later", close = () => { editing = ""; delete drafts.line; render(true); };
-  const save = async (text) => { if (await act(`knowledge/${area.key}/change`, { line: one.line, text }, text ? "Đã lưu." : "Đã xóa.")) close(); };
-  const remove = async () => { if (await ask({ emoji: "🗑️", title: "Xóa điều này?", yes: "Xóa", danger: true, body: h("p", {}, one.text) })) await save(""); };
+  const save = async (words, text) => { if (await sure(words, `knowledge/${area.key}/change`, { line: one.line, text }, text ? "Đã lưu." : "Đã xóa.")) close(); };
+  const remove = () => save({ emoji: "🗑️", title: "Xóa điều này?", yes: "Xóa", danger: true, body: h("p", {}, one.text) }, "");
+  const keep_ = () => {
+    const text = (drafts.line || "").trim();
+    if (!text) return toast("Hãy viết nội dung trước.", "need");
+    if (!open_ && text === one.text) return close();
+    return save({ emoji: "🧠", title: open_ ? "Lưu câu trả lời này?" : "Lưu thay đổi này?", yes: "Lưu", body: [open_ ? [quote("Câu hỏi", one.text), quote("Bạn trả lời", text)] : change("Nội dung", one.text, text), h("p", {}, FROM_NEXT)] }, text);
+  };
   if (editing === key) return h("li", { className: "space-y-2 py-3" }, open_ ? h("p", { className: "font-medium" }, one.text) : null,
-    field("line", { rows: 2, ariaLabel: open_ ? "Câu trả lời của bạn" : "Nội dung", placeholder: open_ ? "Viết cả câu, ví dụ: Khách quen được giảm 5%" : "", send: () => save(drafts.line || ""), className: "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none" }),
-    h("div", { className: "flex justify-end gap-2" }, button("Thôi", close, "plain"), button("Lưu", () => { if ((drafts.line || "").trim()) save(drafts.line); else toast("Hãy viết nội dung trước.", "need"); }, "main", icon("check", "size-4"))));
+    field("line", { rows: 2, ariaLabel: open_ ? "Câu trả lời của bạn" : "Nội dung", placeholder: open_ ? "Viết cả câu, ví dụ: Khách quen được giảm 5%" : "", send: keep_, className: "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none" }),
+    h("div", { className: "flex justify-end gap-2" }, button("Thôi", close, "plain"), button("Lưu", keep_, "main", icon("check", "size-4"))));
   const edit = () => { editing = key; drafts.line = open_ ? "" : one.text; render(true); document.getElementById("line").focus(); };
   return h("li", { className: "flex items-start gap-2 py-2" }, open_ ? h("span", { className: "mt-1 text-ask" }, icon("circle-help", "size-4")) : null,
     h("p", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]" }, inline(one.text), one.source ? h("span", { className: "block text-xs text-soft", title: one.source }, source(one.source)) : null),
@@ -680,7 +729,11 @@ function fact(area, one) {
 }
 
 function learned(area) {
-  const key = "add-" + area.key, add = async () => { if (await act(`knowledge/${area.key}/add`, { text: drafts[key] || "" }, "Đã thêm.")) { drafts[key] = ""; render(true); } };
+  const key = "add-" + area.key, add = async () => {
+    const text = (drafts[key] || "").trim();
+    if (!text) return toast("Hãy viết nội dung trước.", "need");
+    if (await sure({ emoji: "🧠", title: "Thêm điều này vào Hiểu biết?", yes: "Thêm", body: [quote(area.title, text), h("p", {}, FROM_NEXT)] }, `knowledge/${area.key}/add`, { text }, "Đã thêm.")) { drafts[key] = ""; render(true); }
+  };
   return h("details", { "data-key": area.key, className: "group rounded-2xl border border-line bg-surface open:lg:col-span-2" },
     h("summary", { className: "flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 hover:bg-subtle" }, h("span", { className: "text-xl", ariaHidden: "true" }, AREAS[area.key] || "📌"), h("span", { className: "min-w-0 flex-1 font-medium" }, area.title),
       area.optional && !area.lines.length ? badge("Không bắt buộc", "wait") : area.enough ? badge("Đủ", "done") : area.lines.length ? badge("Còn thiếu", "ask") : badge("Chưa có", "wait"), h("span", { className: "text-soft transition-transform group-open:rotate-180" }, icon("chevron-down", "size-4"))),
@@ -690,16 +743,23 @@ function learned(area) {
 
 function proposal(draft) {
   const changes = (all, mark, tone) => all.map((one) => h("li", { className: "flex items-start gap-2" }, h("span", { className: `mt-1 ${tone}` }, mark()), h("span", { className: "min-w-0 [overflow-wrap:anywhere]" }, one.kind === "open" ? "Chưa rõ: " : "", inline(one.text), one.source ? h("span", { className: "block text-xs text-soft", title: one.source }, source(one.source)) : null)));
-  const no = async () => { if (await ask({ emoji: "🗑️", title: "Bỏ bản mới này?", yes: "Bỏ", danger: true, body: h("p", {}, "Những gì Trợ lý vừa tìm hiểu sẽ mất. Hiểu biết đang dùng vẫn giữ nguyên.") })) await act("knowledge/discard", {}, "Đã bỏ bản mới."); };
+  const no = () => sure({ emoji: "🗑️", title: "Bỏ bản mới này?", yes: "Bỏ", danger: true, body: h("p", {}, "Những gì Trợ lý vừa tìm hiểu sẽ mất. Hiểu biết đang dùng vẫn giữ nguyên.") }, "knowledge/discard", {}, "Đã bỏ bản mới.");
+  const count = (kind) => draft.areas.reduce((all, area) => all + area[kind].length, 0);
+  const yes = () => sure({ emoji: "🧠", title: "Lưu và dùng hiểu biết mới?", yes: "Lưu và dùng", body: [h("p", {}, `Có ${count("added")} điều được thêm và ${count("removed")} điều bị bỏ${draft.guidelines ? ", cùng bản hướng dẫn làm việc mới" : ""}. Bạn xem lại từng điều ở trang này trước khi lưu.`), h("p", {}, FROM_NEXT)] }, "knowledge/accept", {}, "Đã lưu hiểu biết mới.");
   return card("Trợ lý có hiểu biết mới chờ bạn xem", h("span", { ariaHidden: "true" }, "🧠"), h("div", { className: "space-y-5" },
     h("p", { className: "text-sm" }, draft.ready ? "Trợ lý chưa dùng những điều này cho đến khi bạn lưu." : "Trợ lý còn đang tìm hiểu, nên bản này có thể chưa đủ. Bạn vẫn lưu trước được."),
     draft.areas.map((area) => h("div", {}, h("h4", { className: "mb-1.5 font-semibold" }, area.title), h("ul", { className: "space-y-1.5" }, changes(area.added, () => icon("plus", "size-4"), "text-done"), changes(area.removed, () => icon("x", "size-4"), "text-need")))),
     draft.guidelines ? h("details", { "data-key": "new-guidelines" }, h("summary", { className: "cursor-pointer font-semibold" }, "Hướng dẫn làm việc mới"), h("div", { className: "pt-3" }, written(draft.guidelines.replace(/^# .*\n/, "")))) : null,
-    h("div", { className: "flex flex-wrap justify-end gap-2" }, button("Bỏ bản mới", no, "plain"), button("Lưu và dùng", () => act("knowledge/accept", {}, "Đã lưu hiểu biết mới."), "main", icon("check", "size-4")))), null, "border-ask-line bg-ask-soft");
+    h("div", { className: "flex flex-wrap justify-end gap-2" }, button("Bỏ bản mới", no, "plain"), button("Lưu và dùng", yes, "main", icon("check", "size-4")))), null, "border-ask-line bg-ask-soft");
 }
 
 function guidelines(text) {
-  const save = async () => { if (await act("knowledge/guidelines", { text: drafts.guidelines }, "Đã lưu hướng dẫn.")) { editing = ""; render(true); } };
+  const save = async () => {
+    const written_ = drafts.guidelines || "", rows = (one) => one.split("\n").map((row) => row.trim()).filter(Boolean), old = rows(text), new_ = rows(written_);
+    const gone = old.filter((row) => !new_.includes(row)), more = new_.filter((row) => !old.includes(row));
+    if (await sure({ emoji: "📖", title: "Lưu hướng dẫn làm việc?", yes: "Lưu", body: [gone.length ? quote("Bỏ đi", gone.join("\n")) : null, more.length ? quote("Thêm vào", more.join("\n")) : null,
+      gone.length || more.length ? null : h("p", {}, "Lời văn không thêm bớt dòng nào, chỉ có thể khác thứ tự hoặc khoảng trắng."), h("p", {}, FROM_NEXT)] }, "knowledge/guidelines", { text: written_ }, "Đã lưu hướng dẫn.")) { editing = ""; render(true); }
+  };
   const mark = h("span", { ariaHidden: "true" }, "📖");
   if (editing === "guidelines") return card("Hướng dẫn làm việc", mark, h("div", { className: "space-y-3" },
     field("guidelines", { rows: 16, ariaLabel: "Hướng dẫn làm việc", send: save, className: "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-3 focus:border-brand-ink focus:outline-none" }),
@@ -712,7 +772,14 @@ function guidelines(text) {
 const AREA = "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none";
 function replyForm(one) {
   const close = () => { editing = ""; delete drafts.questions; delete drafts.reply; render(true); };
-  const save = async () => { if (await act("replies/save", { id: one ? one.id : "", questions: drafts.questions || "", text: drafts.reply || "" }, "Đã lưu.")) { tried = null; close(); await load("replies"); } };
+  const save = async () => {
+    const questions = (drafts.questions || "").trim(), text = (drafts.reply || "").trim(), asked = one ? one.questions.join("\n") : "";
+    if (!questions) return toast("Hãy viết ít nhất một câu khách hay hỏi.", "need");
+    if (!text) return toast("Hãy viết câu trả lời.", "need");
+    const shown_ = one && (asked !== questions || one.text !== text) ? [change("Khách hỏi", asked, questions), change("Bạn trả lời", one.text, text)] : [quote("Khách hỏi", questions), quote("Bạn trả lời", text)];
+    const first = !one || one.text !== text ? h("p", {}, "Trước khi câu này được gửi tự động, bạn vẫn phải duyệt lần đầu.") : null;
+    if (await sure({ emoji: "💬", title: one ? "Lưu câu trả lời này?" : "Thêm câu trả lời này?", yes: one ? "Lưu" : "Thêm", body: [shown_, first] }, "replies/save", { id: one ? one.id : "", questions, text }, "Đã lưu.")) { tried = null; close(); await load("replies"); }
+  };
   const label = (title, note, input) => h("label", { className: "flex flex-col gap-1.5" }, h("span", { className: "font-medium" }, title), h("span", { className: "text-sm text-soft" }, note), input);
   return h("div", { className: "space-y-4 rounded-2xl border border-brand-ink bg-surface p-4 md:p-5" },
     label("Khách hỏi thế nào?", "Mỗi dòng một cách hỏi. Càng nhiều cách hỏi, Trợ lý nhận ra càng nhiều tin.", field("questions", { rows: 3, placeholder: "Shop có giao hàng tận nơi không?\nShip về tỉnh được không?", send: save, className: AREA })),
@@ -721,12 +788,14 @@ function replyForm(one) {
 }
 function replyRow(one) {
   if (editing === "reply " + one.id) return h("li", {}, replyForm(one));
-  const change = async (path, body, words) => { if (await act("replies/" + path, { id: one.id, ...body }, words)) { tried = null; await load("replies"); } };
+  const save = async (words, path, body, said_) => { if (await sure(words, "replies/" + path, { id: one.id, ...body }, said_)) { tried = null; await load("replies"); } };
   const edit = () => { editing = "reply " + one.id; drafts.questions = one.questions.join("\n"); drafts.reply = one.text; render(true); document.getElementById("reply").focus(); };
-  const remove = async () => { if (await ask({ emoji: "🗑️", title: "Xóa câu trả lời này?", yes: "Xóa", danger: true, body: h("p", { className: "whitespace-pre-line" }, one.text) })) await change("delete", {}, "Đã xóa."); };
+  const remove = () => save({ emoji: "🗑️", title: "Xóa câu trả lời này?", yes: "Xóa", danger: true, body: h("p", { className: "whitespace-pre-line" }, one.text) }, "delete", {}, "Đã xóa.");
+  const turn = () => save({ emoji: "💬", title: one.on ? "Tắt câu trả lời này?" : "Bật lại câu trả lời này?", yes: one.on ? "Tắt" : "Bật", body: [quote("Khách hỏi", one.questions.join("\n")), quote("Bạn trả lời", one.text),
+    h("p", {}, one.on ? "Khi khách hỏi như vậy, tin nhắn sẽ chờ bạn trả lời." : "Trợ lý sẽ lại dùng câu này khi khách hỏi như vậy.")] }, "switch", { on: !one.on }, one.on ? "Đã tắt." : "Đã bật.");
   const state = !one.on ? badge("Đang tắt", "wait") : one.problem ? badge("Cần xem lại", "need") : one.seen ? badge("Đã duyệt lần đầu", "done") : badge("Lần đầu chờ bạn duyệt", "ask");
   return h("li", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
-    h("div", { className: "flex items-center gap-2" }, state, h("div", { className: "ml-auto flex shrink-0 items-center gap-1" }, toggle(one.on, `Dùng câu trả lời cho “${one.questions[0]}”`, () => change("switch", { on: !one.on }, one.on ? "Đã tắt." : "Đã bật.")), small("Sửa", icon("pencil", "size-4"), edit), small("Xóa", icon("trash-2", "size-4"), remove))),
+    h("div", { className: "flex items-center gap-2" }, state, h("div", { className: "ml-auto flex shrink-0 items-center gap-1" }, toggle(one.on, `Dùng câu trả lời cho “${one.questions[0]}”`, turn), small("Sửa", icon("pencil", "size-4"), edit), small("Xóa", icon("trash-2", "size-4"), remove))),
     h("ul", { className: "space-y-1" }, one.questions.map((text) => h("li", { className: "font-medium [overflow-wrap:anywhere]" }, text))),
     h("p", { className: "whitespace-pre-line border-l-2 border-line pl-4 text-soft [overflow-wrap:anywhere]" }, one.text), one.problem ? h("p", { className: "text-sm text-need" }, one.problem) : null);
 }
@@ -754,7 +823,7 @@ function models() {
   if (!page.models.length) return h("p", { className: "text-sm text-soft" }, page.version ? "Chưa hỏi được danh sách từ Claude Code. Trợ lý vẫn chạy với lựa chọn hiện tại." : "Máy chưa có Claude Code. Hãy chạy lại .\\setup.cmd.");
   const all = page.models.some((one) => one.value === saved) ? page.models : [...page.models, { value: saved, name: saved, note: "Đang dùng, nhưng không còn trong danh sách của gói." }];
   return h("div", { role: "radiogroup", ariaLabel: "Mô hình Claude", className: "grid gap-2 sm:grid-cols-2" }, all.map((one) => { const on = one.value === saved; return h("button", { type: "button", role: "radio", id: "model-" + one.value, "aria-checked": String(on), disabled: busy,
-    onclick: () => on || act("settings/model", { value: one.value }, `Từ tin nhắn tiếp theo, Trợ lý dùng ${one.value ? one.name : "mô hình Claude tự chọn"}.`),
+    onclick: () => on || sure({ emoji: "🧠", title: `Dùng ${one.value ? one.name : "mô hình Claude tự chọn"}?`, yes: "Đổi mô hình", body: [one.note ? h("p", {}, one.note) : null, h("p", {}, "Lựa chọn này áp dụng từ tin nhắn tiếp theo, cho cả trò chuyện và công việc.")] }, "settings/model", { value: one.value }, `Từ tin nhắn tiếp theo, Trợ lý dùng ${one.value ? one.name : "mô hình Claude tự chọn"}.`),
     className: `flex items-start gap-3 rounded-xl border bg-surface px-4 py-3 text-left transition-colors ${on ? "border-brand-ink ring-1 ring-brand-ink" : "border-line hover:border-edge"}` },
     h("span", { className: "min-w-0 flex-1" }, h("span", { className: "block font-medium" }, one.name), one.note ? h("span", { className: "block text-sm text-soft" }, one.note) : null), on ? h("span", { className: "text-brand-ink" }, icon("check")) : null); }));
 }
@@ -788,14 +857,19 @@ const PAGES = {
   },
   connections() {
     const { asked, services, others } = pages.connections;
-    const add = async () => { if (await act("connect", { service: drafts["service-name"] || "", url: drafts["service-url"] || "" })) drafts["service-name"] = drafts["service-url"] = ""; };
+    const link = (title, body, more) => sure({ emoji: "🔌", title: `Kết nối ${title}?`, yes: "Kết nối", body: [more, h("p", {}, "Trang đăng nhập sẽ mở trong trình duyệt. Kết nối xong, Trợ lý dùng dịch vụ này bằng tài khoản của bạn, và vẫn hỏi trước khi gửi hoặc thay đổi.")] }, "connect", body);
+    const add = async () => {
+      const service = (drafts["service-name"] || "").trim(), url = (drafts["service-url"] || "").trim();
+      if (!service || !url) return toast("Hãy điền cả tên và địa chỉ của dịch vụ.", "need");
+      if (await link(service, { service, url }, quote("Địa chỉ", url))) drafts["service-name"] = drafts["service-url"] = "";
+    };
     const row_ = (picture_, title, note, state, tool) => h("li", { className: ROW }, h("span", { className: `grid size-10 shrink-0 place-items-center rounded-lg ${state === "connected" ? "bg-done-soft text-done" : "bg-wait-soft text-wait"}` }, picture_),
       h("div", { className: "min-w-40 flex-1" }, h("p", { className: "font-semibold [overflow-wrap:anywhere]" }, title), note ? h("p", { className: "text-sm text-soft" }, note) : null), LINKS[state] ? badge(LINKS[state].text, LINKS[state].tone) : null, tool);
     const again = button("Kiểm tra lại", () => open("connections"), "line", icon("refresh-cw", "size-4"));
     return plain("Kết nối", "Trợ lý làm việc trong những dịch vụ này bằng tài khoản của bạn. Khi muốn gửi hoặc thay đổi, nó luôn hỏi bạn trước.",
       asked ? null : h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), "Chưa hỏi được Claude Code, nên chưa biết dịch vụ nào đang kết nối. Hãy bấm Kiểm tra lại."),
       section("Dịch vụ thường dùng", null, h("ul", { className: "divide-y divide-line rounded-2xl border border-line bg-surface" }, services.map((one) => row_(icon(SERVICES[one.key].icon), one.title, `Dùng để ${one.use}.`, one.state,
-        one.state === "connected" ? null : button("Kết nối", () => act("connect", { service: one.key }), "main", icon("plug", "size-4")))))),
+        one.state === "connected" ? null : button("Kết nối", () => link(one.title, { service: one.key }, h("p", {}, `Dùng để ${one.use}.`)), "main", icon("plug", "size-4")))))),
       others.length ? section("Dịch vụ khác của bạn", null, h("ul", { className: "divide-y divide-line rounded-2xl border border-line bg-surface" }, others.map((one) => row_(icon("plug"), one.name, null, one.state, null)))) : null,
       h("div", { className: "flex flex-wrap gap-2" }, again, button("Quản lý trên claude.ai", () => act("connections-page", {}, "Đã mở trang của Claude trong trình duyệt."), "line", icon("external-link", "size-4"))),
       h("details", { "data-key": "add-service", className: "group rounded-2xl border border-line bg-surface" }, h("summary", { className: "flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 font-semibold hover:bg-subtle md:px-5" }, icon("plus"), "Thêm dịch vụ khác", h("span", { className: "ml-auto text-soft transition-transform group-open:rotate-180" }, icon("chevron-down", "size-4"))),
@@ -804,11 +878,21 @@ const PAGES = {
   },
   settings() {
     const page = pages.settings, claude = pages.claude;
-    const profile = async () => { if (await act("settings/profile", { name: drafts.name ?? page.name, work: drafts.work ?? page.work }, "Đã lưu.")) { delete drafts.name; delete drafts.work; render(true); } };
-    const allow = async (folder) => { if (await act("settings/allow-folder", { folder }, "Đã cho phép xem thư mục này.")) { drafts.folder = ""; render(true); } };
-    const quit = async () => { if (await ask({ emoji: "🌙", title: "Tắt Trợ lý?", yes: "Tắt", body: [h("p", {}, "Việc đang làm dở sẽ dừng lại, và mọi nội dung vẫn được giữ."), h("p", {}, "Muốn dùng lại, bạn bấm biểu tượng Trợ lý.")] })) await act("quit"); };
+    const profile = async () => {
+      const name = (drafts.name ?? page.name).trim(), work = (drafts.work ?? page.work).trim();
+      if (name === page.name && work === page.work) return toast("Bạn chưa đổi gì.", "ask");
+      if (await sure({ emoji: "👤", title: "Lưu thông tin về bạn?", yes: "Lưu", body: [change("Tên của bạn", page.name, name), change("Công việc", page.work, work)] }, "settings/profile", { name, work }, "Đã lưu.")) { delete drafts.name; delete drafts.work; render(true); }
+    };
+    const allow = async (given) => {
+      const folder = given.trim();
+      if (!folder) return toast("Hãy chọn hoặc dán đường dẫn một thư mục.", "need");
+      if (await sure({ emoji: "📁", title: "Cho Trợ lý xem thư mục này?", yes: "Cho phép xem", body: [quote("Thư mục", folder), h("p", {}, "Trợ lý sẽ tìm và đọc được tài liệu trong đó. Tài liệu nào được đọc thì nội dung sẽ được gửi đến Claude để xử lý.")] }, "settings/allow-folder", { folder }, "Đã cho phép xem thư mục này.")) { drafts.folder = ""; render(true); }
+    };
+    const pick = async () => { const found = await outside("settings/pick-folder", "Hãy chọn trong hộp vừa mở trên màn hình."); if (found && found.folder) await allow(found.folder); };
+    const forbid = (folder) => sure({ emoji: "📁", title: "Không cho xem thư mục này nữa?", yes: "Không cho xem", body: [quote("Thư mục", folder), h("p", {}, "Tài liệu trong đó vẫn còn nguyên trên máy của bạn.")] }, "settings/forbid-folder", { folder }, "Trợ lý không xem thư mục này nữa.");
+    const quit = () => sure({ emoji: "🌙", title: "Tắt Trợ lý?", yes: "Tắt", body: [h("p", {}, "Việc đang làm dở sẽ dừng lại, và mọi nội dung vẫn được giữ."), h("p", {}, "Muốn dùng lại, bạn bấm biểu tượng Trợ lý.")] }, "quit");
     const row_ = (title, note, tool) => h("div", { className: ROW }, h("div", { className: "min-w-48 flex-1" }, h("p", { className: "font-medium [overflow-wrap:anywhere]" }, title), note ? h("p", { className: "text-sm text-soft" }, note) : null), tool);
-    const link = (kind, title, note, on, off) => row_(title, note, toggle(page.links[kind], title, () => act(`settings/${kind}`, { on: !page.links[kind] }, page.links[kind] ? off : on)));
+    const link = (kind, title, note, on, off, asks) => row_(title, note, toggle(page.links[kind], title, () => { const [question_, yes, words] = asks[page.links[kind] ? 1 : 0]; return sure({ emoji: "💻", title: question_, yes, body: h("p", {}, words) }, `settings/${kind}`, { on: !page.links[kind] }, page.links[kind] ? off : on); }));
     return plain("Cài đặt", null,
       section("Gửi và thay đổi thật", null, h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${TONES[data.sending ? "ask" : "done"].box}` }, h("span", { className: TONES[data.sending ? "ask" : "done"].text }, data.sending ? icon("send", "size-6") : icon("shield-check", "size-6")),
         h("div", { className: "min-w-52 flex-1" }, h("p", { className: "font-semibold" }, data.sending ? "Trợ lý được phép gửi" : "Trợ lý chỉ đọc và soạn"), h("p", { className: "text-sm" }, data.sending ? "Trước mỗi lần gửi hoặc thay đổi, nó hỏi bạn." : "Nó chưa gửi hay thay đổi được gì trong các dịch vụ của bạn.")),
@@ -819,11 +903,13 @@ const PAGES = {
       section("Về bạn", null, h("div", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" }, h("div", { className: "grid gap-3 sm:grid-cols-2" },
         h("label", { className: "flex flex-col gap-1.5 text-sm font-medium" }, "Tên của bạn", line("name", page.name, {}, profile)), h("label", { className: "flex flex-col gap-1.5 text-sm font-medium" }, "Công việc", line("work", page.work, { placeholder: "Ví dụ: kế toán, bán hàng" }, profile))), h("div", { className: "flex justify-end" }, button("Lưu", profile, "line", icon("check", "size-4"))))),
       section("Thư mục tài liệu", "Trợ lý chỉ tìm và đọc tài liệu trong những thư mục này. Tài liệu nào được đọc thì nội dung sẽ được gửi đến Claude để xử lý.", box(
-        page.folders.length ? page.folders.map((one) => row_(one, null, small("Không cho xem nữa", icon("x", "size-4"), () => act("settings/forbid-folder", { folder: one }, "Trợ lý không xem thư mục này nữa.")))) : h("p", { className: "p-4 text-soft md:px-5" }, "Bạn chưa chọn thư mục nào."),
-        h("div", { className: "space-y-3 p-4 md:px-5" }, h("div", { className: "flex flex-wrap gap-2" }, button("Chọn thư mục", () => outside("settings/pick-folder", "Hãy chọn trong hộp vừa mở trên màn hình."), "line", icon("folder-open", "size-4")), page.usual.map((one) => button(one.split(/[\\/]/).pop(), () => allow(one), "plain", icon("plus", "size-4")))),
+        page.folders.length ? page.folders.map((one) => row_(one, null, small("Không cho xem nữa", icon("x", "size-4"), () => forbid(one)))) : h("p", { className: "p-4 text-soft md:px-5" }, "Bạn chưa chọn thư mục nào."),
+        h("div", { className: "space-y-3 p-4 md:px-5" }, h("div", { className: "flex flex-wrap gap-2" }, button("Chọn thư mục", pick, "line", icon("folder-open", "size-4")), page.usual.map((one) => button(one.split(/[\\/]/).pop(), () => allow(one), "plain", icon("plus", "size-4")))),
           h("div", { className: "flex gap-2" }, line("folder", "", { placeholder: "Hoặc dán đường dẫn, ví dụ D:\\Cong viec", ariaLabel: "Đường dẫn thư mục" }, () => allow(drafts.folder || "")), button("Thêm", () => allow(drafts.folder || ""), "line"))))),
       section("Trên máy này", null, box(
-        page.windows ? [link("startup", "Tự mở khi đăng nhập Windows", "Trợ lý sẵn sàng ngay khi bạn mở máy.", "Trợ lý sẽ tự mở khi bạn đăng nhập Windows.", "Trợ lý sẽ không tự mở nữa."), link("icon", "Biểu tượng ngoài màn hình và trong Start", null, "Đã đặt biểu tượng Trợ lý.", "Đã gỡ biểu tượng Trợ lý.")] : null,
+        page.windows ? [link("startup", "Tự mở khi đăng nhập Windows", "Trợ lý sẵn sàng ngay khi bạn mở máy.", "Trợ lý sẽ tự mở khi bạn đăng nhập Windows.", "Trợ lý sẽ không tự mở nữa.",
+          [["Tự mở Trợ lý cùng Windows?", "Tự mở", "Mỗi khi bạn đăng nhập Windows, Trợ lý sẽ tự mở và sẵn sàng làm việc."], ["Thôi tự mở cùng Windows?", "Thôi tự mở", "Bạn vẫn mở Trợ lý được bằng biểu tượng hoặc file tro-ly.cmd."]]), link("icon", "Biểu tượng ngoài màn hình và trong Start", null, "Đã đặt biểu tượng Trợ lý.", "Đã gỡ biểu tượng Trợ lý.",
+          [["Đặt biểu tượng Trợ lý?", "Đặt biểu tượng", "Biểu tượng sẽ nằm ngoài màn hình và trong Start."], ["Gỡ biểu tượng Trợ lý?", "Gỡ biểu tượng", "Bạn vẫn mở Trợ lý được bằng file tro-ly.cmd trong thư mục của Trợ lý."]])] : null,
         row_("Hướng dẫn cài đặt", "Trợ lý dẫn bạn đi tiếp các bước còn thiếu trong trang Trò chuyện.", button("Mở hướng dẫn", () => say("/setup"))),
         row_("Tắt Trợ lý", claude && claude.version ? `Đang chạy bằng Claude Code ${claude.version}.` : null, button("Tắt", quit, "line", icon("power", "size-4"))))));
   },
@@ -914,7 +1000,7 @@ async function refresh(force) {
 follow();
 addEventListener("hashchange", () => location.reload()); // the browser reused this tab for a new ticket
 document.addEventListener("compositionstart", () => { composing = true; });
-document.addEventListener("compositionend", () => { composing = false; });
+document.addEventListener("compositionend", () => { composing = false; popup(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || busy) return;
   refresh(false);
