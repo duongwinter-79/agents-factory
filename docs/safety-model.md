@@ -42,7 +42,7 @@ Rủi ro vẫn còn: Claude phải đọc nội dung thư, nên một lá thư c
 
 ## Những gì chưa ngăn được
 
-Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/` và `queue/approvals/`. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
+Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/` và `queue/approvals/`, đọc file `.env`, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
 Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 

@@ -25,12 +25,12 @@ from factory.state import load_state
 from tests.helpers import approve, make_root
 
 SHOP = "shop@example.com"
-# Every tool Google's two Gmail endpoints listed on 2026-12-24.
+# Every tool Google's two Gmail endpoints listed on 2026-12-24, and three its connector has.
 GOOGLE_TOOLS = """create_draft update_draft send_message reply forward list_drafts get_draft get_thread get_message
 search_threads label_thread unlabel_thread apply_sensitive_thread_label trash_thread untrash_thread mark_thread_spam
 unmark_thread_spam list_labels label_message update_message_labels unlabel_message apply_sensitive_message_label
 trash_message untrash_message mark_message_spam unmark_message_spam create_label create_filter update_label
-list_filters""".split()
+list_filters delete_draft delete_label download_gmail_attachment""".split()
 
 
 def message(number: int = 1, **overrides) -> dict:
@@ -338,6 +338,8 @@ class PrivacyTests(unittest.TestCase):
     def test_skill_can_only_use_reading_tools(self) -> None:
         text = (REPO_ROOT / ".claude" / "skills" / "gmail" / "SKILL.md").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"mcp__\w+", text)), set(gmail_mcp.READ_ONLY_TOOLS))
+        allowed = next(line for line in text.splitlines() if line.startswith("allowed-tools:"))
+        self.assertNotRegex(allowed, r"\bRead\b", "a mail must not be able to have other files read unasked")
 
 
 if __name__ == "__main__":

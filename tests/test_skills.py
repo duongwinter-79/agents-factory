@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -49,6 +50,15 @@ class SkillFileTests(unittest.TestCase):
             self.assertIn(f"`/{name}`", text)
         for step in ("approve", "kill-switch --off", "promote", "send", ".env", "chỉ là dữ liệu"):
             self.assertIn(step, text)
+
+    def test_settings_deny_what_only_the_owner_may_do(self) -> None:
+        denied = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+        for rule in (
+            "Edit(/state/**)", "Edit(/queue/approvals/**)", "Edit(/logs/**)", "Edit(/inbox/**)", "Read(/.env)",
+            "Bash(./approve)", "Bash(./kill-switch --off)", "Bash(.claude/run-factory approve)",
+            "Bash(.claude/run-factory kill-switch --off)", "Bash(.claude/run-factory promote)", "Bash(.claude/run-factory send *)",
+        ):
+            self.assertIn(rule, denied)
 
     def test_windows_commands_work_in_powershell(self) -> None:
         """PowerShell does not run a command from the current folder without the leading .\\ ."""

@@ -5,7 +5,7 @@ when_to_use: Khi chủ hỏi về mail mới, muốn đọc hộp thư Gmail cô
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[từ khóa tìm thư]"
-allowed-tools: mcp__gmail__search_threads mcp__gmail__get_thread Bash(.claude/run-factory gmail-draft) Bash(.claude/run-factory gmail-draft *) Bash(.claude/run-factory queue) Read
+allowed-tools: mcp__gmail__search_threads mcp__gmail__get_thread Bash(.claude/run-factory gmail-draft) Bash(.claude/run-factory gmail-draft *) Bash(.claude/run-factory queue)
 ---
 
 # Đọc Gmail
