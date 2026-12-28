@@ -23,8 +23,8 @@ Nếu chủ thích dùng terminal thì có thể chạy trực tiếp.
 
 Windows:
 
-```bash
-ads-csv.cmd
+```powershell
+.\ads-csv.cmd
 ```
 
 macOS hoặc Linux:

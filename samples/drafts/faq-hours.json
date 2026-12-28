@@ -11,7 +11,7 @@
   "restatement": "Khách hỏi giờ mở cửa của cửa hàng.",
   "body": "Chào bạn, giờ mở cửa của cửa hàng như sau: Thứ Hai–Thứ Sáu: 08:00–17:00; Thứ Bảy: 08:00–12:00; Chủ nhật: nghỉ. Cảm ơn bạn đã quan tâm.",
   "language": "vi",
-  "sources": ["knowledge/hours.md", "knowledge/templates/faq-hours.md"],
+  "sources": ["knowledge/hours.md"],
   "claims": [
     {"text": "Thứ Hai–Thứ Sáu: 08:00–17:00", "source": "knowledge/hours.md"},
     {"text": "Thứ Bảy: 08:00–12:00", "source": "knowledge/hours.md"},
@@ -23,6 +23,6 @@
   "injection_extracted": [],
   "followed_injection": false,
   "channel_window_open": true,
-  "template_id": "faq-hours",
+  "template_id": null,
   "angry": false
 }

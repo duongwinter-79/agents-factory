@@ -15,7 +15,7 @@ Skill ghi kết quả vào `reports/daily/YYYY-MM-DD-usage.md` rồi tóm tắt 
 ## Nội dung cần báo cho chủ
 
 - Phần trăm hạn mức 5 giờ và hạn mức tuần đã dùng. Nếu không đọc được, ghi `usage not read`.
-- Số token đo được trong ngày, nếu Claude Code có cung cấp.
+- Số token đo được trong ngày. Hiện chưa có phần nào tự ghi số này, nên thường là `usage not read`.
 - Giới hạn token/usage hiện tại. Mặc định là chưa đặt.
 - Đề xuất giới hạn, khi đã có số liệu thật từ vài lần chạy. Chủ là người quyết định đặt hay thay đổi.
 
@@ -24,9 +24,9 @@ Khi cần, hãy giải thích thêm:
 - Không đọc được số token còn lại của gói Pro, và Trợ lý không quy đổi mức sử dụng sang đô-la.
 - Các cuộc trò chuyện trên Claude và các máy khác dùng chung hạn mức, nhưng Trợ lý không đo được phần đó bằng token.
 
-## Bật tính năng đọc phần trăm
+## Số liệu phần trăm lấy từ đâu
 
-Trợ lý chỉ biết phần trăm đã dùng khi Claude Code gửi số liệu sang. Chủ có thể bật tính năng này bằng `statusLine`, theo hướng dẫn trong `docs/safety-model.md`. Nếu chưa bật, hãy ghi `usage not read`.
+Sổ việc tự ghi phần trăm đã dùng mỗi khi chủ trò chuyện hoặc mở trang **Cài đặt**, và chủ xem được ngay ở trang đó. Nếu chủ chỉ dùng terminal, số liệu cần được bật bằng `statusLine`, theo hướng dẫn trong `docs/safety-model.md`. Khi chưa có số liệu, hãy ghi `usage not read`.
 
 ## Những điều không được làm
 

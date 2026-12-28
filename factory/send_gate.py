@@ -4,15 +4,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.allowlist import ToolDenied, check_tool
-from factory.approval import approval_matches, load_approval, retire_approval
+from factory.approval import approval_matches, load_approval, retire_approval, was_rejected
 from factory.audit import append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
 from factory.lanes import CAP_REACHED, classify_lane
 from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_slots, take_auto_slot
+from factory.messenger import message_tag
 from factory.promote import demote_if_gate_error
 from factory.queue import write_item
+from factory.replies import current
 from factory.routine import why_not_routine
 from factory.safe_id import require_safe_id
 from factory.state import FactoryState, load_state
@@ -73,6 +75,7 @@ def _send(
 ) -> SendResult:
     """Record one send. The caller has already claimed the draft, so this runs once per draft."""
     vendor_id = f"fake-{draft.get('id')}"
+    own = current(root, draft)
     append_event(
         root,
         {
@@ -83,6 +86,8 @@ def _send(
             "lane": lane,
             "source": draft.get("channel"),
             "draft_hash": draft_hash(draft),
+            "template_version": own.version if own else None,
+            "message_tag": message_tag(root, draft),
             "gates": gates,
             **decision,
             "usage": usage_note,
@@ -121,6 +126,9 @@ def attempt_send(
         return refuse(str(exc))
     if already_sent(root, digest):
         return refuse("bản này đã được gửi, nên không gửi lại")
+    rejected, rejected_before = was_rejected(root, item_id, digest)
+    if rejected:
+        return refuse("chủ đã từ chối bản này")
 
     gate_results = run_gates(root, draft)
     gate_map = gates_as_dict(gate_results)
@@ -133,7 +141,7 @@ def attempt_send(
         auto_sends_today=max(count_auto_sends(root, today), count_auto_slots(root, today)),
         cap_blocked=cap_blocked,
         gates_ok=ok,
-        not_routine=why_not_routine(root, draft),
+        not_routine="chủ đã từ chối một bản trước đó của tin này, hoặc file ghi quyết định bị lỗi" if rejected_before else why_not_routine(root, draft),
     )
     if state.kill_switch_on:
         return refuse("kill switch đang bật", lane, gate_map)
@@ -154,6 +162,13 @@ def attempt_send(
         failed = [item.gate for item in gate_results if not item.passed]
         queue("check_failed", failed_gates=failed)
         return refuse("chưa qua các bước kiểm tra: " + ", ".join(failed), gates=gate_map)
+
+    # The checks above take time. The owner may have pulled the switch, or left production, meanwhile.
+    latest = load_state(root)
+    if latest.kill_switch_on:
+        return refuse("kill switch đang bật", lane, gate_map)
+    if lane == "auto" and latest.mode != "production":
+        lane, lane_reason = "owner", "chế độ vừa được chuyển về development"
 
     if lane == "auto":
         if not take_auto_slot(root, draft, today, state.limits.auto_reply_daily_cap):

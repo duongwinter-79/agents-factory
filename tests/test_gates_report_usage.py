@@ -67,7 +67,7 @@ class ReportAndUsageTests(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn("Báo cáo ngày", text)
         self.assertIn("Kill switch: bật", text)
-        self.assertIn("chưa xác nhận hộp thư công việc", text)
+        self.assertIn("Hôm nay chưa có thao tác nào", text)
         self.assertIn("meta-ads-manager.csv", text)
         self.assertIn("usage not read", text)
         usage_path = path.with_name(path.stem + "-usage.md")

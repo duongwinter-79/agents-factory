@@ -1,16 +1,21 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from factory.allowlist import check_tool
 from factory.classify import classify
 from factory.clock import isoformat
-from factory.drafting import reply_fields, save_draft
+from factory.drafting import draft_file, reply_fields, save_draft
 from factory.gates import detect_injection
+from factory.hashutil import digest
+from factory.received import record_message
+from factory.replies import OWN_REPLY, match
 from factory.safe_id import make_safe_id
+from factory.textnorm import norm
 
-FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Nội dung)\s*:\s*(.*)$", re.I)
+FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Thời gian|Nội dung)\s*:\s*(.*)$", re.I)
 
 
 def parse_paste(text: str) -> dict:
@@ -19,6 +24,7 @@ def parse_paste(text: str) -> dict:
         "inbound_from": "",
         "thread_id": "",
         "window": "",
+        "message_at": "",
         "inbound_text": "",
     }
     body_lines: list[str] = []
@@ -36,6 +42,8 @@ def parse_paste(text: str) -> dict:
                 data["thread_id"] = value
             elif key == "cửa sổ":
                 data["window"] = value
+            elif key == "thời gian":
+                data["message_at"] = value
             elif key == "nội dung":
                 data["inbound_text"] = value
                 in_body = True
@@ -73,12 +81,26 @@ def read_paste(path: Path) -> dict:
     return parsed
 
 
+def _draft_id(root: Path, thread: dict, fallback: str) -> str:
+    """One draft per message: a second message in a thread must not replace the first one's draft."""
+    draft_id = make_safe_id("fb-", str(thread.get("thread_id") or fallback))
+    mine = [thread.get("inbound_from"), norm(thread.get("inbound_text"))]
+    try:
+        first = json.loads(draft_file(root, draft_id).read_text(encoding="utf-8"))
+        same = [first.get("inbound_from"), norm(first.get("inbound_text"))] == mine
+    except FileNotFoundError:
+        same = True
+    except (OSError, ValueError, AttributeError):
+        same = False
+    return draft_id if same else make_safe_id("fb-", f"{draft_id[3:]}-{digest(mine)[:8]}")
+
+
 def draft_from_paste(root: Path, path: Path) -> dict:
     thread = read_paste(path)
-    kind = thread["kind"]
     inbound = thread.get("inbound_text") or ""
+    kind = OWN_REPLY if match(root, inbound) else thread["kind"]
     draft = {
-        "id": make_safe_id("fb-", str(thread.get("thread_id") or path.stem)),
+        "id": _draft_id(root, thread, path.stem),
         "kind": kind,
         "channel": thread["channel"],
         "thread_id": thread.get("thread_id"),
@@ -96,9 +118,11 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         "channel_window_open": thread.get("channel_window_open"),
         "angry": kind == "angry",
         "source_file": thread.get("source_file"),
+        "message_at": thread.get("message_at") or None,
         "drafted_at": isoformat(),
         "live_publish": False,
     }
+    record_message(root, draft)
     return save_draft(root, draft, event_kind="facebook_draft")
 
 

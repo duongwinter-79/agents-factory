@@ -4,6 +4,7 @@
 /doctor text eol=lf
 /ads-csv text eol=lf
 /approve text eol=lf
-/gmail-connect text eol=lf
 /kill-switch text eol=lf
+/tro-ly text eol=lf
 /.claude/run-factory text eol=lf
+*.woff2 binary

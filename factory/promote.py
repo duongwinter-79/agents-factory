@@ -2,26 +2,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.audit import append_event, read_events
-from factory.facts import FAQ, render_faq
-from factory.knowledge import list_knowledge_files
+from factory.audit import append_event, damaged_lines, read_events
+from factory.facts import FACT_FILES
+from factory.knowledge import still_sample
 from factory.labels import PROMOTION_CHECKS, label
-from factory.lanes import OWNER_ONLY_CHANNELS
-from factory.paths import REPO_ROOT
+from factory.replies import OWN_REPLY
+from factory.replies import load as load_replies
 from factory.state import load_state, write_owner_state
 
 # Different replies the owner has approved and seen sent before anything may send by itself.
 MIN_SUPERVISED_SENDS = 5
-
-REQUIRED_KNOWLEDGE = (
-    "knowledge/hours.md",
-    "knowledge/prices.md",
-    "knowledge/address.md",
-    "knowledge/policies.md",
-    "knowledge/templates/faq-hours.md",
-    "knowledge/templates/faq-price.md",
-    "knowledge/templates/faq-address.md",
-)
 
 
 def _sent(events: list[dict]) -> list[dict]:
@@ -40,23 +30,27 @@ def _gates_ok(event: dict) -> bool:
     )
 
 
-def _still_sample(root: Path) -> list[str]:
-    """Fact files that still hold the example shop's hours, prices or address."""
-    same = []
-    for _template, relative, _placeholder in FAQ.values():
-        try:
-            mine = (root / relative).read_text(encoding="utf-8").split()
-            sample = (REPO_ROOT / "samples" / relative).read_text(encoding="utf-8").split()
-        except (OSError, UnicodeDecodeError):
-            continue
-        if mine == sample:
-            same.append(relative)
-    return same
+def _since_last_failure(events: list[dict]) -> list[dict]:
+    """A wrong reply or a skipped check sends the system back to development. What came before proves nothing now."""
+    failed = [
+        index
+        for index, event in enumerate(events)
+        if event.get("kind") == "mode_change" and event.get("actor") in {"sample_review", "gate_error"}
+    ]
+    return events[failed[-1] + 1 :] if failed else events
+
+
+def seen_by_owner(root: Path, version: str) -> bool:
+    """True once the owner approved a reply in exactly this wording and it was sent, since the last wrong reply."""
+    return any(
+        event.get("template_version") == version and event.get("lane") == "owner" and event.get("owner_decision") == "approve"
+        for event in _sent(_since_last_failure(read_events(root)))
+    )
 
 
 def check_promotion(root: Path) -> dict:
     state = load_state(root)
-    events = read_events(root)
+    events = _since_last_failure(read_events(root))
     sent = _sent(events)
     development_owner_sends = [
         event
@@ -77,28 +71,24 @@ def check_promotion(root: Path) -> dict:
         event.get("kind") == "send_refused" and "duyệt" in str(event.get("reason") or "")
         for event in events
     )
-    knowledge_files = set(list_knowledge_files(root))
-    missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files]
-    sample_knowledge = _still_sample(root)
-    auto_types = state.lane_config.auto_types
-    # Replies on a channel that never sends by itself say nothing about the ones that will.
-    evidence = [event for event in development_owner_sends if event.get("source") not in OWNER_ONLY_CHANNELS]
-    supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
-    tried_kinds = {event.get("draft_kind") for event in evidence}
-    template_problems = [
-        reply.problem for kind in auto_types if (reply := render_faq(root, kind)).problem
+    own = {one.version for one in load_replies(root)[0] if one.on}
+    sample_knowledge = [relative for relative in FACT_FILES if still_sample(root, relative)]
+    # A saved reply counts only if the owner saw it in the wording that would be sent now.
+    evidence = [
+        event
+        for event in development_owner_sends
+        if event.get("draft_kind") != OWN_REPLY or event.get("template_version") in own
     ]
+    supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
     checks = {
         "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,
-        "every_auto_type_tried": bool(auto_types) and set(auto_types) <= tried_kinds,
         "gates_on_every_send": bool(sent) and not missing_gates,
+        "log_readable": not damaged_lines(root),
         "kill_switch_tested": kill_refused,
         "unapproved_send_refused": unapproved_refused,
-        "knowledge_ready": not missing_knowledge,
         "knowledge_is_yours": not sample_knowledge,
-        "templates_use_facts": not template_problems,
         "config_valid": state.config_error is None,
-        "auto_types_chosen": bool(auto_types),
+        "own_reply_ready": bool(own),
         "auto_reply_cap_set": state.limits.auto_reply_daily_cap > 0,
         "token_cap_optional": True,
     }
@@ -108,9 +98,7 @@ def check_promotion(root: Path) -> dict:
         "ready": ready,
         "checks": checks,
         "missing": reasons,
-        "missing_knowledge": missing_knowledge,
         "sample_knowledge": sample_knowledge,
-        "template_problems": template_problems,
         "config_error": state.config_error,
         "supervised_sends": len(supervised),
         "mode": state.mode,
@@ -123,15 +111,11 @@ def render_promotion_report(result: dict) -> str:
     lines.append("- Kết quả: " + ("đã đủ điều kiện" if result.get("ready") else "chưa đủ điều kiện"))
     for name, passed in (result.get("checks") or {}).items():
         lines.append(f"- {label(PROMOTION_CHECKS, name)}: {'đạt' if passed else 'chưa đạt'}")
-    if result.get("missing_knowledge"):
-        lines.append("- Các file còn thiếu: " + ", ".join(result["missing_knowledge"]))
     lines.append(
         f"- Số bản khác nhau đã duyệt và gửi giả lập: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
     )
     if result.get("sample_knowledge"):
         lines.append("- Các file vẫn là dữ liệu mẫu, bạn cần thay bằng thông tin thật: " + ", ".join(result["sample_knowledge"]))
-    for problem in result.get("template_problems") or []:
-        lines.append(f"- {problem}")
     if result.get("config_error"):
         lines.append(f"- File cấu hình bị lỗi: {result['config_error']}")
     lines.append("- Không bắt buộc phải đặt giới hạn token/usage.")

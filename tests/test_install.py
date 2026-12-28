@@ -10,7 +10,6 @@ from factory.install import (
     setup_command,
 )
 from factory.paths import REPO_ROOT
-from factory.setup import render_setup_status, setup_status
 
 
 class InstallCommandTests(unittest.TestCase):
@@ -19,8 +18,8 @@ class InstallCommandTests(unittest.TestCase):
             runtime_install_command("windows"),
             "winget install --id Python.Python.3.12 -e",
         )
-        self.assertEqual(setup_command("windows"), "setup.cmd")
-        self.assertEqual(doctor_command("windows"), "doctor.cmd")
+        self.assertEqual(setup_command("windows"), ".\\setup.cmd")
+        self.assertEqual(doctor_command("windows"), ".\\doctor.cmd")
 
     def test_macos_prefers_brew(self) -> None:
         self.assertEqual(runtime_install_command("macos"), "brew install python")
@@ -37,13 +36,8 @@ class InstallCommandTests(unittest.TestCase):
         for name in ("setup", "setup.cmd", "doctor", "doctor.cmd", "ads-csv", "ads-csv.cmd"):
             self.assertTrue((REPO_ROOT / name).is_file(), name)
 
-    def test_setup_status_names_terminal_setup_command(self) -> None:
-        text = render_setup_status(setup_status(REPO_ROOT))
-        self.assertTrue("setup.cmd" in text or "./setup" in text)
-        self.assertNotIn("python.org", text)
-
     def test_doctor_report_can_name_install_command(self) -> None:
-        report = run_doctor(REPO_ROOT)
+        report = run_doctor(REPO_ROOT, [])
         text = render_doctor(report)
         self.assertIn("- Python: ", text)
         if not report.get("runtime_ok"):

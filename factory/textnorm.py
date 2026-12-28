@@ -33,3 +33,8 @@ def for_terminal(text: str | None) -> str:
     """Drop control and hidden characters so a message cannot redraw what the owner is approving."""
     lines = INVISIBLE_RE.sub("", str(text or "")).splitlines()
     return "\n".join("".join(char for char in line if char.isprintable()) for line in lines)
+
+
+def one_line(text: str | None) -> str:
+    """for_terminal() for a header field: a line break inside it could pass for the next header."""
+    return " ".join(for_terminal(text).split())

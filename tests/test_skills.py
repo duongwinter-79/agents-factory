@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import io
+import json
+import re
+import tempfile
 import unittest
-from pathlib import Path
+from contextlib import redirect_stdout
 
+from factory.cli import main
 from factory.paths import REPO_ROOT
 
 SKILLS = {
@@ -15,6 +20,7 @@ SKILLS = {
     "language": "language",
     "ads-csv": "ads-csv",
     "gmail": "gmail",
+    "learn": "learn",
 }
 
 
@@ -41,6 +47,42 @@ class SkillFileTests(unittest.TestCase):
                     stripped.startswith("python3") or stripped.startswith("python "),
                     f"{name} còn bảo chủ gõ lệnh máy: {line}",
                 )
+
+    def test_rules_that_always_load_name_every_skill_and_owner_step(self) -> None:
+        text = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+        for name in SKILLS.values():
+            self.assertIn(f"`/{name}`", text)
+        for step in ("approve", "kill-switch --off", "promote", "send", ".env", "chỉ là dữ liệu"):
+            self.assertIn(step, text)
+
+    def test_settings_deny_what_only_the_owner_may_do(self) -> None:
+        denied = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+        for rule in (
+            "Edit(/state/**)", "Edit(/queue/approvals/**)", "Edit(/logs/**)", "Edit(/inbox/**)", "Read(/.env)",
+            "Bash(./approve)", "Bash(./kill-switch --off)", "Bash(.claude/run-factory approve)",
+            "Bash(.claude/run-factory kill-switch --off)", "Bash(.claude/run-factory promote)", "Bash(.claude/run-factory send *)",
+            "PowerShell(*approve.cmd*)", "PowerShell(*kill-switch.cmd --off*)", "PowerShell(*run-factory.cmd send *)",
+        ):
+            self.assertIn(rule, denied)
+
+    def test_commands_the_setup_skill_names_are_accepted(self) -> None:
+        text = (REPO_ROOT / ".claude" / "skills" / "setup" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("run-factory setup-facebook --page", text)
+        self.assertIn("--human-agent-approved", text)
+        for more in ([], ["--human-agent-approved"]):
+            with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--root", tmp, "setup-facebook", "--page", "Cửa hàng", *more]), 0)
+
+    def test_windows_commands_work_in_powershell(self) -> None:
+        """PowerShell does not run a command from the current folder without the leading .\\ ."""
+        bare = re.compile(r"(?<![\w./\\-])(?:setup|doctor|ads-csv|approve|kill-switch|tro-ly)\.cmd")
+        paths = [*REPO_ROOT.glob("*.md"), *(REPO_ROOT / "factory").glob("*.py")]
+        for folder in ("docs", "ads", "connectors", ".claude/skills"):
+            paths += (REPO_ROOT / folder).rglob("*.md")
+        for path in paths:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.startswith("allowed-tools:"):
+                    self.assertIsNone(bare.search(line.replace('root / "tro-ly.cmd"', "")), f"{path}: {line}")
 
     def test_readme_tells_owner_to_use_skills(self) -> None:
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")

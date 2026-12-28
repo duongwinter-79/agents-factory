@@ -1,0 +1,98 @@
+"""The owner's fact files: never overwritten by a report, read as Notepad saves them, never the example shop's."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from factory.app import Factory
+from factory.doctor import run_doctor
+from factory.facts import FACT_FILES, sample_problem
+from factory.paths import REPO_ROOT
+from tests.helpers import draft, make_root, saved
+
+BOM = b"\xef\xbb\xbf"
+
+
+class OwnerFactsCase(unittest.TestCase):
+    sample_facts = False
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = make_root(Path(tmp.name), kill="off", sample_facts=self.sample_facts)
+        self.factory = Factory(self.root)
+
+    def path(self, relative: str) -> Path:
+        return self.root / "knowledge" / relative
+
+
+class ReportDateTests(OwnerFactsCase):
+    def test_date_cannot_name_another_file(self) -> None:
+        before = self.path("prices.md").read_bytes()
+        files = sorted(self.root.rglob("*"))
+        for day in ("../../knowledge/prices", "/tmp/x", "", "20261228", "2026-02-30", "2026-12-28/x"):
+            for extra in ([], ["--from-samples"]):
+                with self.subTest(day=day, extra=extra):
+                    done = subprocess.run(
+                        [sys.executable, "-m", "factory", "--root", str(self.root), "report", *extra, "--date", day],
+                        cwd=REPO_ROOT, capture_output=True, check=False,
+                    )
+                    self.assertEqual(done.returncode, 2, done.stderr)
+                    self.assertIn("NĂM-THÁNG-NGÀY", done.stdout.decode("utf-8"))
+        self.assertEqual(self.path("prices.md").read_bytes(), before)
+        self.assertEqual(sorted(self.root.rglob("*")), files)
+
+    def test_plain_date_works(self) -> None:
+        self.assertEqual(self.factory.report("2026-12-28").name, "2026-12-28.md")
+
+
+class ByteOrderMarkTests(OwnerFactsCase):
+    def test_example_shop_is_recognised_with_a_byte_order_mark(self) -> None:
+        sample = (REPO_ROOT / "samples" / "knowledge" / "prices.md").read_bytes()
+        self.path("prices.md").write_bytes(BOM + sample)
+        self.assertIn("cửa hàng mẫu", sample_problem(self.root, "knowledge/prices.md"))
+
+    def test_forbidden_words_still_apply(self) -> None:
+        item = saved(self.root)
+        (self.root / "language").mkdir()
+        style = json.dumps({"forbidden_words": ["nội thành"]}, ensure_ascii=False).encode()
+        policy = "Cấm: nội thành\n".encode()
+        for target, content in ((self.root / "language" / "style.json", style), (self.path("policies.md"), policy)):
+            with self.subTest(target=target.name):
+                target.write_bytes(BOM + content)
+                self.assertFalse(self.factory.check(item)["A4"]["passed"])
+                target.unlink()
+
+
+class SampleFactsTests(OwnerFactsCase):
+    sample_facts = True
+
+    def test_example_shop_is_never_quoted(self) -> None:
+        fact = "Thứ Bảy: 08:00–12:00"
+        for sources, source in ((["knowledge/hours.md"], "knowledge/hours.md"), (["hours.md"], "hours.md"), ([], "hours.md")):
+            item = draft(sources=sources, claims=[{"text": fact, "source": source}])
+            self.assertIn("cửa hàng mẫu", self.factory.check(item)["A1"]["reason"])
+
+    def test_same_facts_are_accepted_once_the_owner_unmarks_them(self) -> None:
+        path = self.path("hours.md")
+        path.write_text(path.read_text(encoding="utf-8").replace("mẫu", ""), encoding="utf-8")
+        self.assertIsNone(sample_problem(self.root, "knowledge/hours.md"))
+
+    def test_resaving_the_sample_in_notepad_does_not_make_it_real(self) -> None:
+        path = self.path("hours.md")
+        path.write_bytes(BOM + path.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertIsNotNone(sample_problem(self.root, "knowledge/hours.md"))
+
+    def test_doctor_names_the_files(self) -> None:
+        problems = run_doctor(self.root, [])["problems"]
+        for relative in FACT_FILES:
+            self.assertEqual(sum(relative in line for line in problems), 1, relative)
+
+
+if __name__ == "__main__":
+    unittest.main()

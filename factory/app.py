@@ -4,28 +4,23 @@ from pathlib import Path
 
 from factory.ads import analyze_and_write, refuse_ads_change
 from factory.doctor import render_doctor, run_doctor
-from factory.init import render_init, run_init
-from factory.setup import (
-    confirm_facebook_page,
-    confirm_gmail_mailbox,
-    render_setup_status,
-    setup_status,
-)
+from factory import learning
+from factory.init import ensure_local_skeleton
+from factory.setup import confirm_facebook_page, render_steps, steps
 from factory.allowlist import check_tool
 from factory.audit import append_event
-from factory import gmail
+from factory.clock import report_day
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
     add_list_item,
-    apply_style,
     record_correction,
     render_language,
     set_profile,
 )
 from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
-from factory.approval_queue import record_decision, render_queue
+from factory.approval_queue import record_decision, render_queue, revise_draft
 from factory.promote import (
     check_promotion,
     demote,
@@ -34,7 +29,7 @@ from factory.promote import (
     render_promotion_report,
     review_sample_item,
 )
-from factory.paths import REPO_ROOT
+from factory.paths import LEARNING, REPO_ROOT, WORK
 from factory.owner_terminal import approve_in_terminal
 from factory.report import write_daily_report
 from factory.samples import seed_from_samples
@@ -78,6 +73,7 @@ class Factory:
 
     def report_from_samples(self, day: str | None = None) -> Path:
         check_tool("write_report")
+        day = report_day(day)
         return write_daily_report(seed_from_samples(self.root), day)
 
     def record_usage(self, payload: dict | None) -> dict:
@@ -120,12 +116,6 @@ class Factory:
     def facebook_draft(self, paste_path: Path) -> dict:
         return draft_from_paste(self.root, Path(paste_path))
 
-    def gmail_capture(self, call: object) -> dict:
-        return gmail.capture(self.root, call)
-
-    def gmail_draft(self, thread_id: str | None = None) -> dict:
-        return gmail.draft_captured(self.root, thread_id)
-
     def facebook_draft_samples(self) -> list[dict]:
         folder = self.root / "samples" / "inbox"
         return [self.facebook_draft(path) for path in list_pastes(folder)]
@@ -157,48 +147,34 @@ class Factory:
     def doctor_report(self) -> str:
         return render_doctor(self.doctor())
 
-    def setup_status(self) -> dict:
-        return setup_status(self.root)
+    def init_local(self) -> list[str]:
+        return ensure_local_skeleton(self.root)
 
     def setup_report(self) -> str:
-        return render_setup_status(self.setup_status())
+        return render_steps(steps(self.root))
 
-    def setup_gmail(self, mailbox: str, actor: str = "owner") -> dict:
-        return confirm_gmail_mailbox(self.root, mailbox, actor=actor)
+    def learn_begin(self) -> str:
+        folder = learning.begin(self.root)
+        return learning.render_coverage(learning.coverage(folder))
 
-    def setup_facebook(self, page: str, actor: str = "owner") -> dict:
-        return confirm_facebook_page(self.root, page, actor=actor)
+    def learn_check(self) -> str:
+        draft = self.root / LEARNING
+        return learning.render_coverage(learning.coverage(draft if draft.is_dir() else self.root / WORK))
 
-    def init_local(
-        self,
-        *,
-        actor: str = "owner",
-        interactive: bool | None = None,
-        industry: str | None = None,
-        audience: str | None = None,
-        tone: str | None = None,
-        gmail: str | None = None,
-        facebook_page: str | None = None,
-    ) -> dict:
-        return run_init(
-            self.root,
-            actor=actor,
-            interactive=interactive,
-            industry=industry,
-            audience=audience,
-            tone=tone,
-            gmail=gmail,
-            facebook_page=facebook_page,
-        )
+    def learn_accept(self) -> str:
+        return learning.render_coverage(learning.accept(self.root))
 
-    def init_report(self, result: dict) -> str:
-        return render_init(result)
+    def setup_facebook(self, page: str, actor: str = "owner", human_agent_approved: bool | None = None) -> dict:
+        return confirm_facebook_page(self.root, page, actor=actor, human_agent_approved=human_agent_approved)
 
     def queue_report(self) -> str:
         return render_queue(self.root)
 
     def reject(self, item_id: str) -> dict:
         return record_decision(self.root, item_id, approve=False, actor="owner")
+
+    def revise(self, item_id: str, body: str) -> dict:
+        return revise_draft(self.root, item_id, body)
 
     def approve_in_terminal(self, item_id: str | None = None) -> int:
         return approve_in_terminal(self.root, item_id)
@@ -244,6 +220,3 @@ class Factory:
             actor=actor,
             draft_id=draft_id,
         )
-
-    def language_apply(self, body: str) -> str:
-        return apply_style(self.root, body)

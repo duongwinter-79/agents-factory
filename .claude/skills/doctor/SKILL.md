@@ -16,8 +16,8 @@ Skill `/doctor` chạy cùng lệnh mà chủ có thể gõ trong terminal.
 
 Windows:
 
-```bash
-doctor.cmd
+```powershell
+.\doctor.cmd
 ```
 
 macOS hoặc Linux:
@@ -34,20 +34,15 @@ macOS hoặc Linux:
   - macOS: `brew install python`
   - Linux: `sudo apt-get install -y python3`
 - Chế độ hiện tại và trạng thái kill switch.
-- Chủ đã xác nhận hộp thư Gmail công việc hay chưa.
-- Facebook chưa kết nối, nên Trợ lý chưa đọc được tin nhắn của khách và chưa gửi tin thật. Quảng cáo cũng chưa kết nối trực tiếp, hiện dùng file CSV.
-- Các máy chủ MCP trên máy, nếu kiểm tra được.
+- Những bước cài đặt chưa xong, gồm cả các dịch vụ chưa kết nối. Đề nghị chủ gõ `/setup` để làm tiếp.
+- Tin nhắn trên Page Facebook chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được.
 
 Nếu máy chưa có Claude Code, hãy đề nghị chủ cài đặt rồi đăng nhập bằng tài khoản Pro.
-
-## Gmail
-
-Chỉ coi hộp thư công việc là đã xác nhận khi chủ tự nêu đúng địa chỉ. Nếu kết quả báo chưa xác nhận, hãy nói rõ với chủ rằng việc này vẫn cần hoàn tất.
 
 ## Những điều không được làm
 
 - Không yêu cầu chủ mở trình duyệt để tìm bộ cài.
 - Không đọc file `.env`, và không hiển thị nội dung `.env`, token, mật khẩu hay cookie.
 - Không yêu cầu chủ dán token vào khung chat.
-- Không tự đoán địa chỉ Gmail, và không kết nối Gmail khi chủ chưa nêu hộp thư công việc.
+- Không tự đoán địa chỉ Gmail của chủ.
 - Không tự tắt kill switch.

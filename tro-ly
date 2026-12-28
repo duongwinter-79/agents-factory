@@ -1,5 +1,5 @@
 #!/bin/sh
-# Owner connects the work Gmail account, read only. Needs an interactive terminal.
+# Opens the dashboard. Options: --chat --status --stop
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 cd "$ROOT" || exit 1
 
@@ -18,9 +18,9 @@ missing_runtime() {
 }
 
 if python3 -c "" >/dev/null 2>&1; then
-  exec python3 -m factory gmail-connect "$@"
+  exec python3 -m factory assistant "$@"
 fi
 if python -c "" >/dev/null 2>&1; then
-  exec python -m factory gmail-connect "$@"
+  exec python -m factory assistant "$@"
 fi
 missing_runtime

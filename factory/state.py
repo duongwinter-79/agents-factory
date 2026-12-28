@@ -13,7 +13,6 @@ from factory.paths import (
 
 DEFAULT_MODE = "development"
 DEFAULT_AUTO_REPLY_CAP = 30
-AUTO_TYPES = ("faq_hours", "faq_price", "faq_address")
 OWNER_ACTORS = frozenset({"owner"})
 
 
@@ -23,11 +22,11 @@ class Limits:
     token_cap: int | None
     usage_percent_cap: float | None
     error: str | None = None
+    missing: bool = False
 
 
 @dataclass(frozen=True)
 class LaneConfig:
-    auto_types: tuple[str, ...]
     public_posts_require_owner: bool
     error: str | None = None
 
@@ -92,6 +91,16 @@ def _read_json(path: Path) -> tuple[dict, str | None]:
     return parsed, None
 
 
+def limits_note(limits: Limits) -> str | None:
+    """A missing file is allowed, but a limit the owner once set there is gone, so say it."""
+    if not limits.missing:
+        return None
+    return (
+        f"Không có file {LIMITS_FILE}, nên Trợ lý đang dùng mức mặc định: {DEFAULT_AUTO_REPLY_CAP} câu trả lời tự động mỗi ngày, "
+        "không giới hạn token/usage. Nếu bạn từng đặt giới hạn, hãy đặt lại."
+    )
+
+
 def _is_number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
@@ -109,21 +118,12 @@ def load_limits(root: Path) -> Limits:
         error = error or "limits.json: usage_percent_cap phải là số từ 0 đến 100, hoặc null"
     if error:
         return Limits(0, None, None, error)
-    return Limits(cap, token_cap, usage_cap)
+    return Limits(cap, token_cap, usage_cap, missing=not (root / LIMITS_FILE).exists())
 
 
 def load_lane_config(root: Path) -> LaneConfig:
-    """Only what the owner listed may send by itself. Missing or unreadable means nothing may."""
     data, error = _read_json(root / LANE_CONFIG_FILE)
-    types = data.get("auto_types", [])
-    if not isinstance(types, list):
-        types, error = [], error or "lane_config.json: auto_types phải là một danh sách"
-    unknown = [str(item) for item in types if item not in AUTO_TYPES]
-    if unknown:
-        error = error or "lane_config.json: có loại việc không được phép trả lời tự động: " + ", ".join(unknown)
-    if error:
-        types = []
-    return LaneConfig(tuple(types), data.get("public_posts_require_owner") is not False, error)
+    return LaneConfig(data.get("public_posts_require_owner") is not False, error)
 
 
 def load_state(root: Path) -> FactoryState:

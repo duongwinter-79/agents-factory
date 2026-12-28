@@ -17,7 +17,7 @@ HEADER_ALIASES = {
     "adset": ("ad set name", "ad set", "adset name"),
     "day": ("day", "date", "ngày"),
     "impressions": ("impressions", "lượt hiển thị"),
-    "clicks": ("clicks", "link clicks", "lượt click", "clicks (all)"),
+    "clicks": ("clicks", "link clicks", "lượt click", "clicks (all)", "lượt click (tất cả)"),
     "spend": ("amount spent", "spend", "số tiền đã chi tiêu"),
     "results": ("results", "kết quả"),
     "period_start": ("reporting starts",),
@@ -63,9 +63,9 @@ def _number(raw: str | None, *, whole: bool = False) -> float | None:
     if not text:
         return None
     if THOUSANDS_RE.fullmatch(text):
+        if text.lstrip("+-").startswith(("0.", "0,")) and len(re.findall(r"[.,]", text)) == 1:
+            return float(text.replace(",", "."))
         if text.count(".") == 1:
-            if text.lstrip("+-").startswith("0."):
-                return float(text)
             if not whole:
                 raise ValueError(text)
         return float(text.replace(".", "").replace(",", ""))
@@ -158,25 +158,27 @@ def analyze_csv(path: Path) -> dict:
         return values
 
     totals = {key: 0.0 for key in metrics}
-    all_rows = {key: 0.0 for key in metrics}
     used: list[dict] = []
-    skipped = 0
+    skipped = blanks = 0
+    seen: set[str] = set()
     try:
         for row in detail:
             values = read(row)
-            for key, value in values.items():
-                all_rows[key] += value or 0.0
-            if any(values[key] is None for key in required):
+            if all(values[key] is None for key in required):
                 skipped += 1
                 continue
+            # A blank cell is one missing number. It must not take the row's spend with it.
             used.append(row)
+            blanks += any(values[key] is None for key in required)
             for key, value in values.items():
-                totals[key] += value or 0.0
+                if value is not None:
+                    seen.add(key)
+                    totals[key] += value
         for row in summary:
             values = read(row)
             for key in ("impressions", "spend"):
                 value = values[key]
-                if value is not None and abs(value - all_rows[key]) > max(1.0, all_rows[key] * 0.01):
+                if value is not None and abs(value - totals[key]) > max(1.0, totals[key] * 0.01):
                     raise ValueError(
                         "Có một dòng thiếu tên hoặc ngày, và số trên dòng đó không khớp với tổng của các dòng còn lại. "
                         "Hãy xuất lại file và bỏ chọn dòng tổng (summary row)."
@@ -184,11 +186,12 @@ def analyze_csv(path: Path) -> dict:
     except ValueError as exc:
         return {"status": "not read", "source": str(path), "reason": str(exc)}
 
-    if not used:
+    empty = [key for key in required if key not in seen]
+    if empty:
         return {
             "status": "not read",
             "source": str(path),
-            "reason": "Trong file không có dòng nào đủ cả ba số Impressions, Clicks và Amount spent.",
+            "reason": "Trong file không có số nào ở các cột: " + ", ".join(COLUMN_NAMES[key] for key in empty) + ".",
         }
 
     impressions, clicks, spend = totals["impressions"], totals["clicks"], totals["spend"]
@@ -210,6 +213,7 @@ def analyze_csv(path: Path) -> dict:
         "campaigns": sorted({_cell(row, headers, "campaign") for row in used} - {""}),
         "rows_used": len(used),
         "rows_skipped": skipped,
+        "rows_with_blanks": blanks,
         "summary_rows": len(summary),
         "impressions": impressions,
         "clicks": clicks,
@@ -254,7 +258,8 @@ def render_ads_commentary(snapshot: dict) -> str:
         f"- Chi phí mỗi lượt nhấp (CPC): {cpc_text} {snapshot.get('currency')}",
         f"- Kết quả (results): {results_text}",
         f"- Số dòng đã tính: {snapshot.get('rows_used')}. "
-        f"Số dòng bỏ qua vì thiếu số liệu: {snapshot.get('rows_skipped')}. "
+        f"Số dòng bỏ qua vì không có số liệu: {snapshot.get('rows_skipped')}. "
+        f"Số dòng có ô trống, được tính là 0: {snapshot.get('rows_with_blanks')}. "
         f"Số dòng tổng, không cộng vào kết quả: {snapshot.get('summary_rows')}.",
         "",
         "Các số trên được lấy trực tiếp từ file CSV. "
@@ -283,7 +288,7 @@ def load_snapshot(root: Path) -> dict | None:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 

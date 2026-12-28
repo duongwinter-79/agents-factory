@@ -1,12 +1,12 @@
 @echo off
-REM Owner connects the work Gmail account, read only. Needs an interactive terminal.
+REM Opens the dashboard. Options: --chat --status --stop --icon on/off --startup on/off
 cd /d "%~dp0"
 setlocal
 set "PY="
 python3 -c "" >nul 2>nul && set "PY=python3"
 if not defined PY python -c "" >nul 2>nul && set "PY=python"
 if not defined PY goto missing
-%PY% -m factory gmail-connect %*
+%PY% -m factory assistant %*
 exit /b %ERRORLEVEL%
 
 :missing

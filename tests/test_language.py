@@ -4,10 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from factory import learning
 from factory.app import Factory
-from factory.language import apply_style, load_style
-from factory.paths import REPO_ROOT
-from tests.helpers import make_root
+from factory.doctor import run_doctor
+from factory.language import load_corrections, load_style
+from factory.paths import REPO_ROOT, WORK
+from tests.helpers import make_root, saved
 
 
 class LanguageSkillTests(unittest.TestCase):
@@ -59,13 +61,11 @@ class LanguageSkillTests(unittest.TestCase):
                 actor="agent",
             )
 
-    def test_correction_is_reused_without_changing_price(self) -> None:
+    def test_correction_that_keeps_the_price_is_recorded(self) -> None:
         before = "Câu mẫu, gói tư vấn cơ bản giá 200.000 đồng. Kết mẫu."
         after = "Câu chủ duyệt, gói tư vấn cơ bản giá 200.000 đồng. Kết chủ duyệt."
         Factory(self.root).language_correct(before=before, after=after, actor="owner")
-        later = apply_style(self.root, before)
-        self.assertEqual(later, after)
-        self.assertIn("200.000 đồng", later)
+        self.assertEqual([(one["before"], one["after"]) for one in load_corrections(self.root)], [(before, after)])
 
     def test_correction_that_changes_price_is_refused(self) -> None:
         with self.assertRaises(ValueError):
@@ -78,27 +78,43 @@ class LanguageSkillTests(unittest.TestCase):
         self.assertIn("200.000 đồng", prices)
         self.assertNotIn("250.000 đồng", prices)
 
-    def test_facebook_draft_applies_owner_correction(self) -> None:
-        inbox = self.root / "samples" / "inbox"
-        inbox.mkdir(parents=True)
-        paste = inbox / "facebook-hours.txt"
-        paste.write_text(
-            (REPO_ROOT / "samples" / "inbox" / "facebook-hours.txt").read_text(encoding="utf-8"),
-            encoding="utf-8",
-        )
-        original = Factory(self.root).facebook_draft(paste)
-        corrected = original["body"].replace("Chào bạn", "Mở đầu chủ duyệt").replace(
-            "Cảm ơn bạn", "Kết chủ duyệt"
-        )
-        Factory(self.root).language_correct(
-            before=original["body"],
-            after=corrected,
-            actor="owner",
-            draft_id=original["id"],
-        )
-        later = Factory(self.root).facebook_draft(paste)
-        self.assertEqual(later["body"], corrected)
-        self.assertIn("08:00–17:00", later["body"])
+    def test_style_learned_from_old_messages_is_saved_where_every_conversation_reads_it(self) -> None:
+        skill = (REPO_ROOT / ".claude" / "skills" / "language" / "SKILL.md").read_text(encoding="utf-8")
+        examples = [line.strip() for line in skill.splitlines() if learning.FACT_RE.match(line.strip())]
+        self.assertEqual(len(examples), 2)
+        folder = learning.begin(self.root)
+        with (folder / "voice.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n".join([*examples, "- Hay viết “dạ” [nguồn: chủ, tin nhắn đã dán, 12/2026]"]) + "\n")
+        saved_to = self.root / WORK / "voice.md"
+        with self.assertRaisesRegex(ValueError, "guidelines.md"):
+            learning.accept(self.root)
+        self.assertFalse(saved_to.exists())
+        (folder / "guidelines.md").write_text("# Hướng dẫn\n", encoding="utf-8")
+        learning.accept(self.root)
+        self.assertEqual([one["kind"] for one in learning.read_lines(saved_to)], ["fact"] * 3)
+        self.assertIn(f"@{WORK}/voice.md", (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
+
+    def test_damaged_style_file_blocks_replies_and_is_not_overwritten(self) -> None:
+        path = self.root / "language" / "style.json"
+        factory, item = Factory(self.root), saved(self.root)
+        for content in (b'{"forbidden_words": ["re"', b"[]", b'{"forbidden_words": "re"}', "{}".encode("utf-16")):
+            with self.subTest(content=content):
+                path.write_bytes(content)
+                gate = factory.check(item)["A4"]
+                self.assertFalse(gate["passed"])
+                self.assertIn("style.json", gate["reason"])
+                self.assertTrue(any("style.json" in line for line in run_doctor(self.root, [])["problems"]))
+                for change in (
+                    lambda: factory.language_set(tone="ấm áp"),
+                    lambda: factory.language_add("forbidden_words", "x"),
+                    lambda: factory.language_correct(before="Một câu", after="Hai câu"),
+                ):
+                    with self.assertRaises(ValueError):
+                        change()
+                self.assertEqual(path.read_bytes(), content)
+        self.assertEqual((self.root / "language" / "corrections.jsonl").read_text(encoding="utf-8"), "")
+        path.unlink()
+        self.assertTrue(factory.check(item)["A4"]["passed"])
 
 
 if __name__ == "__main__":

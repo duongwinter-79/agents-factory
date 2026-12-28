@@ -4,17 +4,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from factory import replies, reply_edits
 from factory.app import Factory
 from factory.audit import append_event
 from factory.clock import today_iso
 from factory.labels import PROMOTION_CHECKS
-from tests.helpers import approve, draft, faq, make_root, own_knowledge
+from tests.helpers import approve, draft, make_root, own_knowledge, saved
 
 
-def _seed_promotion_evidence(root: Path, kinds=("faq_hours", "faq_price", "faq_address"), sends=5) -> None:
+def _seed_promotion_evidence(root: Path, sends: int = 5) -> None:
     factory = Factory(root)
     own_knowledge(root)
-    drafts = [faq(root, kinds[number % len(kinds)], number) for number in range(sends)]
+    drafts = [saved(root, number, seen=False) for number in range(sends)]
     assert not factory.send(drafts[0]).allowed
     factory.owner_set_kill_switch(False)
     assert not factory.send(drafts[0]).allowed
@@ -64,23 +65,42 @@ class PromotionTests(unittest.TestCase):
         self.assertIsNone(check["token_cap"])
         self.assertTrue(check["ready"], check["missing"])
 
-    def test_missing_knowledge_blocks_promote(self) -> None:
+    def test_a_reply_that_is_on_is_needed(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         _seed_promotion_evidence(root)
-        (root / "knowledge" / "prices.md").unlink()
-        check = Factory(root).promotion_check()
-        self.assertFalse(check["ready"])
-        self.assertIn("knowledge/prices.md", check["missing_knowledge"])
+        reply_edits.switch(root, replies.load(root)[0][0].id, False)
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send", "own_reply_ready"])
 
     def test_too_little_evidence_blocks_promote(self) -> None:
-        for name, kwargs, check in (
-            ("few", {"sends": 4}, "supervised_development_send"),
-            ("one-kind", {"kinds": ("faq_hours",)}, "every_auto_type_tried"),
-        ):
-            with self.subTest(name=name):
-                root = make_root(self.tmp / name, mode="development", kill="on")
-                _seed_promotion_evidence(root, **kwargs)
-                self.assertEqual(Factory(root).promotion_check()["missing"], [check])
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root, sends=4)
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send"])
+
+    def test_evidence_from_before_a_wrong_reply_does_not_count(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        factory = Factory(root)
+        factory.promote()
+        factory.review_sample("auto-1", wrong=True)
+        check = factory.promotion_check()
+        self.assertFalse(check["ready"])
+        self.assertEqual(check["supervised_sends"], 0)
+        with self.assertRaises(PermissionError):
+            factory.promote()
+
+    def test_reply_rewritten_while_waiting_is_not_evidence_for_the_saved_one(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="off")
+        item = saved(root, seen=False, body="Chào bạn, mình sẽ trả lời sau nhé.", template_id=None, sources=["inbound"])
+        approve(root, item)
+        self.assertTrue(Factory(root).send(item).allowed)
+        self.assertEqual(Factory(root).promotion_check()["supervised_sends"], 0)
+
+    def test_unapproved_send_in_the_log_blocks_promote(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        gates = {f"A{n}": {"passed": True} for n in range(1, 8)}
+        append_event(root, {"kind": "send", "id": "x", "lane": "owner", "result": "sent_fake", "gates": gates})
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send"])
 
     def test_sample_facts_block_promote(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")

@@ -7,6 +7,7 @@ __pycache__/
 
 # Per-user local context at repo root — not pushed. Samples live under samples/.
 /knowledge/
+/learning/
 /language/style.json
 /language/corrections.jsonl
 /queue/
@@ -15,6 +16,8 @@ __pycache__/
 /logs/
 /reports/
 /state/
+/tasks/
 /connectors/*.json
 /ads/*
 !/ads/README.md
+/design/node_modules/

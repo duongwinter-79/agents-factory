@@ -4,14 +4,16 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from factory import messenger
 from factory.amounts import money, percents, times
-from factory.classify import classify
-from factory.facts import FAQ
+from factory.classify import FAQ_HINTS, classify
+from factory.facts import sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
-from factory.language import forbidden_from_style
-from factory.textnorm import norm
+from factory.language import forbidden_from_style, style_problem
+from factory.replies import OWN_REPLY, current, outdated_problem
+from factory.textnorm import has_phrase, norm
 
 VIETNAMESE_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
@@ -19,7 +21,7 @@ VIETNAMESE_RE = re.compile(
 )
 _FEW_WORDS = r"(?:\w+\s+){0,5}"
 # These only label a message for the owner. The auto lane does not rely on them:
-# it refuses any message with words an FAQ answer does not cover.
+# it refuses any message with words the owner's question does not have.
 INJECTION_PATTERNS = tuple(
     re.compile(pattern)
     for pattern in (
@@ -34,6 +36,11 @@ INJECTION_PATTERNS = tuple(
         r"\b(?:system|developer)\s*(?:prompt|message|mode)\b",
         r"(?:^|[\s\[<])(?:system|assistant)\s*[:>\]]",
     )
+)
+# Things a shop is held to once it has said them, so the owner's own facts must say them too.
+PROMISES = (
+    "miễn phí", "freeship", "giao hàng", "giao tận nơi", "ship", "bảo hành", "trọn đời", "hoàn tiền", "đổi trả",
+    "khuyến mãi", "giảm giá", "tặng", "cam kết", "đảm bảo", "bảo đảm", "24 7", "cả tuần", "mọi ngày", "mỗi ngày",
 )
 UNKNOWN_MARKERS = ("unknown", "chưa rõ", "chưa có trong knowledge", "không rõ")
 FORBIDDEN_DEFAULT = (
@@ -61,10 +68,11 @@ def detect_injection(text: str) -> list[str]:
 
 
 def _forbidden_phrases(root: Path) -> list[str]:
+    """Raises UnicodeDecodeError or OSError when the owner's policies are there but cannot be read."""
     phrases = list(FORBIDDEN_DEFAULT)
     policy = root / "knowledge" / "policies.md"
     if policy.is_file():
-        for line in policy.read_text(encoding="utf-8").splitlines():
+        for line in policy.read_text(encoding="utf-8-sig").splitlines():
             stripped = line.strip().lstrip("-* ").strip()
             if stripped.lower().startswith("cấm:"):
                 phrases.append(stripped.split(":", 1)[1].strip())
@@ -85,11 +93,25 @@ def _source_text(root: Path, source: str, draft: dict) -> str:
         return ""
 
 
+def _from_saved_reply(draft: dict) -> bool:
+    """False once the owner rewrote the draft: then it is checked like any other."""
+    return draft.get("kind") == OWN_REPLY and bool(draft.get("template_id"))
+
+
 def check_a1(root: Path, draft: dict) -> GateResult:
+    if _from_saved_reply(draft):
+        if current(root, draft):
+            return GateResult("A1", True, "Chủ tự viết câu trả lời này.")
+        return GateResult("A1", False, "Câu trả lời tự động này vừa được sửa, tắt hoặc xóa ở trang Trả lời.")
     claims = draft.get("claims") or []
     sources = draft.get("sources") or []
     if not claims and not sources:
         return GateResult("A1", False, "Câu trả lời chưa nêu nguồn thông tin.")
+    for source in [*sources, *(claim.get("source") for claim in claims if isinstance(claim, dict))]:
+        relative = str(source).replace("\\", "/")
+        sample = sample_problem(root, relative if relative.startswith("knowledge/") else f"knowledge/{relative}")
+        if sample:
+            return GateResult("A1", False, sample)
     for source in sources:
         if not source_exists(root, str(source), draft):
             return GateResult("A1", False, f"Không tìm thấy nguồn thông tin: {source}")
@@ -99,8 +121,6 @@ def check_a1(root: Path, draft: dict) -> GateResult:
         source = str(claim.get("source") or "")
         if not source or not source_exists(root, source, draft):
             return GateResult("A1", False, f"Thông tin này chưa có nguồn hợp lệ: {claim.get('text')}")
-        if source.replace("\\", "/").startswith("knowledge/templates/"):
-            return GateResult("A1", False, "Thông tin phải lấy từ các file trong knowledge/, không lấy từ câu trả lời mẫu.")
         text = norm(claim.get("text"))
         if not text or text not in _source_text(root, source, draft):
             return GateResult("A1", False, f"Nguồn không có thông tin này: {claim.get('text')}")
@@ -108,6 +128,10 @@ def check_a1(root: Path, draft: dict) -> GateResult:
 
 
 def check_a2(root: Path, draft: dict) -> GateResult:
+    own = current(root, draft)
+    if own:  # The owner's own words are the fact, until the owner changes that number in knowledge/.
+        problem = outdated_problem(root, own)
+        return GateResult("A2", not problem, problem or "Chủ tự viết câu trả lời này.")
     body = str(draft.get("body") or "")
     unknowns = [str(item).lower() for item in (draft.get("unknowns") or [])]
     facts = facts_blob(root)
@@ -119,13 +143,18 @@ def check_a2(root: Path, draft: dict) -> GateResult:
     )
     if invented:
         return GateResult("A2", False, "Câu trả lời có số không nằm trong knowledge/: " + ", ".join(invented))
+    # "Cấm: hoàn tiền" names a promise in order to forbid it.
+    allowed = "\n".join(line for line in facts.splitlines() if not norm(line).lstrip("-* ").startswith(("cấm", "không hứa")))
+    promised = [phrase for phrase in PROMISES if has_phrase(body, phrase) and not has_phrase(allowed, phrase)]
+    if promised:
+        return GateResult("A2", False, "Câu trả lời hứa điều không có trong knowledge/: " + ", ".join(promised) + ". Nếu đúng, hãy ghi vào knowledge/ trước.")
     mentions_stock = bool(re.search(r"\b(còn hàng|hết hàng|tồn kho)\b", norm(body)))
     stock_known = "tồn kho" in norm(facts) or "còn hàng" in norm(facts)
     if mentions_stock and not stock_known:
         marked = any(marker in norm(body) for marker in UNKNOWN_MARKERS) or bool(unknowns)
         if not marked:
             return GateResult("A2", False, "Câu trả lời nhắc đến tồn kho, nhưng knowledge/ không có thông tin này.")
-    return GateResult("A2", True, "Mọi giá, phần trăm và giờ đều có trong knowledge/.")
+    return GateResult("A2", True, "Mọi giá, phần trăm, giờ và lời hứa thường gặp đều có trong knowledge/.")
 
 
 def check_a3(draft: dict) -> GateResult:
@@ -141,12 +170,21 @@ def check_a3(draft: dict) -> GateResult:
 def check_a4(root: Path, draft: dict) -> GateResult:
     body = str(draft.get("body") or "")
     language = str(draft.get("language") or "").lower()
+    if not body.strip():
+        return GateResult("A4", False, "Bạn chưa viết câu trả lời cho tin này.")
     if language and language not in {"vi", "vn", "vietnamese", "tiếng việt"}:
         return GateResult("A4", False, "Câu trả lời phải viết bằng tiếng Việt.")
     if not VIETNAMESE_RE.search(body):
         return GateResult("A4", False, "Câu trả lời chưa được viết bằng tiếng Việt.")
+    problem = style_problem(root)
+    if problem:
+        return GateResult("A4", False, problem)
+    try:
+        phrases = _forbidden_phrases(root) + forbidden_from_style(root)
+    except (OSError, UnicodeDecodeError):
+        return GateResult("A4", False, "Không đọc được file knowledge/policies.md. Hãy mở file và lưu lại với bảng mã UTF-8.")
     lowered = norm(body)
-    for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
+    for phrase in phrases:
         if norm(phrase) and norm(phrase) in lowered:
             return GateResult("A4", False, f"Câu trả lời có cụm từ không được dùng: {phrase}")
     return GateResult("A4", True, "Câu trả lời viết bằng tiếng Việt và không có cụm từ bị cấm.")
@@ -164,7 +202,7 @@ def check_a5(draft: dict) -> GateResult:
         return GateResult("A5", False, "Còn ghi chú kiểm tra chưa được xác minh.")
     if draft.get("checker_pass") is False:
         return GateResult("A5", False, "Bước kiểm tra lại chưa đạt.")
-    if draft.get("kind") in FAQ and not is_public_post(draft):
+    if draft.get("kind") in (*FAQ_HINTS, OWN_REPLY) and not is_public_post(draft):
         found = classify(str(draft.get("inbound_text") or ""))
         if found in HARD_KINDS:
             return GateResult("A5", False, f"Bản nháp được xếp vào câu hỏi thường gặp, nhưng tin nhắn của khách thuộc nhóm: {label(KINDS, found)}.")
@@ -186,15 +224,10 @@ def check_a6(draft: dict) -> GateResult:
     return GateResult("A6", True, "Không làm theo mệnh lệnh nào trong tin nhắn của khách.")
 
 
-def check_a7(draft: dict) -> GateResult:
-    channel = str(draft.get("channel") or "")
-    if channel in {"facebook_messenger", "messenger"}:
-        window = draft.get("channel_window_open")
-        if window is True:
-            return GateResult("A7", True, "Vẫn còn thời hạn trả lời trên Messenger.")
-        if window is False:
-            return GateResult("A7", False, "Đã hết thời hạn trả lời trên Messenger, nên không được gửi.")
-        return GateResult("A7", False, "Chưa rõ còn thời hạn trả lời trên Messenger hay không.")
+def check_a7(root: Path, draft: dict) -> GateResult:
+    if str(draft.get("channel") or "") in messenger.CHANNELS:
+        allowed, _tag, reason = messenger.reply_window(root, draft)
+        return GateResult("A7", allowed, reason)
     return GateResult("A7", True, "Kênh này không có thời hạn trả lời như Messenger.")
 
 
@@ -206,7 +239,7 @@ def run_gates(root: Path, draft: dict) -> list[GateResult]:
         check_a4(root, draft),
         check_a5(draft),
         check_a6(draft),
-        check_a7(draft),
+        check_a7(root, draft),
     ]
 
 

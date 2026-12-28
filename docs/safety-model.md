@@ -2,37 +2,86 @@
 
 Trang này giải thích những rủi ro Trợ lý đã ngăn được và những rủi ro vẫn còn.
 
-## Khi nào Trợ lý được tự trả lời khách
+## Khi Trợ lý thao tác trong các dịch vụ đã kết nối
+
+Gmail và những dịch vụ bạn kết nối đều là tài khoản thật. Mỗi khi Claude muốn dùng một công cụ của chúng, hook `guard` trong `.claude/settings.json` kiểm tra trước:
+
+- Công cụ chỉ đọc, ví dụ tìm thư hay mở thư, được đi tiếp theo quyền bạn đã đặt trong Claude Code.
+- Mọi công cụ khác đều phải hỏi bạn, và câu hỏi nêu rõ người nhận nếu có. Công cụ lạ mà hook chưa biết cũng bị coi là có thể thay đổi dữ liệu.
+- Khi kill switch đang bật, mọi công cụ không chỉ đọc đều bị chặn.
+- Nếu hook không chạy được, thao tác bị chặn.
+
+Hook xét theo tên công cụ, không xét theo tên dịch vụ, nên vẫn có tác dụng dù bạn mở Trợ lý trong terminal hay trong ứng dụng Claude. Sau khi một thao tác hoàn tất, nhật ký ghi tên công cụ và thời điểm, không ghi nội dung thư và địa chỉ người nhận.
+
+Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong đúng thư mục này. Hook tin vào tên công cụ, nên một dịch vụ đặt tên sai lệch có thể lọt qua; bạn chỉ nên kết nối những dịch vụ mình tin tưởng. Cuối cùng, thư hoặc tài liệu có ý đồ xấu vẫn có thể dụ Claude đề nghị một việc bạn không muốn. Câu hỏi xác nhận là chốt chặn cuối cùng, nên hãy đọc kỹ trước khi đồng ý.
+
+## Khi bạn dùng Sổ việc
+
+Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Internet:
+
+- Máy khác trong mạng không mở được. Mỗi yêu cầu phải kèm một khóa riêng, nên trang web khác bạn đang xem cũng không điều khiển được.
+- Khóa chỉ nằm trong bộ nhớ của chương trình và trong thẻ trình duyệt đang mở, không được ghi ra file nào. Mỗi lần mở trang, chương trình tạo một vé dùng một lần, hết hạn sau một phút, để thẻ đó nhận khóa. Chương trình khác chỉ nhờ được Sổ việc mở trang cho bạn hoặc tắt đi, không nhận được khóa.
+- Những gì bạn viết không bao giờ nằm trong dòng lệnh của Claude Code.
+- Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
+- Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi khung vừa hiện ra. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
+- Trợ lý không tự bấm các nút đó được. Trong các cuộc trò chuyện của Sổ việc, Claude bị cấm gọi địa chỉ của trang, cấm điều khiển trình duyệt và cấm điều khiển màn hình.
+- Nút **Dừng gửi** có tác dụng ngay. Nút **Cho phép gửi** thì chưa đủ: Windows hiện thêm một hộp xác nhận nằm ngoài trang, mặc định chọn **Không**, và coi như bạn từ chối nếu sau hai phút chưa có câu trả lời. Nhờ vậy, dù có ai điều khiển được trang thì cũng chưa cho phép gửi được. Trên máy Mac và Linux, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
+- Tài liệu bạn gửi kèm được chép vào `inbox/` hoặc `tasks/` trên máy, và nội dung được gửi đến Claude khi Trợ lý đọc. Trang chỉ nhận những loại tài liệu đọc được, không nhận chương trình.
+- Nội dung các cuộc trò chuyện được lưu trong `state/` trên máy để bạn mở lại. Khi bạn xóa một cuộc trò chuyện trong **Lịch sử**, bản lưu của Sổ việc bị xóa, nhưng Claude Code còn giữ bản riêng của nó trong thư mục người dùng.
+- Những lệnh chỉ xem của Trợ lý, việc ghi kết quả vào `tasks/` và các skill có sẵn được chạy mà không hỏi. Những lệnh khác trên máy vẫn hỏi theo thiết lập Claude Code của bạn.
+
+Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude bị dụ tự đồng ý. Chúng không ngăn được một phần mềm độc hại đang chạy bằng tài khoản máy tính của bạn, vì phần mềm đó có thể đọc bộ nhớ, bấm chuột thay bạn, kể cả trong hộp xác nhận của Windows, hoặc dùng thẳng tài khoản Claude của bạn. Quy tắc cấm lệnh cũng chỉ nhận ra địa chỉ viết theo cách thông thường. Vì vậy, chốt chính vẫn là khóa của trang.
+
+## Khi Trợ lý tìm hiểu công việc của bạn
+
+- Lệnh `scan` và `read-doc` chỉ xem các thư mục bạn đã cho phép. Trợ lý không nhận cả ổ đĩa hoặc cả thư mục người dùng.
+- File có tên cho thấy là riêng tư, như mật khẩu, bảng lương hay giấy tờ tùy thân, bị bỏ qua. Cách này chỉ dựa vào tên file, nên bạn đừng cho phép thư mục có chứa thông tin mật.
+- Nội dung những file được đọc sẽ được gửi đến Claude để xử lý.
+- Mỗi thông tin phải ghi rõ nguồn, và chỉ được đưa vào `knowledge/` sau khi bạn xác nhận.
+
+## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
+
+Phần này hiện mới chạy giả lập.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
-- Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
-- Câu trả lời giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
+- Khách chỉ hỏi đúng một câu mà bạn đã viết sẵn câu trả lời ở trang **Trả lời**. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
+- Câu trả lời giống hệt từng chữ với câu bạn đã viết. Trợ lý không có câu trả lời soạn sẵn nào khác, và để trống bản nháp của những tin còn lại cho bạn viết.
+- Người nhận, cuộc trò chuyện và nội dung tin nhắn khớp với bản Trợ lý đã lưu trong `inbox/` khi đọc tin.
+- Với Messenger, khách nhắn chưa quá 24 giờ. Sau đó, Meta chỉ cho người thật trả lời, nên tin phải chờ bạn duyệt.
 - Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
 - Các file cấu hình đọc được bình thường.
 
-Những từ Trợ lý coi là quen thuộc nằm trong danh sách `FILLER` ở file `factory/classify.py`. Danh sách này còn ngắn, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
+### Câu trả lời bạn tự viết ở trang Trả lời
 
-Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý cũng chưa kiểm tra được giá viết bằng chữ, chẳng hạn “hai trăm nghìn”. Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
+- Chỉ bạn thêm, sửa hay xóa được, ở trang **Trả lời** của Sổ việc. Trợ lý không có lệnh nào để làm việc này.
+- Sau khi bỏ lời chào và cách xưng hô, tin nhắn của khách phải có đúng những từ trong câu hỏi bạn viết, theo đúng thứ tự. Tin có thêm ý khác, hoặc khớp với hai câu trả lời cùng lúc, sẽ chờ bạn.
+- Tin về thanh toán, hoàn tiền, khiếu nại, sức khỏe hay pháp lý luôn chờ bạn. Trang này cũng không cho lưu câu hỏi thuộc các nhóm đó.
+- Câu trả lời mới hoặc vừa sửa phải được bạn duyệt và gửi một lần, rồi mới được gửi tự động. Nếu bạn đánh dấu có tin sai, mọi câu đều phải duyệt lại lần đầu.
+- Các điều kiện chung ở trên vẫn áp dụng: chế độ chính thức, trong 24 giờ, đúng người nhận và còn hạn mức trong ngày.
+
+Rủi ro vẫn còn: Trợ lý tin lời bạn viết, nên không kiểm tra câu trả lời có đúng hay không. Nếu một con số trong câu trả lời từng có trong **Hiểu biết** mà bạn đã đổi, câu đó ngừng được dùng cho đến khi bạn xem lại. Những con số chỉ có trong câu trả lời thì bạn phải tự nhớ cập nhật.
+
+Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý chặn những con số và những lời hứa thường gặp (như miễn phí, giao hàng, bảo hành) khi `knowledge/` không nhắc đến. Tuy nhiên, các bước kiểm tra này chỉ so từng từ và từng con số, nên không phát hiện được:
+
+- Giá viết bằng chữ, chẳng hạn “hai trăm nghìn”.
+- Giá có thật nhưng ghi nhầm cho gói khác, hoặc giờ có thật nhưng ghi nhầm ngày.
+- Ý trái ngược với thông tin của bạn, chẳng hạn “có giao hàng” trong khi `knowledge/` ghi “không giao hàng”.
+- Lời hứa diễn đạt theo cách khác lạ.
+
+Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
 
 ## Cách duyệt một câu trả lời
 
-Lệnh `approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
+Lệnh `.\approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
 
-Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
+Sau khi bạn xem xong, lệnh này chuyển các bản đã duyệt cho send gate để gửi (hiện là gửi giả lập). Nếu kill switch đang bật, các bản đó được giữ lại. Khi bạn tắt kill switch và chạy lại `approve`, chúng sẽ được gửi mà không cần duyệt lại, trừ khi nội dung đã thay đổi hoặc không còn qua được các bước kiểm tra.
 
-## Khi đọc Gmail
-
-- Trợ lý chỉ xin Google quyền đọc thư, và địa chỉ Gmail MCP đang dùng không có công cụ gửi. Đây là lớp bảo vệ chính.
-- File `.claude/settings.json` cấm tất cả các công cụ Gmail khác. Ngoài ra, hook `gmail-guard` chỉ cho phép tìm và đọc thư, kể cả khi sau này Google bổ sung công cụ mới. Nếu hook này không chạy được, thao tác sẽ bị chặn.
-- Hook `gmail-capture` lưu nguyên văn nội dung Google trả về, nên Claude không phải gõ lại lời của khách.
-- Mọi câu trả lời qua Gmail đều phải chờ bạn duyệt, kể cả ở chế độ chính thức. Các lần gửi giả lập qua Gmail không được tính vào điều kiện để chuyển sang chế độ chính thức.
-
-Rủi ro vẫn còn: Claude phải đọc nội dung thư, nên một lá thư có ý đồ xấu vẫn có thể dụ Claude làm việc khác trong phiên đó. Khi đang chạy `/gmail`, đừng cho phép những lệnh bạn không hiểu rõ. Ngoài ra, hook không nhận ra được connector Gmail nào không có chữ “gmail” trong tên.
+Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó và sẽ nhắc bạn trong lần chạy `approve` sau. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
 
 ## Những gì chưa ngăn được
 
-Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/` và `queue/approvals/`. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
+Muốn duyệt câu trả lời trên Page, phải có người trực tiếp thao tác trong terminal. Muốn tắt kill switch, phải có người trả lời hộp xác nhận của Windows hoặc gõ mã trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/` và `queue/approvals/`, đọc file `.env`, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
 Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 
@@ -40,16 +89,18 @@ Vì vậy, trước khi gửi tin thật, token của Page phải được giao 
 
 ## Điều kiện để chuyển sang chế độ chính thức
 
-Lệnh `promote-check` yêu cầu:
+Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
 
-- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần.
-- Giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu.
-- Câu trả lời mẫu có chỗ để điền thông tin, và các file cấu hình không có lỗi.
+- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn. Với câu trả lời tự động, chỉ tính những lần gửi đúng lời văn hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
+- Có ít nhất một câu trả lời tự động bạn đã viết và đang bật.
+- `knowledge/` không còn dữ liệu của cửa hàng mẫu, và các file cấu hình không có lỗi.
 - Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.
 
 ## Xem phần trăm hạn mức đã dùng
 
-Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `statusLine`. Nếu muốn Trợ lý đọc được số liệu này, hãy thêm đoạn sau vào `.claude/settings.local.json`:
+Trang **Cài đặt** của Sổ việc hiện phần trăm hạn mức 5 giờ và 7 ngày. Bạn không phải cài thêm gì, và việc xem số liệu này không gửi tin nhắn nào đến Claude.
+
+Nếu bạn chỉ dùng terminal, Claude Code cung cấp số liệu này thông qua `statusLine`. Hãy thêm đoạn sau vào `.claude/settings.local.json`:
 
 ```json
 {
@@ -58,3 +109,5 @@ Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `
 ```
 
 Thiết lập này sẽ thay thế thanh trạng thái (status line) bạn đang dùng trong thư mục của Trợ lý. Số liệu chỉ có với các gói Pro, Max hoặc Ultra, và chỉ xuất hiện sau câu trả lời đầu tiên của phiên. Khi chưa có số liệu, Trợ lý ghi `usage not read`.
+
+Trợ lý chưa đo được số token của từng lần chạy. Nếu muốn đặt giới hạn trong `state/limits.json`, hãy dùng `usage_percent_cap`. Nếu đặt `token_cap`, mọi câu trả lời đều phải chờ bạn duyệt. Nếu xóa file này, các giới hạn trở về mặc định, và báo cáo ngày sẽ nhắc bạn.

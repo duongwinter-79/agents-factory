@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from factory.textnorm import fold, has_phrase, norm, words
+from factory.textnorm import has_phrase, norm
 
-# Checked first: anything here belongs to the owner, even when the message also asks an FAQ.
+# Checked first: anything here belongs to the owner, even when the message also asks something simple.
 HARD_HINTS = {
     "medical": (
         "dị ứng", "thuốc", "bệnh", "đau", "sưng", "bác sĩ", "bệnh viện", "cấp cứu", "ngộ độc",
@@ -33,14 +33,6 @@ FAQ_HINTS = {
 NOT_PRICE = ("đánh giá", "giá trị", "tham gia")
 LEAD_HINTS = ("muốn mua", "đặt hàng", "tư vấn giúp")
 
-# Words that do not change what an FAQ question asks. Anything else sends the message to the owner.
-FILLER = frozenset(
-    """shop cửa hàng quán tiệm bên mình em anh chị bạn ad admin ơi ạ à vậy thế nhé nha nhỉ với cho
-    hỏi xin chào hello hi dạ là có không ko thì của ở tại nằm gói dịch vụ các những như nào gì lúc
-    giờ đến từ làm việc biết muốn được để cảm ơn xem báo""".split()
-)
-MAX_FAQ_WORDS = 20
-
 
 def _any(text: str, hints: tuple[str, ...]) -> bool:
     return any(has_phrase(text, hint) for hint in hints)
@@ -63,14 +55,3 @@ def classify(text: str) -> str:
     if _any(text, LEAD_HINTS):
         return "lead"
     return "needs_owner"
-
-
-def unfamiliar_words(kind: str, text: str, fact_text: str) -> list[str]:
-    """Words the FAQ answer may not cover. Numbers always count: the customer means something specific."""
-    known = set(FILLER)
-    for source in (*FAQ_HINTS.get(kind, ()), fact_text):
-        known.update(word for word in words(norm(source)) if not any(c.isdigit() for c in word))
-    message = norm(text)
-    if message == fold(text):
-        known |= {fold(word) for word in known}
-    return [word for word in words(message) if word not in known]

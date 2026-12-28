@@ -87,6 +87,19 @@ class AdsExportShapeTests(unittest.TestCase):
         for path, content in kept.items():
             self.assertEqual(path.read_bytes(), content, path)
 
+    def test_blank_clicks_do_not_hide_spend(self) -> None:
+        snap = self.read(HEAD + "A,2026-12-20,1000,10,100000\nB,2026-12-20,50000,,5000000\nC,2026-12-20,,,\n")
+        self.assertEqual((snap["spend"], snap["impressions"], snap["clicks"]), (5100000, 51000, 10))
+        self.assertEqual((snap["rows_with_blanks"], snap["rows_skipped"]), (1, 1))
+
+    def test_vietnamese_clicks_all_header(self) -> None:
+        snap = self.read("Tên chiến dịch,Lượt hiển thị,Lượt click (tất cả),Số tiền đã chi tiêu (VND)\nA,100,5,2000\n")
+        self.assertEqual((snap["status"], snap["clicks"]), ("ok", 5))
+
+    def test_decimal_comma_below_one(self) -> None:
+        head = "Campaign name,Impressions,Clicks,Amount spent (USD)\n"
+        self.assertEqual(self.read(head + 'A,100,5,"0,500"\n')["spend"], 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()

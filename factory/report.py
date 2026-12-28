@@ -1,19 +1,19 @@
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 from factory.ads import load_snapshot
-from factory.audit import count_auto_sends, events_on, read_events
-from factory.clock import today_iso
+from factory.audit import count_auto_sends, damaged_lines, events_on, read_events
+from factory.clock import report_day, today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
-from factory.gmail import last_read_at
 from factory.labels import CONNECTIONS, ITEM_STATUS, KINDS, MODES, label
-from factory.ledger import count_auto_slots
+from factory.ledger import claimed_drafts, count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
-from factory.queue import is_overdue, list_items
-from factory.state import load_state
+from factory.queue import damaged_note, is_overdue, list_items
+from factory.state import limits_note, load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
 from factory.usage_notice import write_usage_notice
 
@@ -53,7 +53,10 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     unread_runs = [run for run in usage_runs if run.get("usage") == "usage not read"]
 
     waiting = [item for item in items if item.get("status") in {None, "waiting_owner", "check_failed"}]
-    gate_errors = _gate_errors(all_events, state)
+    gate_errors = _gate_errors(all_events, state) + _interrupted_sends(root, all_events, items)
+    unreadable = damaged_lines(root)
+    if unreadable:
+        gate_errors.append(f"Có {unreadable} dòng trong nhật ký logs/audit.jsonl không đọc được, nên báo cáo này có thể thiếu.")
 
     lines = [
         f"# Báo cáo ngày {day}",
@@ -71,6 +74,10 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for item in waiting:
             mark = " (đã chờ quá 4 giờ)" if is_overdue(item) else ""
             lines.append(f"- {item.get('id')}: {label(KINDS, item.get('kind'))}{mark}")
+
+    damaged = damaged_note(root)
+    if damaged:
+        lines.append(f"- {damaged}")
 
     lines += [
         "",
@@ -112,6 +119,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         "",
         "## Hạn mức trong ngày",
         f"- Số câu trả lời tự động còn lại: {remaining}/{state.limits.auto_reply_daily_cap}",
+        *([f"- {note}"] if (note := limits_note(state.limits)) else []),
     ]
 
     lines += ["", "## Đã gửi sau khi bạn duyệt"]
@@ -121,16 +129,14 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for event in owner_sent:
             lines.append(f"- Mã {event.get('id')}")
 
-    gmail = connectors.get("gmail") or {}
-    mailbox = gmail.get("mailbox")
-    lines += ["", "## Hộp thư"]
-    if not mailbox or gmail.get("status") in {None, "unconfirmed"}:
-        lines.append("- Gmail: chưa xác nhận hộp thư công việc")
-    else:
-        lines.append("- Gmail: đã xác nhận hộp thư công việc")
-    new_threads = [item for item in items if item.get("channel") in {"facebook_messenger", "facebook_comment", "gmail"}]
+    actions = Counter(event.get("tool") for event in events if event.get("kind") == "external_action")
+    lines += ["", "## Thao tác thật trong các dịch vụ"]
+    lines += [f"- {tool}: {count} lần" for tool, count in actions.most_common()] or ["- Hôm nay chưa có thao tác nào."]
+
+    lines += ["", "## Tin nhắn của khách"]
+    new_threads = [item for item in items if item.get("channel") in {"facebook_messenger", "facebook_comment"}]
     if not new_threads:
-        lines.append("- Chưa có tin nhắn hay thư nào trong hàng chờ.")
+        lines.append("- Chưa có tin nhắn nào trong hàng chờ.")
     else:
         for item in new_threads:
             lines.append(f"- {item.get('id')}: {label(ITEM_STATUS, item.get('status')) or 'chưa soạn'}")
@@ -189,8 +195,6 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     ads = connectors.get("ads") or {}
     lines.append(f"- Facebook: {label(CONNECTIONS, fb.get('status', 'not_connected'))}")
     lines.append(f"- Quảng cáo: {label(CONNECTIONS, ads.get('status', 'not_connected'))}")
-    gmail_read = last_read_at(root)
-    lines.append(f"- Gmail: đọc thư lần cuối lúc {gmail_read}" if gmail_read else "- Gmail: chưa đọc thư nào")
     if percents.get("session_limit_hit"):
         lines.append("- Đã chạm giới hạn 5 giờ của Claude Code.")
     if unread or unread_runs:
@@ -262,8 +266,19 @@ def _gate_errors(events: list[dict], state) -> list[str]:
     return errors
 
 
+def _interrupted_sends(root: Path, events: list[dict], items: list[dict]) -> list[str]:
+    """Started but never logged: nobody knows whether the customer got it. A no from the owner settles it."""
+    finished = {event.get("draft_hash") for event in events if event.get("kind") == "send"}
+    settled = {str(item.get("id")) for item in items if item.get("status") == "rejected"}
+    return [
+        f"Lần gửi bị gián đoạn, chưa rõ khách đã nhận được chưa: {item_id}. Hãy mở cuộc trò chuyện để kiểm tra."
+        for draft_digest, item_id in claimed_drafts(root).items()
+        if draft_digest not in finished and item_id not in settled
+    ]
+
+
 def write_daily_report(root: Path, day: str | None = None) -> Path:
-    day = day or today_iso()
+    day = report_day(day)
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
     demote_if_gate_error(root)

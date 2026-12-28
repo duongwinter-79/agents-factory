@@ -6,6 +6,7 @@ from pathlib import Path
 
 from factory.audit import append_event
 from factory.clock import isoformat
+from factory.files import read_json_lines
 from factory.knowledge import knowledge_blob
 
 STYLE_PATH = "language/style.json"
@@ -43,26 +44,44 @@ def default_style() -> dict:
     }
 
 
-def load_style(root: Path) -> dict:
+STYLE_LISTS = ("approved_phrasing", "forbidden_words", "industry_terms")
+
+
+def _read_style(root: Path) -> tuple[dict, str | None]:
+    """(style, problem). A missing file is not a problem. One that is there but unusable is."""
     path = style_path(root)
     data = default_style()
-    if not path.is_file():
-        return data
+    if not path.exists():
+        return data, None
+    problem = f"File {STYLE_PATH} bị lỗi, nên Trợ lý không biết những từ bạn không cho dùng. Hãy sửa file, hoặc xóa file rồi chạy lại phần cài đặt."
     try:
-        parsed = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return data
-    if isinstance(parsed, dict):
-        data.update(parsed)
-    for key in ("approved_phrasing", "forbidden_words", "industry_terms"):
-        if not isinstance(data.get(key), list):
-            data[key] = []
-    return data
+        parsed = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return data, problem
+    if not isinstance(parsed, dict):
+        return data, problem
+    if any(not isinstance(parsed.get(key) or [], list) for key in STYLE_LISTS):
+        return data, problem
+    data.update(parsed)
+    for key in STYLE_LISTS:
+        data[key] = data[key] or []
+    return data, None
+
+
+def load_style(root: Path) -> dict:
+    return _read_style(root)[0]
+
+
+def style_problem(root: Path) -> str | None:
+    return _read_style(root)[1]
 
 
 def save_style(root: Path, style: dict, actor: str) -> dict:
     if actor != "owner":
         raise PermissionError("Chỉ chủ máy mới được sửa file giọng văn.")
+    problem = style_problem(root)
+    if problem:  # Writing now would replace the owner's words with an empty list.
+        raise ValueError(problem)
     path = style_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(style, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -70,25 +89,7 @@ def save_style(root: Path, style: dict, actor: str) -> dict:
 
 
 def load_corrections(root: Path) -> list[dict]:
-    path = corrections_path(root)
-    if not path.is_file():
-        return []
-    items: list[dict] = []
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            item = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(item, dict):
-            items.append(item)
-    return items
+    return read_json_lines(corrections_path(root))[0]
 
 
 def _append_correction(root: Path, record: dict) -> None:
@@ -109,7 +110,10 @@ def _fact_tokens(root: Path) -> set[str]:
         path = root / relative
         if not path.is_file():
             continue
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            raise ValueError(f"Không đọc được file {relative}. Hãy mở file và lưu lại với bảng mã UTF-8.") from None
         for match in PRICE_RE.findall(text):
             digits = re.sub(r"\D", "", match)
             if digits:
@@ -145,7 +149,7 @@ def render_language(root: Path) -> str:
         "",
         f"- File giọng văn: `{STYLE_PATH}`",
         f"- File lưu các lần sửa nháp: `{CORRECTIONS_PATH}`",
-        "- Nếu chưa có các file này, chủ hãy gõ `/setup` trong Claude Code.",
+        "- Nếu chưa có các file này, chủ hãy gõ `/setup` ở trang Trò chuyện của Sổ việc.",
         f"- Nội dung: {'vẫn là dữ liệu mẫu' if style.get('sample') else 'đã thay bằng thông tin của chủ'}",
         f"- Ngành nghề: {style.get('industry') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",
         f"- Đối tượng khách hàng: {style.get('audience') or 'chưa có (hỏi chủ hiện tại, không bịa)'}",
@@ -238,6 +242,9 @@ def record_correction(
     corrected = (after or "").strip()
     if not original or not corrected:
         raise ValueError("Cần có cả bản trước khi sửa và bản chủ đã sửa.")
+    problem = style_problem(root)
+    if problem:
+        raise ValueError(problem)
     if original == corrected:
         raise ValueError("Bản đã sửa giống hệt bản cũ.")
     if _facts_changed(root, original, corrected):
@@ -269,18 +276,6 @@ def record_correction(
         },
     )
     return record
-
-
-def apply_style(root: Path, body: str) -> str:
-    text = body or ""
-    for item in load_corrections(root):
-        before = str(item.get("before") or "")
-        after = str(item.get("after") or "")
-        if before and after and before in text:
-            candidate = text.replace(before, after)
-            if not _facts_changed(root, text, candidate):
-                text = candidate
-    return text
 
 
 def forbidden_from_style(root: Path) -> list[str]:

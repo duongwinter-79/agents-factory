@@ -26,17 +26,23 @@ def runtime_install_command(kind: str | None = None) -> str:
     return "sudo apt-get install -y python3"
 
 
+def claude_install_command(kind: str | None = None) -> str:
+    if (kind or machine_kind()) == "windows":
+        return "winget install --id Anthropic.ClaudeCode -e"
+    return "curl -fsSL https://claude.ai/install.sh | bash"
+
+
 def setup_command(kind: str | None = None) -> str:
     machine = kind or machine_kind()
     if machine == "windows":
-        return "setup.cmd"
+        return ".\\setup.cmd"
     return "./setup"
 
 
 def doctor_command(kind: str | None = None) -> str:
     machine = kind or machine_kind()
     if machine == "windows":
-        return "doctor.cmd"
+        return ".\\doctor.cmd"
     return "./doctor"
 
 

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from factory.audit import events_on
-from factory.clock import today_iso
+from factory.clock import report_day, today_iso
 from factory.ledger import sent_content
 from factory.paths import REPORTS
 
@@ -44,11 +44,11 @@ def pick_daily_sample(root: Path, day: str | None = None, size: int = SAMPLE_SIZ
 
 
 def sample_path(root: Path, day: str) -> Path:
-    return root / REPORTS / f"{day}-sample.json"
+    return root / REPORTS / f"{report_day(day)}-sample.json"
 
 
 def write_daily_sample(root: Path, day: str | None = None) -> Path:
-    day = day or today_iso()
+    day = report_day(day)
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
     path = sample_path(root, day)
@@ -69,6 +69,6 @@ def load_daily_sample(root: Path, day: str | None = None) -> dict | None:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
