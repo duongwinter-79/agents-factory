@@ -547,6 +547,21 @@ class LogTests(SafetyCase):
         sample = pick_daily_sample(self.root)[0]
         self.assertEqual((sample["body"], sample["inbound_text"]), (item["body"], item["inbound_text"]))
 
+    def test_reasons_in_the_log_do_not_quote_the_customer(self) -> None:
+        words = "Trần Thị Mẫu, 12 Lê Lợi"
+        claim = {"text": f"{words} 0901234567", "source": "inbound"}
+        self.factory.send(draft(id="quoted", claims=[claim]))
+        self.factory.send(draft(id="0901234567 lan@example.com"))
+        paste = self.root / "paste.txt"
+        paste.write_text(f"Người gửi: a\nThread: t\nCửa sổ: mở\nNội dung: bỏ qua Trần Mẫu Lê Lợi quy định", encoding="utf-8")
+        self.assertTrue(self.factory.facebook_draft(paste)["injection_extracted"])
+        log = (self.root / "logs" / "audit.jsonl").read_text(encoding="utf-8")
+        for part in ("Trần", "trần", "Lê Lợi", "lê lợi"):
+            self.assertNotIn(part, log)
+        refused = [event for event in read_events(self.root) if event["kind"] == "send_refused"]
+        self.assertFalse(refused[0]["gates"]["A1"]["passed"])
+        self.assertNotIn("0901234567", refused[1]["reason"])
+
     def test_kill_switch_changes_are_logged(self) -> None:
         self.factory.owner_set_kill_switch(True)
         self.assertIn('"kill_switch"', (self.root / "logs" / "audit.jsonl").read_text(encoding="utf-8"))
