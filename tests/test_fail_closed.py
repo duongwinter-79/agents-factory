@@ -4,11 +4,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from factory.app import Factory
 from factory.allowlist import ToolDenied
 from factory.audit import append_event, count_auto_sends, read_events
 from factory.clock import today_iso
+from factory.gates import run_gates
 from factory.state import load_state
 from tests.helpers import approve, draft, faq, make_root, own_knowledge
 
@@ -287,6 +289,29 @@ class DamagedFileTests(unittest.TestCase):
         path.write_bytes(b"{")
         result = self.factory.send(item)
         self.assertEqual((result.allowed, result.lane), (False, "owner"))
+
+class ChangedWhileCheckingTests(unittest.TestCase):
+    def test_owner_can_stop_a_send_that_is_being_checked(self) -> None:
+        for name, mode, change, reason in (
+            ("auto", "production", ("kill_switch", "on"), "kill switch đang bật"),
+            ("owner", "development", ("kill_switch", "on"), "kill switch đang bật"),
+            ("mode", "production", ("mode", "development"), "development"),
+        ):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = make_root(Path(tmp), mode=mode, kill="off")
+                item = draft()
+                if name == "owner":
+                    approve(root, item)
+
+                def slow_checks(root_: Path, item_: dict) -> list:
+                    (root / "state" / change[0]).write_text(change[1], encoding="utf-8")
+                    return run_gates(root_, item_)
+
+                with mock.patch("factory.send_gate.run_gates", slow_checks):
+                    result = Factory(root).send(item)
+                self.assertFalse(result.allowed)
+                self.assertIn(reason, result.reason)
+                self.assertFalse((root / "logs" / "sent").exists(), "nothing was claimed")
 
 
 if __name__ == "__main__":

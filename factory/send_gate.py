@@ -160,6 +160,13 @@ def attempt_send(
         queue("check_failed", failed_gates=failed)
         return refuse("chưa qua các bước kiểm tra: " + ", ".join(failed), gates=gate_map)
 
+    # The checks above take time. The owner may have pulled the switch, or left production, meanwhile.
+    latest = load_state(root)
+    if latest.kill_switch_on:
+        return refuse("kill switch đang bật", lane, gate_map)
+    if lane == "auto" and latest.mode != "production":
+        lane, lane_reason = "owner", "chế độ vừa được chuyển về development"
+
     if lane == "auto":
         if not take_auto_slot(root, draft, today, state.limits.auto_reply_daily_cap):
             lane, lane_reason = "owner", "đã hết hạn mức câu trả lời tự động trong ngày"

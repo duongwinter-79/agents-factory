@@ -243,6 +243,13 @@ class ApprovalTests(SafetyCase):
         with self.assertRaises(PermissionError):
             record_decision(self.root, item["id"], approve=True, actor="owner", seen_hash=draft_hash(item))
 
+    def test_message_the_owner_answered_is_not_answered_again_automatically(self) -> None:
+        item = faq(self.root, body="Chào bạn, mình trả lời bạn sau nhé.", claims=[], sources=["inbound"])
+        approve(self.root, item)
+        self.assertEqual(self.factory.send(item).lane, "owner")
+        (self.root / "state" / "mode").write_text("production", encoding="utf-8")
+        self.assert_waits(faq(self.root, id="ban-khac"))
+
     def test_parallel_sends_of_one_approval_send_once(self) -> None:
         item = draft()
         approve(self.root, item)
