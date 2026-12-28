@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from email.utils import parseaddr
+from datetime import datetime, timezone
+from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
 from factory.allowlist import check_tool
@@ -107,6 +108,18 @@ def _addresses(message: dict) -> list[str]:
     return list(dict.fromkeys(one for one in found if one))
 
 
+def _sent_at(value: str) -> datetime:
+    """Gmail documents ISO dates. Mail-style dates sort wrongly as text, so both are parsed."""
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        try:
+            moment = parsedate_to_datetime(value)
+        except ValueError:
+            raise GmailError("Không đọc được ngày gửi, nên không biết thư nào mới nhất.") from None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
 def split_quote(text: str) -> tuple[str, str]:
     """(new text, repeated earlier mail). Both are shown to the owner, so a wrong split hides nothing."""
     match = QUOTE_START_RE.search(text)
@@ -126,7 +139,7 @@ def draft_from_thread(root: Path, record: dict) -> dict:
     mailbox = _address((load_connectors(root).get("gmail") or {}).get("mailbox"))
     if not mailbox:
         raise GmailError("Chủ chưa khai báo hộp thư Gmail công việc.")
-    messages = sorted(record["messages"], key=lambda one: one["date"])
+    messages = sorted(record["messages"], key=lambda one: _sent_at(one["date"]))
     latest = messages[-1]
     sender = _address(latest["sender"])
     if sender == mailbox:
@@ -142,9 +155,8 @@ def draft_from_thread(root: Path, record: dict) -> dict:
         raise GmailError("Thư này đã có bản nháp.")
     subject = str(latest.get("subject") or "").strip()
     inbound, quoted = split_quote(str(latest.get("plaintextBody") or ""))
-    inbound = inbound or subject
-    if not inbound:
-        raise GmailError("Thư này không có nội dung chữ. Hãy mở Gmail để xem trực tiếp.")
+    if not inbound:  # The subject alone may say something else than the part that could not be read.
+        raise GmailError("Trợ lý không đọc được nội dung chữ của thư này, có thể vì thư chỉ có hình ảnh hoặc HTML. Hãy mở Gmail để xem trực tiếp.")
     kind = _kind(subject, inbound)
     sample = sample_problem(root, FAQ[kind][1]) if kind in FAQ else None
     if sample:  # No draft yet, so the same mail can be drafted once the facts are real.

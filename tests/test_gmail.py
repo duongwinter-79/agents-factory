@@ -194,12 +194,19 @@ class DraftTests(GmailCase):
         )
         self.assertEqual((draft["message_id"], draft["kind"]), ("m3", "faq_address"))
 
+    def test_newest_message_is_found_by_date_not_by_text(self) -> None:
+        old = message(1, date="Tue, 1 Dec 2026 09:00:00 +0700")
+        new = message(2, date="Fri, 25 Dec 2026 09:00:00 +0700", plaintextBody="Địa chỉ shop ở đâu vậy?")
+        self.assertEqual(self.draft(new, old)["message_id"], "m2")
+        self.assertIn("ngày gửi", self.skipped(message(date="hôm qua")))
+
     def test_mail_that_needs_no_draft_says_why(self) -> None:
         mine = message(2, sender=f"Shop <{SHOP.upper()}>", toRecipients=["lan@example.com"])
         self.assertIn("chính chủ gửi", self.skipped(message(), mine))
         self.assertIn("tự động", self.skipped(message(sender="no-reply@bank.example")))
         self.assertIn("spam", self.skipped(message(labelIds=["SPAM"])))
-        self.assertIn("không có nội dung chữ", self.skipped(message(subject="", plaintextBody=" ")))
+        for subject in ("", "Hỏi giá"):
+            self.assertIn("không đọc được nội dung chữ", self.skipped(message(subject=subject, plaintextBody=" ")))
 
     def test_wrong_mailbox_is_refused(self) -> None:
         self.assertIn("hộp thư công việc", self.skipped(message(toRecipients=["personal@example.com"])))
