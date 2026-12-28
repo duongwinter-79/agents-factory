@@ -215,6 +215,13 @@ class DraftTests(GmailCase):
         (self.root / "connectors" / "gmail.json").write_text('{"mailbox": null}', encoding="utf-8")
         self.assertIn("chưa khai báo", self.skipped(message()))
 
+    def test_owner_is_warned_when_a_newer_mail_arrived(self) -> None:
+        self.draft()
+        self.assertNotIn("Lưu ý", render_queue(self.root))
+        for later in (message(2, plaintextBody=" "), message(2, sender=SHOP, toRecipients=["lan@example.com"])):
+            capture(self.root, call(message(), later))
+            self.assertIn("đã có thư mới hơn", render_queue(self.root))
+
     def test_same_mail_is_drafted_once(self) -> None:
         self.draft()
         self.assertIn("đã có bản nháp", self.skipped(message()))

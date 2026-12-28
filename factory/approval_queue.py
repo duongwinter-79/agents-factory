@@ -9,6 +9,7 @@ from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
 from factory.gates import GateResult, gates_passed, run_gates
+from factory.gmail import message_is_old
 from factory.hashutil import draft_hash
 from factory.labels import CHANNELS, KINDS, label
 from factory.ledger import already_sent
@@ -28,6 +29,7 @@ class Review:
     draft: dict | None
     digest: str
     gates: list[GateResult]
+    newer: str | None = None
 
     @property
     def code(self) -> str:
@@ -70,7 +72,22 @@ def review_item(root: Path, item_id: str) -> Review:
     draft = _load_draft_for(root, item)
     if draft is None:
         return Review(item, None, "", [])
-    return Review(item, draft, draft_hash(draft), run_gates(root, draft))
+    return Review(item, draft, draft_hash(draft), run_gates(root, draft), _newer_message(root, item, draft))
+
+
+def _newer_message(root: Path, item: dict, draft: dict) -> str | None:
+    """Something arrived in the same conversation after this draft, so the reply may no longer fit."""
+    if draft.get("message_id") and message_is_old(root, draft):
+        return "Trong chuỗi thư này đã có thư mới hơn. Hãy đọc thư mới trước khi duyệt."
+    same = [
+        one
+        for one in list_items(root)
+        if draft.get("thread_id")
+        and str(one["id"]) != str(item.get("id"))
+        and (one.get("channel"), one.get("thread_id")) == (draft.get("channel"), draft.get("thread_id"))
+    ]
+    later = [str(one["id"]) for one in same if str(one.get("queued_at") or "") >= str(item.get("queued_at") or "")]
+    return f"Khách đã nhắn thêm sau tin này. Hãy xem thêm bản {', '.join(later)} trước khi duyệt." if later else None
 
 
 def _quote(text: str | None) -> list[str]:
@@ -102,6 +119,8 @@ def render_review(review: Review) -> str:
     files = draft.get("attachments") or []
     if files:
         lines.append("- File đính kèm mà Trợ lý chưa đọc: " + one_line(", ".join(map(str, files))))
+    if review.newer:
+        lines.append(f"- Lưu ý: {one_line(review.newer)}")
     lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
     lines.append("- Nguồn thông tin: " + one_line(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:

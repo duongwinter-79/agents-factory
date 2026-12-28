@@ -9,6 +9,7 @@ from factory.allowlist import ToolDenied
 from factory.app import Factory
 from factory.facebook import classify, parse_paste
 from factory.paths import REPO_ROOT
+from factory.queue import write_item
 from factory.received import was_received
 from tests.helpers import make_root
 
@@ -83,10 +84,13 @@ class FacebookDraftTests(unittest.TestCase):
             return factory.facebook_draft(paste)
 
         complaint = write("Tôi khiếu nại vì lịch hẹn bị đổi.")
+        first = json.loads((self.root / "queue" / f"{complaint['id']}.json").read_text(encoding="utf-8"))
+        write_item(self.root, {**first, "queued_at": "2026-01-01T08:00:00+07:00"})
         question = write("Shop mở cửa mấy giờ vậy?")
         self.assertNotEqual(complaint["id"], question["id"])
         self.assertEqual(write("Shop mở cửa mấy giờ vậy?")["id"], question["id"])
         shown = factory.queue_report()
+        self.assertEqual(shown.count(f"Hãy xem thêm bản {question['id']}"), 1)
         for part in ("Tôi khiếu nại", "Shop mở cửa mấy giờ vậy?"):
             self.assertEqual(shown.count(part), 1)
 

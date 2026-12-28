@@ -120,6 +120,17 @@ def _sent_at(value: str) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def message_is_old(root: Path, draft: dict) -> bool:
+    """True when the saved thread holds a later mail than the one this draft answers."""
+    for record in captures(root):
+        if record["thread_id"] == draft.get("thread_id"):
+            try:
+                return max(record["messages"], key=lambda one: _sent_at(one["date"]))["id"] != draft.get("message_id")
+            except (GmailError, KeyError, TypeError):
+                return False
+    return False
+
+
 def split_quote(text: str) -> tuple[str, str]:
     """(new text, repeated earlier mail). Both are shown to the owner, so a wrong split hides nothing."""
     match = QUOTE_START_RE.search(text)
