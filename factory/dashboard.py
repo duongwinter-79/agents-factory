@@ -305,9 +305,9 @@ def allow_sending(root: Path) -> dict:
     return {"message": "Đã cho phép gửi. Trợ lý vẫn hỏi bạn trước mỗi lần."}
 
 
-def pick_folder(root: Path) -> dict:
-    folder = dialogs.pick_folder("Chọn thư mục tài liệu cho Trợ lý xem")
-    return {"message": f"Đã cho phép xem: {allow_folder(root, folder)}"} if folder else {}
+def pick_folder(_root: Path) -> dict:
+    """Only which folder: the page asks the owner before the assistant may read it."""
+    return {"folder": dialogs.pick_folder("Chọn thư mục tài liệu cho Trợ lý xem")}
 
 
 WINDOWS = {"/api/sending-on": allow_sending, "/api/settings/pick-folder": pick_folder}

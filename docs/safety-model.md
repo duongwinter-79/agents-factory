@@ -7,7 +7,7 @@ Trang này giải thích những rủi ro Trợ lý đã ngăn được và nh�
 Gmail và những dịch vụ bạn kết nối đều là tài khoản thật. Mỗi khi Claude muốn dùng một công cụ của chúng, hook `guard` trong `.claude/settings.json` kiểm tra trước:
 
 - Công cụ chỉ đọc, ví dụ tìm thư hay mở thư, được đi tiếp theo quyền bạn đã đặt trong Claude Code.
-- Mọi công cụ khác đều phải hỏi bạn, và câu hỏi nêu rõ người nhận nếu có. Công cụ lạ mà hook chưa biết cũng bị coi là có thể thay đổi dữ liệu.
+- Mọi công cụ khác đều phải hỏi bạn, và câu hỏi nêu rõ người nhận nếu có. Công cụ lạ mà hook chưa biết cũng bị coi là có thể thay đổi dữ liệu. Dịch vụ đi kèm plugin của Claude Code cũng theo quy tắc này.
 - Khi kill switch đang bật, mọi công cụ không chỉ đọc đều bị chặn.
 - Nếu hook không chạy được, thao tác bị chặn.
 
@@ -23,7 +23,8 @@ Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Int
 - Khóa chỉ nằm trong bộ nhớ của chương trình và trong thẻ trình duyệt đang mở, không được ghi ra file nào. Mỗi lần mở trang, chương trình tạo một vé dùng một lần, hết hạn sau một phút, để thẻ đó nhận khóa. Chương trình khác chỉ nhờ được Sổ việc mở trang cho bạn hoặc tắt đi, không nhận được khóa.
 - Những gì bạn viết không bao giờ nằm trong dòng lệnh của Claude Code.
 - Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
-- Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi khung vừa hiện ra. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
+- Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nội dung đó nằm trong một hộp xác nhận giữa trang, và bạn chỉ đồng ý được ở đó. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi hộp vừa hiện ra. Đóng hộp không có nghĩa là đồng ý: thao tác vẫn chờ bạn. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
+- Khi bạn thêm, sửa, xóa hay đổi thiết lập trên trang, trang hỏi lại và cho xem nội dung sẽ lưu. Bước này giúp bạn tránh bấm nhầm. Nhắn tin, giao việc và đánh dấu xong thì không hỏi lại.
 - Trợ lý không tự bấm các nút đó được. Trong các cuộc trò chuyện của Sổ việc, Claude bị cấm gọi địa chỉ của trang, cấm điều khiển trình duyệt và cấm điều khiển màn hình.
 - Nút **Dừng gửi** có tác dụng ngay. Nút **Cho phép gửi** thì chưa đủ: Windows hiện thêm một hộp xác nhận nằm ngoài trang, mặc định chọn **Không**, và coi như bạn từ chối nếu sau hai phút chưa có câu trả lời. Nhờ vậy, dù có ai điều khiển được trang thì cũng chưa cho phép gửi được. Trên máy Mac và Linux, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
 - Tài liệu bạn gửi kèm được chép vào `inbox/` hoặc `tasks/` trên máy, và nội dung được gửi đến Claude khi Trợ lý đọc. Trang chỉ nhận những loại tài liệu đọc được, không nhận chương trình.

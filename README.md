@@ -45,7 +45,9 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **S�
 - **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
 - **Cài đặt:** cho phép hoặc dừng gửi, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
 
-Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một khung màu đỏ hiện ra với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác.
+Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một hộp xác nhận hiện ra giữa trang với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Nếu chưa muốn quyết định, bạn bấm **Để sau**: Trợ lý vẫn chờ, và bạn mở lại hộp đó bằng nút **Xem và trả lời**. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác. Hộp này hiện khi bạn đang mở đúng công việc hoặc cuộc trò chuyện đó. Ở những trang khác, bạn thấy con số cạnh **Công việc** hoặc **Trò chuyện**.
+
+Khi chính bạn thêm, sửa, xóa hay đổi thiết lập trong Sổ việc, trang cũng hỏi lại và cho xem nội dung sẽ lưu. Nhắn tin, giao việc và đánh dấu xong thì không cần hỏi lại.
 
 Nếu bạn chưa cho phép gửi khi cài đặt, Trợ lý chỉ đọc và soạn. Muốn cho gửi thật, bạn bấm **Cho phép gửi** ở trang **Cài đặt**, rồi xác nhận lần nữa trong hộp của Windows. Muốn dừng, bạn bấm **Dừng gửi**, và mọi thao tác gửi bị chặn ngay. Trên máy Mac và Linux chưa có hộp xác nhận này, nên bạn cho phép gửi bằng lệnh `./kill-switch --off` trong terminal.
 

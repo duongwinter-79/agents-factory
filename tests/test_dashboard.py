@@ -228,6 +228,8 @@ class TalkTests(Base):
         here = "//" + self.root.resolve().as_posix().replace(":", "", 1).lstrip("/")
         for rule in (f"Edit({here}/state/**)", f"Edit({here}/inbox/**)", f"Read({here}/.env)", "Bash(./approve)", "Bash(.claude/run-factory send *)", "PowerShell(*approve.cmd*)"):
             self.assertIn(rule, rules["deny"])
+        for rule in (f"Edit({here}/knowledge/**)", "Bash(*run-factory* learn accept)", "PowerShell(*run-factory* connect *)"):
+            self.assertIn(rule, rules["ask"])
         self.assertFalse([one for one in rules["allow"] if one.startswith("mcp__")])
         self.assertTrue([one for one in rules["allow"] if one.startswith("Edit(//") and one.endswith("/tasks/**)")])
 
@@ -432,8 +434,8 @@ class ServerTests(Base):
         self.ask("/api/settings/forbid-folder", {"folder": shown["folders"][0]})
         self.assertEqual(json.loads(self.ask("/api/settings")[1])["folders"], [])
         self.pick_folder.return_value = str(docs)
-        self.assertEqual(self.ask("/api/settings/pick-folder", {})[0], 200)
-        self.assertEqual(json.loads(self.ask("/api/settings")[1])["folders"], [str(docs.resolve())])
+        self.assertEqual(json.loads(self.ask("/api/settings/pick-folder", {})[1]), {"folder": str(docs)})
+        self.assertEqual(json.loads(self.ask("/api/settings")[1])["folders"], [])  # the page still has to ask
         for path, body in (("model", {"value": "--x"}), ("allow-folder", {"folder": "C:\\"}), ("allow-folder", {}), ("mode", {"value": "production"}), ("", {})):
             self.assertEqual(self.ask(f"/api/settings/{path}", body)[0], 400, path)
 
@@ -562,6 +564,32 @@ class ServerTests(Base):
             self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
             self.assertIsNone(re.search(r"(src|href)=.?https?:|url\(.?(https?:|//)|@import|fetch\(.https?:", text), path)
             self.assertIsNone(re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(", text), path)
+
+    def test_everything_that_changes_what_is_saved_asks_first(self) -> None:
+        script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
+        # act() goes straight through, so only talking, handing over work and looking may use it.
+        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page"
+        direct = re.findall(r"\bact\(([\"`])(.*?)\1", script)
+        self.assertTrue(direct)
+        for _quote, path in direct:
+            self.assertRegex(path, rf"^({free})$", "dùng sure() để hỏi chủ trước")
+        self.assertEqual(set(re.findall(r'\bgo\("(\w+)"', script)), {"tell", "start", "done", "review", "folder"})
+        self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder"})
+        for path in ("sending-off", "talk/chat/new", "talk/chat/delete", "knowledge/accept", "knowledge/discard", "knowledge/guidelines", "replies/save", "connect",
+                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "quit"):
+            self.assertIn(f'"{path}"', script)
+
+    def test_only_the_button_says_yes(self) -> None:
+        script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertEqual(script.count("answer(true)"), 1)
+        self.assertIn("button(yes, () => answer(true)", script)
+        self.assertNotIn("returnValue", script)  # it may still hold the answer to another question
+
+    def test_an_action_is_agreed_to_only_in_the_popup(self) -> None:
+        script, page = ((REPO_ROOT / "factory" / "web" / name).read_text(encoding="utf-8") for name in ("app.js", "index.html"))
+        self.assertIn('<dialog id="approval"', page)
+        self.assertEqual(len(re.findall(r"\bapproval\(one\)", script)), 2)  # where it is written, and the popup
+        self.assertIn("box.replaceChildren(approval(one));\n  box.showModal();", script)
 
     def test_the_built_page_has_every_icon_and_font_it_uses(self) -> None:
         web = REPO_ROOT / "factory" / "web"
