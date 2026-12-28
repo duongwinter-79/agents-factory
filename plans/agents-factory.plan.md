@@ -24,7 +24,7 @@ todos:
     content: Đọc tin, soạn câu trả lời và bài đăng Facebook. Ở development, mỗi nội dung đều được kiểm tra rồi chờ chủ duyệt.
     status: pending
   - id: promote-production
-    content: Chủ duyệt việc chuyển sang production. Khi đó, câu hỏi thường gặp theo mẫu được trả lời tự động, phần còn lại vẫn chờ chủ.
+    content: Chủ duyệt việc chuyển sang production. Khi đó, tin khớp với câu chủ đã viết sẵn được trả lời tự động, phần còn lại vẫn chờ chủ.
     status: pending
   - id: daily-sample
     content: Mỗi ngày lấy 5 tin đã gửi tự động ở production để chủ đọc lại. Chỉ cần một tin sai thì quay về development.
@@ -199,7 +199,7 @@ Cấu trúc thư mục đề xuất (chưa tạo):
 
 ```
 agents-factory/
-  knowledge/          giá, giờ mở cửa, chính sách, giọng thương hiệu, câu trả lời mẫu đã duyệt
+  knowledge/          giá, giờ mở cửa, chính sách, giọng thương hiệu
   drafts/             bản nháp
   queue/              việc chờ chủ duyệt
   logs/               nhật ký, chỉ ghi thêm
@@ -322,13 +322,13 @@ Chỉ chủ mới được ghi file `state/mode`, với giá trị `development`
 **Lane auto (tự gửi, không cần duyệt từng tin)** chỉ hoạt động khi thỏa mãn tất cả các điều kiện sau:
 
 - Chế độ là `production` và kill switch đang tắt.
-- Loại việc nằm trong danh sách chủ đã bật. Mặc định, danh sách này gồm câu hỏi thường gặp về giờ mở cửa, giá và địa chỉ, trả lời theo mẫu và `knowledge/` đã duyệt. Bài đăng công khai vẫn chờ chủ.
+- Loại việc nằm trong danh sách chủ đã bật. Hiện chỉ gồm những câu trả lời chủ tự viết ở trang Trả lời. Bài đăng công khai vẫn chờ chủ.
 - Người nhận chính là người vừa nhắn tin hoặc gửi thư trong đúng cuộc trò chuyện đó. Trợ lý không mở cuộc trò chuyện mới và không thêm người nhận.
-- Các bước A1–A7 và checker đều đạt. Bản gửi khớp với câu trả lời mẫu cộng với thông tin thực tế, không có lời hứa nào nằm ngoài `knowledge/`.
+- Các bước A1–A7 và checker đều đạt. Bản gửi giống hệt từng chữ với câu trả lời chủ đã viết.
 - Số câu trả lời tự động trong ngày chưa vượt quá 30. Mặc định không có ngân sách token. Chỉ khi chủ đã đặt giới hạn token hoặc usage thì lane auto mới dừng lúc chạm giới hạn đó.
 - Nội dung không thuộc nhóm nhạy cảm, gồm pháp lý, y tế, thanh toán, hoàn tiền, khiếu nại, khách đang tức giận hoặc tin nhắn không rõ ý.
 
-Lane auto mặc định được giữ ở phạm vi hẹp. Sau này, chủ có thể bật thêm loại việc bằng cách sửa file cấu hình hoặc phần cài đặt. Trợ lý không tự mở rộng lane này.
+Lane auto mặc định được giữ ở phạm vi hẹp. Chủ mở rộng lane này bằng cách viết thêm câu trả lời ở trang Trả lời. Trợ lý không tự mở rộng lane này.
 
 **Lane owner (vẫn cần chủ duyệt)** gồm:
 
@@ -378,7 +378,7 @@ Cách theo dõi mức sử dụng:
 - Duyệt các mục trong lane owner.
 - Bật thêm loại việc cho lane auto, bằng cách sửa file cấu hình hoặc phần cài đặt.
 - Kết nối hoặc gỡ connector, và cấp quyền.
-- Thay đổi hạn mức trả lời, giới hạn token/usage, câu trả lời mẫu và `knowledge/`.
+- Thay đổi hạn mức trả lời, giới hạn token/usage, câu trả lời tự động và `knowledge/`.
 - Đọc lại mẫu các tin đã gửi tự động.
 - Chọn đúng hộp thư Gmail công việc khi kết nối.
 
@@ -407,7 +407,7 @@ Báo cáo ngày được lập từ nhật ký và hàng chờ. Một lần gử
 
 Giảm số lần duyệt không có nghĩa là giảm việc kiểm tra.
 
-- **Lane auto:** phải đạt A1–A7, câu trả lời giống hệt mẫu cộng với thông tin hiện tại, và khách chỉ hỏi đúng câu hỏi thường gặp đó. Nếu không đạt thì không gửi, mà chuyển sang lane owner hoặc bỏ qua.
+- **Lane auto:** phải đạt A1–A7, câu trả lời giống hệt câu chủ đã viết và đã duyệt lần đầu, và khách chỉ hỏi đúng câu hỏi đó. Nếu không đạt thì không gửi, mà chuyển sang lane owner hoặc bỏ qua.
 - **Lane owner:** phải đạt A1–A7 trước khi vào hàng chờ. Nếu chủ sửa nội dung thì phải kiểm tra lại.
 - **Đọc mẫu:** mỗi ngày, chủ đọc lại **5** tin đã gửi tự động. Nếu có một tin sai sự thật hoặc gửi sai người, hệ thống lập tức quay về development.
 
@@ -484,8 +484,8 @@ Không làm song song các bước 3–6. Hoàn thiện một kênh rồi mới 
 - Ở development, đã gửi có giám sát ít nhất 5 bản khác nhau, mỗi loại câu trả lời tự động ít nhất một lần, và không có lần nào gửi khi chưa duyệt.
 - Mọi bản đã gửi đều đã qua A1–A7.
 - Đã thử kill switch và khả năng dừng gửi khi có lỗi.
-- `knowledge/` có đủ giá, giờ mở cửa, địa chỉ, chính sách và câu trả lời mẫu, và không còn dữ liệu mẫu.
-- Chủ đã chọn những loại việc được vào lane auto.
+- `knowledge/` không còn dữ liệu mẫu.
+- Chủ đã viết ít nhất một câu trả lời tự động và đang bật câu đó.
 - File cấu hình có hạn mức 30 câu trả lời tự động mỗi ngày. Không bắt buộc phải đặt giới hạn token/usage khi promote.
 
 Hệ thống quay về development khi chủ yêu cầu, khi có tin sai trong số tin mẫu hằng ngày, hoặc khi phát hiện một lần gửi thiếu bước kiểm soát.
@@ -500,7 +500,7 @@ Tất cả các mục đã chốt.
 
 1. **Ngôn ngữ dùng với khách và trong báo cáo.** Tiếng Việt.
 2. **Mạng làm trước.** Facebook.
-4. **Phạm vi mặc định của lane auto.** Giữ hẹp, chỉ gồm câu hỏi thường gặp về giờ mở cửa, giá và địa chỉ, trả lời theo mẫu đã duyệt. Bài đăng công khai vẫn chờ chủ. Sau này, chủ bật thêm loại việc bằng cách sửa file cấu hình hoặc phần cài đặt.
+4. **Phạm vi mặc định của lane auto.** Giữ hẹp, chỉ gồm những câu trả lời chủ tự viết ở trang Trả lời. Bài đăng công khai vẫn chờ chủ.
 5. **Hạn mức tự động mỗi ngày.** Tối đa 30 câu trả lời tự động mỗi ngày. Chi tiết nằm ở mục 2 và 7.2.1. Các điểm chính:
    - Mặc định không giới hạn ngân sách token, và việc thiếu cấu hình này không làm lane auto bị chặn. Trợ lý được chạy cho đến khi chạm giới hạn phiên 5 giờ của Claude Code.
    - Trợ lý báo mức sử dụng đều đặn để chủ điều chỉnh linh hoạt. Sau vài lần chạy, Trợ lý đề xuất một mức giới hạn dựa trên số liệu thực tế, và chủ quyết định đặt hoặc thay đổi.

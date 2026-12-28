@@ -12,7 +12,7 @@ from factory.audit import append_event, count_auto_sends, read_events
 from factory.clock import today_iso
 from factory.gates import run_gates
 from factory.state import load_state
-from tests.helpers import approve, draft, faq, make_root, own_knowledge
+from tests.helpers import approve, draft, make_root, saved
 
 
 class FailClosedTests(unittest.TestCase):
@@ -77,8 +77,7 @@ class FailClosedTests(unittest.TestCase):
         from factory.paths import REPO_ROOT
 
         shutil.copytree(REPO_ROOT / "samples" / "knowledge", root / "knowledge")
-        own_knowledge(root)
-        item = faq(root)
+        item = draft(sources=["inbound"], claims=[], body="Chào bạn, mình trả lời bạn sau nhé.")
         approve(root, item)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)
@@ -145,11 +144,11 @@ class AutoLaneTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_production_auto_faq_can_fake_send_without_token_cap(self) -> None:
+    def test_production_auto_reply_can_fake_send_without_token_cap(self) -> None:
         root = make_root(self.tmp, mode="production", kill="off")
         limits = json.loads((root / "state" / "limits.json").read_text(encoding="utf-8"))
         self.assertIsNone(limits.get("token_cap"))
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertTrue(result.allowed, result.reason)
         self.assertEqual(result.lane, "auto")
 
@@ -159,13 +158,13 @@ class AutoLaneTests(unittest.TestCase):
         state = load_state(root)
         self.assertIsNone(state.limits.token_cap)
         self.assertEqual(state.limits.auto_reply_daily_cap, 30)
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertTrue(result.allowed, result.reason)
         self.assertEqual(result.lane, "auto")
 
     def test_development_never_uses_auto_lane(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertFalse(result.allowed)
         self.assertEqual(result.lane, "owner")
 
@@ -185,7 +184,7 @@ class AutoLaneTests(unittest.TestCase):
                 },
             )
         self.assertEqual(count_auto_sends(root, day), 30)
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertFalse(result.allowed)
         self.assertIn("hết hạn mức", result.reason)
         self.assertEqual(result.lane, "owner")
@@ -208,7 +207,7 @@ class AutoLaneTests(unittest.TestCase):
         limits = {"auto_reply_daily_cap": 30, "token_cap": 1000, "usage_percent_cap": None}
         (root / "state" / "limits.json").write_text(json.dumps(limits), encoding="utf-8")
         Factory(root).record_usage(None)
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertFalse(result.allowed)
         self.assertEqual(result.lane, "owner")
         # The reason names which limit it was, not the general wording from the lane.
@@ -217,7 +216,7 @@ class AutoLaneTests(unittest.TestCase):
     def test_unread_usage_does_not_block_auto_without_cap(self) -> None:
         root = make_root(self.tmp, mode="production", kill="off")
         Factory(root).record_usage({"no_usage": True})
-        result = Factory(root).send(draft())
+        result = Factory(root).send(saved(root))
         self.assertTrue(result.allowed, result.reason)
         self.assertEqual(result.lane, "auto")
 
@@ -270,7 +269,6 @@ class DamagedFileTests(unittest.TestCase):
     def test_unreadable_facts_do_not_crash_corrections(self) -> None:
         self.factory.language_correct(before="Cảm ơn bạn", after="Cảm ơn bạn nhiều")
         (self.root / "knowledge" / "hours.md").write_bytes("- 08:00".encode("utf-16"))
-        self.assertEqual(self.factory.language_apply("Cảm ơn bạn"), "Cảm ơn bạn")
         with self.assertRaisesRegex(ValueError, "hours.md"):
             self.factory.language_correct(before="Một câu", after="Hai câu")
 
@@ -299,7 +297,7 @@ class ChangedWhileCheckingTests(unittest.TestCase):
         ):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 root = make_root(Path(tmp), mode=mode, kill="off")
-                item = draft()
+                item = saved(root)
                 if name == "owner":
                     approve(root, item)
 

@@ -322,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 if args.off and not confirm(
                     "Khi tắt kill switch, các bản bạn đã duyệt sẽ gửi được bằng lệnh approve. "
-                    "Nếu đang ở production, Trợ lý còn tự trả lời các câu hỏi thường gặp.",
+                    "Nếu đang ở production, Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt.",
                     ".\\kill-switch.cmd --off hoặc ./kill-switch --off",
                 ):
                     print("Kill switch vẫn giữ nguyên, không có gì thay đổi.")
@@ -458,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "promote":
         try:
             if not confirm(
-                "Ở chế độ production, Trợ lý được tự gửi câu trả lời cho các câu hỏi thường gặp.",
+                "Ở chế độ production, Trợ lý được tự gửi những câu trả lời tự động bạn đã viết và đã duyệt.",
                 "lệnh promote",
             ):
                 print("Chế độ vẫn giữ nguyên, không có gì thay đổi.")

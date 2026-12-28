@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.audit import append_event, damaged_lines, read_events
-from factory.facts import FACT_FILES, FAQ, current_template_version, render_faq, template_file
-from factory.knowledge import list_knowledge_files, still_sample
+from factory.facts import FACT_FILES
+from factory.knowledge import still_sample
 from factory.labels import PROMOTION_CHECKS, label
 from factory.replies import OWN_REPLY
 from factory.replies import load as load_replies
@@ -12,16 +12,6 @@ from factory.state import load_state, write_owner_state
 
 # Different replies the owner has approved and seen sent before anything may send by itself.
 MIN_SUPERVISED_SENDS = 5
-
-REQUIRED_KNOWLEDGE = (
-    "knowledge/hours.md",
-    "knowledge/prices.md",
-    "knowledge/address.md",
-    "knowledge/policies.md",
-    "knowledge/templates/faq-hours.md",
-    "knowledge/templates/faq-price.md",
-    "knowledge/templates/faq-address.md",
-)
 
 
 def _sent(events: list[dict]) -> list[dict]:
@@ -81,39 +71,24 @@ def check_promotion(root: Path) -> dict:
         event.get("kind") == "send_refused" and "duyệt" in str(event.get("reason") or "")
         for event in events
     )
-    knowledge_files = set(list_knowledge_files(root))
-    # An owner who only uses replies of their own never set up these templates, and nothing is sent from them.
-    auto_types = [kind for kind in state.lane_config.auto_types if template_file(FAQ[kind][0]) in knowledge_files]
     own = {one.version for one in load_replies(root)[0] if one.on}
-    missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files] if auto_types or not own else []
     sample_knowledge = [relative for relative in FACT_FILES if still_sample(root, relative)]
-    # A saved reply or an FAQ reply counts only if the owner saw it in the wording that would be sent now.
+    # A saved reply counts only if the owner saw it in the wording that would be sent now.
     evidence = [
         event
         for event in development_owner_sends
-        if event.get("draft_kind") not in (*FAQ, OWN_REPLY)
-        or (event["draft_kind"] == OWN_REPLY and event.get("template_version") in own)
-        or (event["draft_kind"] in FAQ and event.get("template_version") == current_template_version(root, event["draft_kind"]))
+        if event.get("draft_kind") != OWN_REPLY or event.get("template_version") in own
     ]
     supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
-    tried_kinds = {event.get("draft_kind") for event in evidence}
-    template_problems = [
-        reply.problem
-        for kind in auto_types
-        if FAQ[kind][1] not in sample_knowledge and (reply := render_faq(root, kind)).problem
-    ]
     checks = {
         "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,
-        "every_auto_type_tried": bool(auto_types or own) and set(auto_types) <= tried_kinds,
         "gates_on_every_send": bool(sent) and not missing_gates,
         "log_readable": not damaged_lines(root),
         "kill_switch_tested": kill_refused,
         "unapproved_send_refused": unapproved_refused,
-        "knowledge_ready": not missing_knowledge,
         "knowledge_is_yours": not sample_knowledge,
-        "templates_use_facts": not template_problems,
         "config_valid": state.config_error is None,
-        "auto_types_chosen": bool(auto_types or own),
+        "own_reply_ready": bool(own),
         "auto_reply_cap_set": state.limits.auto_reply_daily_cap > 0,
         "token_cap_optional": True,
     }
@@ -123,9 +98,7 @@ def check_promotion(root: Path) -> dict:
         "ready": ready,
         "checks": checks,
         "missing": reasons,
-        "missing_knowledge": missing_knowledge,
         "sample_knowledge": sample_knowledge,
-        "template_problems": template_problems,
         "config_error": state.config_error,
         "supervised_sends": len(supervised),
         "mode": state.mode,
@@ -138,15 +111,11 @@ def render_promotion_report(result: dict) -> str:
     lines.append("- Kết quả: " + ("đã đủ điều kiện" if result.get("ready") else "chưa đủ điều kiện"))
     for name, passed in (result.get("checks") or {}).items():
         lines.append(f"- {label(PROMOTION_CHECKS, name)}: {'đạt' if passed else 'chưa đạt'}")
-    if result.get("missing_knowledge"):
-        lines.append("- Các file còn thiếu: " + ", ".join(result["missing_knowledge"]))
     lines.append(
         f"- Số bản khác nhau đã duyệt và gửi giả lập: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
     )
     if result.get("sample_knowledge"):
         lines.append("- Các file vẫn là dữ liệu mẫu, bạn cần thay bằng thông tin thật: " + ", ".join(result["sample_knowledge"]))
-    for problem in result.get("template_problems") or []:
-        lines.append(f"- {problem}")
     if result.get("config_error"):
         lines.append(f"- File cấu hình bị lỗi: {result['config_error']}")
     lines.append("- Không bắt buộc phải đặt giới hạn token/usage.")

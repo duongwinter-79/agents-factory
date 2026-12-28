@@ -36,7 +36,7 @@ Bộ mẫu chung trên git nằm ở `samples/language/style.json` và `samples/
 
 Chỉ ghi lại những gì chủ hiện tại vừa trả lời. Đừng lấy thông tin từ lần dùng thử trước, từ `knowledge/voice.md` hay từ người khác.
 
-Khi chủ sửa một bản nháp, hãy ghi nhận để các bản sau viết theo cách đó. Những bản nháp Facebook tiếp theo sẽ áp dụng chỉnh sửa này, miễn là nó không làm thay đổi thông tin thực tế.
+Khi chủ sửa một bản nháp, hãy ghi nhận để các bản sau bạn soạn, như thư, viết theo cách đó. Câu trả lời cho khách trên Page do chủ tự viết, nên không bị chỉnh theo. Nếu chủ muốn sửa câu đó, hãy chỉ chủ đến trang **Trả lời**.
 
 ## Phân biệt giọng văn và thông tin thực tế
 

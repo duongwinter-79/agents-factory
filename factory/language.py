@@ -278,22 +278,6 @@ def record_correction(
     return record
 
 
-def apply_style(root: Path, body: str) -> str:
-    text = body or ""
-    for item in load_corrections(root):
-        before = str(item.get("before") or "")
-        after = str(item.get("after") or "")
-        if before and after and before in text:
-            candidate = text.replace(before, after)
-            try:
-                changed = _facts_changed(root, text, candidate)
-            except ValueError:  # The facts cannot be read, so nobody can say the correction leaves them alone.
-                changed = True
-            if not changed:
-                text = candidate
-    return text
-
-
 def forbidden_from_style(root: Path) -> list[str]:
     style = load_style(root)
     return [str(item).strip().lower() for item in (style.get("forbidden_words") or []) if str(item).strip()]

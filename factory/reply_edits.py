@@ -10,14 +10,13 @@ from pathlib import Path
 
 from factory import replies
 from factory.audit import append_event
-from factory.classify import MAX_FAQ_WORDS
 from factory.clock import isoformat
 from factory.files import write_whole
 from factory.gates import check_a4
 from factory.knowledge import facts_blob
 from factory.paths import REPLIES_FILE
 from factory.promote import seen_by_owner
-from factory.replies import Reply
+from factory.replies import MAX_WORDS, Reply
 from factory.state import load_state
 from factory.textnorm import for_terminal, one_line, words
 
@@ -46,8 +45,8 @@ def _questions(given: str, others: list[Reply]) -> tuple[str, ...]:
     for question in filter(None, (one_line(line) for line in given.splitlines())):
         if len(replies.core(question)) < 2:
             raise ValueError(f"Câu hỏi “{question}” quá ngắn, dễ nhầm với ý khác. Hãy viết cả câu như khách hay nhắn.")
-        if len(words(question)) > MAX_FAQ_WORDS:
-            raise ValueError(f"Câu hỏi “{question[:60]}…” quá dài. Mỗi câu chỉ được tối đa {MAX_FAQ_WORDS} từ.")
+        if len(words(question)) > MAX_WORDS:
+            raise ValueError(f"Câu hỏi “{question[:60]}…” quá dài. Mỗi câu chỉ được tối đa {MAX_WORDS} từ.")
         if replies.owner_only(question):
             raise ValueError(f"Câu hỏi “{question}” thuộc nhóm luôn phải chờ bạn trả lời, như thanh toán, hoàn tiền, khiếu nại, sức khỏe hay pháp lý.")
         for other in others:

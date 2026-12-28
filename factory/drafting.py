@@ -7,9 +7,7 @@ from pathlib import Path
 
 from factory.allowlist import check_tool
 from factory.audit import append_event
-from factory.facts import FAQ, FaqReply, render_faq
 from factory.gates import gates_as_dict, gates_passed, run_gates
-from factory.language import apply_style
 from factory.paths import DRAFTS
 from factory.queue import write_item
 from factory.replies import OWN_REPLY, OWN_SOURCE, match
@@ -17,7 +15,7 @@ from factory.safe_id import require_safe_id
 
 RESTATEMENTS = {
     "faq_hours": "Khách hỏi giờ mở cửa của cửa hàng.",
-    "faq_price": "Khách hỏi giá các gói tư vấn.",
+    "faq_price": "Khách hỏi giá.",
     "faq_address": "Khách hỏi địa chỉ cửa hàng.",
     OWN_REPLY: "Khách hỏi một câu mà bạn đã viết sẵn câu trả lời.",
     "complaint": "Khách đang khiếu nại và cần chủ xem.",
@@ -30,7 +28,6 @@ RESTATEMENTS = {
     "refund": "Khách muốn hoàn tiền hoặc đổi trả, cần chủ xử lý.",
     "needs_owner": "Ý khách chưa rõ, cần chủ xem.",
 }
-ACKNOWLEDGE = "Chào bạn, mình đã nhận được tin nhắn và sẽ trả lời bạn sớm nhất có thể. Cảm ơn bạn."
 
 
 def restate(kind: str) -> str:
@@ -38,27 +35,15 @@ def restate(kind: str) -> str:
 
 
 def reply_fields(root: Path, kind: str, inbound: str) -> dict:
-    """The owner's own reply or the approved FAQ answer when there is one, otherwise a neutral acknowledgement."""
+    """The owner's own reply, word for word, or nothing: the program never writes one."""
     own = match(root, inbound) if kind == OWN_REPLY else None
-    if own:  # Sent word for word, so no style is applied.
-        return {
-            "restatement": restate(kind), "body": own.text, "language": "vi",
-            "sources": [OWN_SOURCE], "claims": [], "template_id": own.template_id,
-        }
-    reply = render_faq(root, kind) if kind in FAQ else FaqReply("")
-    if reply.body:
-        body, claims, sources = reply.body, reply.claims, reply.sources
-        template_id = reply.template_id or None
-    else:
-        body, claims, sources = ACKNOWLEDGE, [{"text": inbound, "source": "inbound"}], ["inbound"]
-        template_id = None
     return {
         "restatement": restate(kind),
-        "body": apply_style(root, body),
+        "body": own.text if own else "",
         "language": "vi",
-        "sources": sources,
-        "claims": claims,
-        "template_id": template_id,
+        "sources": [OWN_SOURCE if own else "inbound"],
+        "claims": [],
+        "template_id": own.template_id if own else None,
     }
 
 
@@ -81,7 +66,8 @@ def save_draft(root: Path, draft: dict, *, event_kind: str) -> dict:
             "id": draft["id"],
             "kind": draft["kind"],
             "channel": draft["channel"],
-            "status": "waiting_owner" if draft["gates_passed"] else "check_failed",
+            # Nothing written yet is not a failed check. The gates still refuse to approve or send it.
+            "status": "waiting_owner" if draft["gates_passed"] or not draft["body"] else "check_failed",
             "lane": "owner",
             "queued_at": draft["drafted_at"],
             "thread_id": draft.get("thread_id"),

@@ -11,9 +11,9 @@ from pathlib import Path
 
 from factory.app import Factory
 from factory.doctor import run_doctor
-from factory.facts import FACT_FILES, render_faq
+from factory.facts import FACT_FILES, sample_problem
 from factory.paths import REPO_ROOT
-from tests.helpers import draft, faq, make_root
+from tests.helpers import draft, make_root, saved
 
 BOM = b"\xef\xbb\xbf"
 
@@ -52,25 +52,20 @@ class ReportDateTests(OwnerFactsCase):
 
 
 class ByteOrderMarkTests(OwnerFactsCase):
-    def test_first_price_is_kept(self) -> None:
-        self.path("prices.md").write_bytes(BOM + "- Gói A: 200.000 đồng\n- Gói B: 500.000 đồng\n".encode())
-        body = render_faq(self.root, "faq_price").body
-        self.assertIn("Gói A: 200.000 đồng; Gói B: 500.000 đồng", body)
-
-    def test_template_heading_is_not_sent(self) -> None:
-        template = self.path("templates/faq-hours.md")
-        expected = render_faq(self.root, "faq_hours").body
-        template.write_bytes(BOM + template.read_bytes())
-        self.assertEqual(render_faq(self.root, "faq_hours").body, expected)
+    def test_example_shop_is_recognised_with_a_byte_order_mark(self) -> None:
+        sample = (REPO_ROOT / "samples" / "knowledge" / "prices.md").read_bytes()
+        self.path("prices.md").write_bytes(BOM + sample)
+        self.assertIn("cửa hàng mẫu", sample_problem(self.root, "knowledge/prices.md"))
 
     def test_forbidden_words_still_apply(self) -> None:
+        item = saved(self.root)
         (self.root / "language").mkdir()
-        style = json.dumps({"forbidden_words": ["quan tâm"]}, ensure_ascii=False).encode()
-        policy = "Cấm: quan tâm\n".encode()
+        style = json.dumps({"forbidden_words": ["nội thành"]}, ensure_ascii=False).encode()
+        policy = "Cấm: nội thành\n".encode()
         for target, content in ((self.root / "language" / "style.json", style), (self.path("policies.md"), policy)):
             with self.subTest(target=target.name):
                 target.write_bytes(BOM + content)
-                self.assertFalse(self.factory.check(faq(self.root))["A4"]["passed"])
+                self.assertFalse(self.factory.check(item)["A4"]["passed"])
                 target.unlink()
 
 
@@ -78,32 +73,20 @@ class SampleFactsTests(OwnerFactsCase):
     sample_facts = True
 
     def test_example_shop_is_never_quoted(self) -> None:
-        for kind in ("faq_hours", "faq_price", "faq_address"):
-            reply = render_faq(self.root, kind)
-            self.assertEqual(reply.body, "")
-            self.assertIn("cửa hàng mẫu", reply.problem)
         fact = "Thứ Bảy: 08:00–12:00"
         for sources, source in ((["knowledge/hours.md"], "knowledge/hours.md"), (["hours.md"], "hours.md"), ([], "hours.md")):
             item = draft(sources=sources, claims=[{"text": fact, "source": source}])
             self.assertIn("cửa hàng mẫu", self.factory.check(item)["A1"]["reason"])
 
-    def test_a_question_is_answered_once_the_facts_are_real(self) -> None:
-        paste = REPO_ROOT / "samples" / "inbox" / "facebook-hours.txt"
-        first = self.factory.facebook_draft(paste)
-        self.assertNotIn("08:00", first["body"])
-        self.assertEqual(json.loads((self.root / "queue" / f"{first['id']}.json").read_text(encoding="utf-8"))["lane"], "owner")
-        self.path("hours.md").write_text("# Giờ\n\n- Mỗi ngày: 09:00–18:00\n", encoding="utf-8")
-        self.assertIn("09:00–18:00", self.factory.facebook_draft(paste)["body"])
-
     def test_same_facts_are_accepted_once_the_owner_unmarks_them(self) -> None:
         path = self.path("hours.md")
         path.write_text(path.read_text(encoding="utf-8").replace("mẫu", ""), encoding="utf-8")
-        self.assertIsNone(render_faq(self.root, "faq_hours").problem)
+        self.assertIsNone(sample_problem(self.root, "knowledge/hours.md"))
 
     def test_resaving_the_sample_in_notepad_does_not_make_it_real(self) -> None:
         path = self.path("hours.md")
         path.write_bytes(BOM + path.read_bytes().replace(b"\n", b"\r\n"))
-        self.assertIsNotNone(render_faq(self.root, "faq_hours").problem)
+        self.assertIsNotNone(sample_problem(self.root, "knowledge/hours.md"))
 
     def test_doctor_names_the_files(self) -> None:
         problems = run_doctor(self.root, [])["problems"]

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.amounts import money, percents, times
-from factory.classify import HARD_HINTS, MAX_FAQ_WORDS, REMARKS, classify
+from factory.classify import HARD_HINTS, classify
 from factory.hashutil import digest
 from factory.knowledge import facts_blob
 from factory.paths import REPLIES_FILE
@@ -17,6 +17,7 @@ from factory.textnorm import fold, norm, words
 OWN_REPLY = "own_reply"
 OWN_SOURCE = "câu trả lời do chủ tự viết"
 ID_RE = re.compile(r"[0-9a-f]{8}")
+MAX_WORDS = 20
 
 # May surround a question without changing it. Everything else must be the same words in the same order.
 ASIDE = frozenset(
@@ -25,6 +26,7 @@ ASIDE = frozenset(
 )
 ASIDE_PHRASES = ("cửa hàng", "muốn hỏi", "muốn biết", "cho biết", "cảm ơn")
 SHORT_NO = frozenset("ko k hông hok khum".split())
+REMARKS = frozenset("à vậy thế".split())
 # "Giao hàng thế à" is a remark, so a topic without one of these does not answer it.
 ASKING = frozenset("không gì nào đâu mấy sao nhiêu chưa ai".split())
 
@@ -91,7 +93,7 @@ def matches(question: str, message: str) -> bool:
     same = fold if norm(message) == fold(message) else norm  # Compare without accents only when the customer typed none.
     wanted, given = [same(word) for word in core(question)], _asked(message, same)
     aside, no = {same(word) for word in ASIDE}, {same(word) for word in SHORT_NO}
-    if not wanted or len(words(message)) > MAX_FAQ_WORDS:
+    if not wanted or len(words(message)) > MAX_WORDS:
         return False
     at, extra = 0, set()
     for word in given:

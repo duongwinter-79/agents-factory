@@ -69,7 +69,7 @@ def classify_lane(
 ) -> tuple[str, str]:
     """Return (lane, reason). Development has no auto lane.
 
-    ``not_routine`` says why a person should read this message, or is None for a plain FAQ.
+    ``not_routine`` says why a person should read this message, or is None when it is exactly a question the owner answered.
     """
     if state.mode != "production":
         return "owner", "đang ở development, mọi lần gửi đều cần chủ đồng ý"
@@ -84,8 +84,8 @@ def classify_lane(
     if hard_blocked(draft):
         return "owner", "nội dung nhạy cảm, không được trả lời tự động"
     kind = str(draft.get("kind") or "")
-    if kind not in state.lane_config.auto_types and kind != OWN_REPLY:  # the owner turns those on one by one
-        return "owner", "chủ chưa bật trả lời tự động cho loại việc này"
+    if kind != OWN_REPLY:
+        return "owner", "tin này không khớp với câu trả lời tự động nào chủ đã viết"
     channel = str(draft.get("channel") or "")
     if channel not in REPLY_CHANNELS:
         return "owner", "kênh này không phải kênh trả lời khách"
@@ -97,4 +97,4 @@ def classify_lane(
         return "owner", f"đã hết hạn mức {state.limits.auto_reply_daily_cap} câu trả lời tự động trong ngày"
     if cap_blocked:
         return "owner", CAP_REACHED
-    return "auto", "câu hỏi thường gặp, trả lời theo mẫu đã duyệt, đúng cuộc trò chuyện, còn hạn mức"
+    return "auto", "câu trả lời chủ tự viết và đã duyệt, đúng cuộc trò chuyện, còn hạn mức"

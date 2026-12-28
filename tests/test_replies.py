@@ -59,6 +59,22 @@ class MatchingTests(RepliesCase):
             with self.subTest(text=text):
                 self.assertIsNone(replies.match(self.root, text))
 
+    def test_complaints_built_from_the_words_of_a_question_wait(self) -> None:
+        reply_edits.save(self.root, "Shop mở cửa mấy giờ?\nGiờ mở cửa\nGiờ làm việc\nMấy giờ đóng cửa?", "Shop mở cửa cả ngày bạn nhé.")
+        reply_edits.save(self.root, "Giá bao nhiêu?\nGiá thế nào?\nBảng giá\nGói nâng cao giá bao nhiêu?", "Bạn xem bảng giá ở đầu trang nhé.")
+        reply_edits.save(self.root, "Địa chỉ ở đâu?\nNằm ở chỗ nào?", "Shop ở số 5 bạn nhé.")
+        for text in (
+            "Mình đến shop không mở cửa", "Shop không mở cửa à?", "Đến mấy giờ shop cũng không mở cửa", "Giờ làm việc như vậy à", "Shop mở cửa chưa?",
+            "den shop khong mo cua", "Giá không như shop báo", "Giá thế à?", "Báo giá không làm được", "Mình không muốn biết giá", "gia the a",
+            "Gói nâng cao giá sao cao thế", "goi nang cao gia sao cao the", "lam dich vu co dau khong, shop o dau", "Không có shop ở địa chỉ này",
+            "Đến địa chỉ không có shop nào", "Không biết shop làm việc ở đâu", "Giờ mở cửa thế à", "Giá bao nhiêu và mở cửa mấy giờ?", "Giá 200k đúng không?",
+        ):
+            with self.subTest(text=text):
+                self.assertIsNone(replies.match(self.root, text))
+        for text in ("Dạ cho em hỏi giờ mở cửa ạ", "mấy giờ đóng cửa vậy shop", "gia bao nhieu shop oi", "Giá thế nào ạ", "Cho mình xin bảng giá với ạ", "dia chi shop o dau vay", "Cửa hàng nằm ở chỗ nào?"):
+            with self.subTest(text=text):
+                self.assertIsNotNone(replies.match(self.root, text))
+
     def test_words_that_only_look_like_greetings_without_accents(self) -> None:
         reply_edits.save(self.root, "Có bán cháo không?\nCó màu hồng không?", "Có bạn nhé.")
         for text in ("co ban chao khong", "co mau hong khong shop"):
@@ -196,11 +212,11 @@ class EditingTests(RepliesCase):
 
 
 class PromotionTests(RepliesCase):
-    def test_replies_of_the_owner_are_enough_without_the_templates(self) -> None:
+    def test_replies_of_the_owner_are_enough(self) -> None:
         (self.root / "state" / "mode").write_text("development\n", encoding="utf-8")
         shutil.rmtree(self.root / "knowledge")
         (self.root / "knowledge").mkdir()
-        self.assertIn("auto_types_chosen", self.factory.promotion_check()["missing"])
+        self.assertIn("own_reply_ready", self.factory.promotion_check()["missing"])
         reply_edits.save(self.root, "Có giao hàng tận nơi không?", SHIP)
         item = self.receive("Có giao hàng tận nơi không?")
         self.assertFalse(self.factory.send(item).allowed)

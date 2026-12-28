@@ -45,14 +45,12 @@ Phần này hiện mới chạy giả lập.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
-- Khách chỉ hỏi đúng một câu mà bạn đã viết sẵn câu trả lời ở trang **Trả lời**, hoặc đúng một câu về giờ mở cửa, giá hay địa chỉ. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
-- Câu trả lời giống hệt câu bạn đã viết, hoặc giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
+- Khách chỉ hỏi đúng một câu mà bạn đã viết sẵn câu trả lời ở trang **Trả lời**. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
+- Câu trả lời giống hệt từng chữ với câu bạn đã viết. Trợ lý không có câu trả lời soạn sẵn nào khác, và để trống bản nháp của những tin còn lại cho bạn viết.
 - Người nhận, cuộc trò chuyện và nội dung tin nhắn khớp với bản Trợ lý đã lưu trong `inbox/` khi đọc tin.
 - Với Messenger, khách nhắn chưa quá 24 giờ. Sau đó, Meta chỉ cho người thật trả lời, nên tin phải chờ bạn duyệt.
 - Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
 - Các file cấu hình đọc được bình thường.
-
-Sau khi bỏ lời chào và những cụm từ có trong thông tin của bạn (như tên gói), phần còn lại của tin nhắn phải khớp trọn vẹn với một mẫu câu hỏi trong `QUESTIONS` hoặc `TOPICS` ở file `factory/classify.py`. Các mẫu này còn ít, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
 
 ### Câu trả lời bạn tự viết ở trang Trả lời
 
@@ -93,9 +91,9 @@ Vì vậy, trước khi gửi tin thật, token của Page phải được giao 
 
 Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
 
-- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần. Chỉ tính những lần gửi đúng với câu trả lời mẫu hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
-- Nếu bạn dùng khung trả lời có sẵn: giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu. Nếu bạn chỉ dùng câu tự viết thì không cần các file này.
-- Câu trả lời mẫu có chỗ để điền thông tin, và các file cấu hình không có lỗi.
+- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn. Với câu trả lời tự động, chỉ tính những lần gửi đúng lời văn hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
+- Có ít nhất một câu trả lời tự động bạn đã viết và đang bật.
+- `knowledge/` không còn dữ liệu của cửa hàng mẫu, và các file cấu hình không có lỗi.
 - Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.
 
 ## Xem phần trăm hạn mức đã dùng

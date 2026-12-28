@@ -14,7 +14,6 @@ from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
     add_list_item,
-    apply_style,
     record_correction,
     render_language,
     set_profile,
@@ -221,6 +220,3 @@ class Factory:
             actor=actor,
             draft_id=draft_id,
         )
-
-    def language_apply(self, body: str) -> str:
-        return apply_style(self.root, body)

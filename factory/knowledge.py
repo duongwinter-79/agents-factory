@@ -49,7 +49,7 @@ def knowledge_blob(root: Path) -> str:
 
 
 def facts_blob(root: Path) -> str:
-    """Facts a reply may state. A template is only wording, and a web page says nothing about this owner's prices."""
+    """Facts a reply may state. A web page says nothing about this owner's prices, and old templates/ files are only wording."""
     parts: list[str] = []
     for relative in list_knowledge_files(root):
         if relative.startswith(f"{KNOWLEDGE}/templates/"):

@@ -13,7 +13,6 @@ from factory.paths import (
 
 DEFAULT_MODE = "development"
 DEFAULT_AUTO_REPLY_CAP = 30
-AUTO_TYPES = ("faq_hours", "faq_price", "faq_address")
 OWNER_ACTORS = frozenset({"owner"})
 
 
@@ -28,7 +27,6 @@ class Limits:
 
 @dataclass(frozen=True)
 class LaneConfig:
-    auto_types: tuple[str, ...]
     public_posts_require_owner: bool
     error: str | None = None
 
@@ -124,17 +122,8 @@ def load_limits(root: Path) -> Limits:
 
 
 def load_lane_config(root: Path) -> LaneConfig:
-    """Only what the owner listed may send by itself. Missing or unreadable means nothing may."""
     data, error = _read_json(root / LANE_CONFIG_FILE)
-    types = data.get("auto_types", [])
-    if not isinstance(types, list):
-        types, error = [], error or "lane_config.json: auto_types phải là một danh sách"
-    unknown = [str(item) for item in types if item not in AUTO_TYPES]
-    if unknown:
-        error = error or "lane_config.json: có loại việc không được phép trả lời tự động: " + ", ".join(unknown)
-    if error:
-        types = []
-    return LaneConfig(tuple(types), data.get("public_posts_require_owner") is not False, error)
+    return LaneConfig(data.get("public_posts_require_owner") is not False, error)
 
 
 def load_state(root: Path) -> FactoryState:

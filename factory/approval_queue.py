@@ -115,11 +115,16 @@ def render_review(review: Review) -> str:
             "- Lưu ý: đã quá 24 giờ từ tin nhắn của khách, nên câu trả lời này sẽ gửi theo quyền Human Agent của Meta. "
             "Hãy tự đọc kỹ, chỉ trả lời đúng điều khách hỏi và không quảng cáo."
         )
-    lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
+    if not str(draft.get("body") or "").strip():
+        lines.append("- Bạn chưa viết câu trả lời cho tin này. Hãy nhắn câu trả lời cho Trợ lý qua `/approval-queue`.")
+        gates = [gate for gate in review.gates if gate.gate != "A4"]
+    else:
+        lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
+        gates = review.gates
     lines.append("- Nguồn thông tin: " + one_line(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:
         lines.append(f"- Cảnh báo: tin nhắn của khách có chứa mệnh lệnh dành cho Trợ lý: {one_line(str(found))}")
-    for gate in review.gates:
+    for gate in gates:
         if not gate.passed:
             lines.append(f"- Chưa qua bước kiểm tra {gate.gate}: {one_line(gate.reason)}")
     lines.append("")

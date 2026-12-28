@@ -126,7 +126,7 @@ Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn ph�
 
 Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy sửa ngay ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
 
-Ngoài các câu bạn tự viết ở trang **Trả lời**, Trợ lý có sẵn khung trả lời cho ba câu hỏi về giá, giờ mở cửa và địa chỉ. Bạn không bắt buộc phải dùng. Nếu muốn dùng, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Khi chưa thay, Trợ lý sẽ không dùng thông tin đó để trả lời khách. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
+Trợ lý không có sẵn câu trả lời nào cho khách trên Page. Khi tin nhắn khớp với một câu bạn đã viết ở trang **Trả lời**, bản nháp là đúng câu đó. Với mọi tin khác, bản nháp để trống và chờ bạn viết.
 
 Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng với máy của bạn rồi chạy lại `setup`:
 

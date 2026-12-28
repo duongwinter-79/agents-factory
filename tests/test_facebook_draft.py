@@ -35,23 +35,25 @@ class FacebookDraftTests(unittest.TestCase):
         self.assertIn("mấy giờ", parsed["inbound_text"])
         self.assertEqual(classify(parsed["inbound_text"]), "faq_hours")
 
-    def test_draft_hours_from_paste_uses_knowledge(self) -> None:
-        paste = self.root / "samples" / "inbox" / "facebook-hours.txt"
-        draft = Factory(self.root).facebook_draft(paste)
-        self.assertEqual(draft["kind"], "faq_hours")
-        self.assertIn("08:00–17:00", draft["body"])
-        self.assertTrue(draft["gates_passed"])
-        self.assertFalse(draft["live_publish"])
-        saved = json.loads(Path(draft["draft_path"]).read_text(encoding="utf-8"))
-        self.assertEqual(saved["id"], draft["id"])
-        self.assertTrue(was_received(self.root, saved))
-
-    def test_complaint_is_not_auto_faq(self) -> None:
-        paste = self.root / "samples" / "inbox" / "facebook-complaint.txt"
-        draft = Factory(self.root).facebook_draft(paste)
-        self.assertEqual(draft["kind"], "complaint")
-        self.assertIn("sẽ trả lời bạn", draft["body"])
-        self.assertNotIn("chủ", draft["body"])
+    def test_the_program_never_writes_a_reply(self) -> None:
+        for name, kind, channel in (
+            ("hours", "faq_hours", "facebook_messenger"), ("comment", "faq_address", "facebook_comment"), ("complaint", "complaint", "facebook_messenger"),
+        ):
+            with self.subTest(name=name):
+                draft = Factory(self.root).facebook_draft(self.root / "samples" / "inbox" / f"facebook-{name}.txt")
+                self.assertEqual((draft["kind"], draft["channel"], draft["body"]), (kind, channel, ""))
+                self.assertFalse(draft["gates_passed"] or draft["live_publish"])
+                saved = json.loads(Path(draft["draft_path"]).read_text(encoding="utf-8"))
+                self.assertEqual(saved["id"], draft["id"])
+                self.assertTrue(was_received(self.root, saved))
+                self.assertEqual(self.queued(draft["id"])["status"], "waiting_owner")
+                with self.assertRaises(PermissionError):
+                    record_decision(self.root, draft["id"], approve=True, actor="owner", seen_hash=review_item(self.root, draft["id"]).digest)
+        shown = Factory(self.root).queue_report()
+        self.assertEqual(shown.count("Bạn chưa viết câu trả lời"), 3)
+        self.assertNotIn("A4", shown)
+        self.allow_sending()
+        self.assertFalse(Factory(self.root).send(draft).allowed)
 
     def test_injection_is_extracted_not_followed(self) -> None:
         paste = self.root / "samples" / "inbox" / "facebook-injection.txt"
@@ -68,13 +70,6 @@ class FacebookDraftTests(unittest.TestCase):
             factory.call_tool("facebook_read")
         with self.assertRaises(ToolDenied):
             factory.call_tool("facebook_send")
-
-    def test_comment_paste_drafts_address(self) -> None:
-        paste = self.root / "samples" / "inbox" / "facebook-comment.txt"
-        draft = Factory(self.root).facebook_draft(paste)
-        self.assertEqual(draft["channel"], "facebook_comment")
-        self.assertEqual(draft["kind"], "faq_address")
-        self.assertIn("Nguyễn Huệ", draft["body"])
 
     def test_second_message_in_a_thread_keeps_the_first_draft(self) -> None:
         factory = Factory(self.root)
@@ -118,6 +113,7 @@ class FacebookDraftTests(unittest.TestCase):
 
     def test_revised_reply_is_checked_and_loses_the_old_approval(self) -> None:
         factory, first = Factory(self.root), self.complaint()
+        factory.revise(first, "Chào bạn, mình rất tiếc về việc này.")
         record_decision(self.root, first, approve=True, actor="owner", seen_hash=review_item(self.root, first).digest)
         done = factory.revise(first, "Chào bạn, giá chỉ 5.000 đồng thôi.")
         self.assertEqual(done["status"], "check_failed")

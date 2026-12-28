@@ -7,7 +7,6 @@ from factory.allowlist import ToolDenied, check_tool
 from factory.approval import approval_matches, load_approval, retire_approval, was_rejected
 from factory.audit import append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
-from factory.facts import template_version
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
 from factory.lanes import CAP_REACHED, classify_lane
@@ -15,6 +14,7 @@ from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_
 from factory.messenger import message_tag
 from factory.promote import demote_if_gate_error
 from factory.queue import write_item
+from factory.replies import current
 from factory.routine import why_not_routine
 from factory.safe_id import require_safe_id
 from factory.state import FactoryState, load_state
@@ -75,6 +75,7 @@ def _send(
 ) -> SendResult:
     """Record one send. The caller has already claimed the draft, so this runs once per draft."""
     vendor_id = f"fake-{draft.get('id')}"
+    own = current(root, draft)
     append_event(
         root,
         {
@@ -85,7 +86,7 @@ def _send(
             "lane": lane,
             "source": draft.get("channel"),
             "draft_hash": draft_hash(draft),
-            "template_version": template_version(root, draft),
+            "template_version": own.version if own else None,
             "message_tag": message_tag(root, draft),
             "gates": gates,
             **decision,

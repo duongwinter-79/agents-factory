@@ -4,17 +4,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from factory import replies, reply_edits
 from factory.app import Factory
 from factory.audit import append_event
 from factory.clock import today_iso
 from factory.labels import PROMOTION_CHECKS
-from tests.helpers import approve, draft, faq, make_root, own_knowledge
+from tests.helpers import approve, draft, make_root, own_knowledge, saved
 
 
-def _seed_promotion_evidence(root: Path, kinds=("faq_hours", "faq_price", "faq_address"), sends=5) -> None:
+def _seed_promotion_evidence(root: Path, sends: int = 5) -> None:
     factory = Factory(root)
     own_knowledge(root)
-    drafts = [faq(root, kinds[number % len(kinds)], number) for number in range(sends)]
+    drafts = [saved(root, number, seen=False) for number in range(sends)]
     assert not factory.send(drafts[0]).allowed
     factory.owner_set_kill_switch(False)
     assert not factory.send(drafts[0]).allowed
@@ -64,23 +65,16 @@ class PromotionTests(unittest.TestCase):
         self.assertIsNone(check["token_cap"])
         self.assertTrue(check["ready"], check["missing"])
 
-    def test_missing_knowledge_blocks_promote(self) -> None:
+    def test_a_reply_that_is_on_is_needed(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         _seed_promotion_evidence(root)
-        (root / "knowledge" / "prices.md").unlink()
-        check = Factory(root).promotion_check()
-        self.assertFalse(check["ready"])
-        self.assertIn("knowledge/prices.md", check["missing_knowledge"])
+        reply_edits.switch(root, replies.load(root)[0][0].id, False)
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send", "own_reply_ready"])
 
     def test_too_little_evidence_blocks_promote(self) -> None:
-        for name, kwargs, check in (
-            ("few", {"sends": 4}, "supervised_development_send"),
-            ("one-kind", {"kinds": ("faq_hours",)}, "every_auto_type_tried"),
-        ):
-            with self.subTest(name=name):
-                root = make_root(self.tmp / name, mode="development", kill="on")
-                _seed_promotion_evidence(root, **kwargs)
-                self.assertEqual(Factory(root).promotion_check()["missing"], [check])
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root, sends=4)
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send"])
 
     def test_evidence_from_before_a_wrong_reply_does_not_count(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
@@ -94,19 +88,9 @@ class PromotionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             factory.promote()
 
-    def test_new_template_wording_needs_new_evidence(self) -> None:
-        root = make_root(self.tmp, mode="development", kill="on")
-        _seed_promotion_evidence(root)
-        hours = root / "knowledge" / "hours.md"
-        hours.write_text("- Mỗi ngày: 10:00–19:00\n", encoding="utf-8")
-        self.assertTrue(Factory(root).promotion_check()["ready"], "new facts in seen wording are fine")
-        template = root / "knowledge" / "templates" / "faq-hours.md"
-        template.write_text("Câu mới chưa ai duyệt: {{hours}} nhé bạn.", encoding="utf-8")
-        self.assertIn("every_auto_type_tried", Factory(root).promotion_check()["missing"])
-
-    def test_reply_edited_by_the_owner_is_not_evidence_for_the_template(self) -> None:
+    def test_reply_rewritten_while_waiting_is_not_evidence_for_the_saved_one(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")
-        item = faq(root, body="Chào bạn, mình sẽ trả lời sau nhé.", claims=[], sources=["inbound"])
+        item = saved(root, seen=False, body="Chào bạn, mình sẽ trả lời sau nhé.", template_id=None, sources=["inbound"])
         approve(root, item)
         self.assertTrue(Factory(root).send(item).allowed)
         self.assertEqual(Factory(root).promotion_check()["supervised_sends"], 0)

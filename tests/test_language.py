@@ -6,9 +6,9 @@ from pathlib import Path
 
 from factory.app import Factory
 from factory.doctor import run_doctor
-from factory.language import apply_style, load_style
+from factory.language import load_corrections, load_style
 from factory.paths import REPO_ROOT
-from tests.helpers import faq, make_root
+from tests.helpers import make_root, saved
 
 
 class LanguageSkillTests(unittest.TestCase):
@@ -60,13 +60,11 @@ class LanguageSkillTests(unittest.TestCase):
                 actor="agent",
             )
 
-    def test_correction_is_reused_without_changing_price(self) -> None:
+    def test_correction_that_keeps_the_price_is_recorded(self) -> None:
         before = "Câu mẫu, gói tư vấn cơ bản giá 200.000 đồng. Kết mẫu."
         after = "Câu chủ duyệt, gói tư vấn cơ bản giá 200.000 đồng. Kết chủ duyệt."
         Factory(self.root).language_correct(before=before, after=after, actor="owner")
-        later = apply_style(self.root, before)
-        self.assertEqual(later, after)
-        self.assertIn("200.000 đồng", later)
+        self.assertEqual([(one["before"], one["after"]) for one in load_corrections(self.root)], [(before, after)])
 
     def test_correction_that_changes_price_is_refused(self) -> None:
         with self.assertRaises(ValueError):
@@ -79,35 +77,13 @@ class LanguageSkillTests(unittest.TestCase):
         self.assertIn("200.000 đồng", prices)
         self.assertNotIn("250.000 đồng", prices)
 
-    def test_facebook_draft_applies_owner_correction(self) -> None:
-        inbox = self.root / "samples" / "inbox"
-        inbox.mkdir(parents=True)
-        paste = inbox / "facebook-hours.txt"
-        paste.write_text(
-            (REPO_ROOT / "samples" / "inbox" / "facebook-hours.txt").read_text(encoding="utf-8"),
-            encoding="utf-8",
-        )
-        original = Factory(self.root).facebook_draft(paste)
-        corrected = original["body"].replace("Chào bạn", "Mở đầu chủ duyệt").replace(
-            "Cảm ơn bạn", "Kết chủ duyệt"
-        )
-        Factory(self.root).language_correct(
-            before=original["body"],
-            after=corrected,
-            actor="owner",
-            draft_id=original["id"],
-        )
-        later = Factory(self.root).facebook_draft(paste)
-        self.assertEqual(later["body"], corrected)
-        self.assertIn("08:00–17:00", later["body"])
-
     def test_damaged_style_file_blocks_replies_and_is_not_overwritten(self) -> None:
         path = self.root / "language" / "style.json"
-        factory = Factory(self.root)
+        factory, item = Factory(self.root), saved(self.root)
         for content in (b'{"forbidden_words": ["re"', b"[]", b'{"forbidden_words": "re"}', "{}".encode("utf-16")):
             with self.subTest(content=content):
                 path.write_bytes(content)
-                gate = factory.check(faq(self.root))["A4"]
+                gate = factory.check(item)["A4"]
                 self.assertFalse(gate["passed"])
                 self.assertIn("style.json", gate["reason"])
                 self.assertTrue(any("style.json" in line for line in run_doctor(self.root, [])["problems"]))
@@ -121,15 +97,7 @@ class LanguageSkillTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), content)
         self.assertEqual((self.root / "language" / "corrections.jsonl").read_text(encoding="utf-8"), "")
         path.unlink()
-        self.assertTrue(factory.check(faq(self.root))["A4"]["passed"])
-
-    def test_correction_is_not_applied_once_it_would_change_a_fact(self) -> None:
-        (self.root / "knowledge" / "prices.md").write_text("- Gói A: 300.000 đồng\n", encoding="utf-8")
-        Factory(self.root).language_correct(before="giá 200.000 đồng", after="giá chỉ 200.000 đồng")
-        (self.root / "language" / "corrections.jsonl").write_text(
-            '{"before": "300.000 đồng", "after": "250.000 đồng"}\n', encoding="utf-8"
-        )
-        self.assertEqual(apply_style(self.root, "Gói A: 300.000 đồng"), "Gói A: 300.000 đồng")
+        self.assertTrue(factory.check(item)["A4"]["passed"])
 
 
 if __name__ == "__main__":

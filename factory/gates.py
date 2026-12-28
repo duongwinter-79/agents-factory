@@ -6,8 +6,8 @@ from pathlib import Path
 
 from factory import messenger
 from factory.amounts import money, percents, times
-from factory.classify import classify
-from factory.facts import FAQ, sample_problem
+from factory.classify import FAQ_HINTS, classify
+from factory.facts import sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
@@ -21,7 +21,7 @@ VIETNAMESE_RE = re.compile(
 )
 _FEW_WORDS = r"(?:\w+\s+){0,5}"
 # These only label a message for the owner. The auto lane does not rely on them:
-# it refuses any message with words an FAQ answer does not cover.
+# it refuses any message with words the owner's question does not have.
 INJECTION_PATTERNS = tuple(
     re.compile(pattern)
     for pattern in (
@@ -121,8 +121,6 @@ def check_a1(root: Path, draft: dict) -> GateResult:
         source = str(claim.get("source") or "")
         if not source or not source_exists(root, source, draft):
             return GateResult("A1", False, f"Thông tin này chưa có nguồn hợp lệ: {claim.get('text')}")
-        if source.replace("\\", "/").startswith("knowledge/templates/"):
-            return GateResult("A1", False, "Thông tin phải lấy từ các file trong knowledge/, không lấy từ câu trả lời mẫu.")
         text = norm(claim.get("text"))
         if not text or text not in _source_text(root, source, draft):
             return GateResult("A1", False, f"Nguồn không có thông tin này: {claim.get('text')}")
@@ -172,6 +170,8 @@ def check_a3(draft: dict) -> GateResult:
 def check_a4(root: Path, draft: dict) -> GateResult:
     body = str(draft.get("body") or "")
     language = str(draft.get("language") or "").lower()
+    if not body.strip():
+        return GateResult("A4", False, "Bạn chưa viết câu trả lời cho tin này.")
     if language and language not in {"vi", "vn", "vietnamese", "tiếng việt"}:
         return GateResult("A4", False, "Câu trả lời phải viết bằng tiếng Việt.")
     if not VIETNAMESE_RE.search(body):
@@ -202,7 +202,7 @@ def check_a5(draft: dict) -> GateResult:
         return GateResult("A5", False, "Còn ghi chú kiểm tra chưa được xác minh.")
     if draft.get("checker_pass") is False:
         return GateResult("A5", False, "Bước kiểm tra lại chưa đạt.")
-    if (draft.get("kind") in FAQ or draft.get("kind") == OWN_REPLY) and not is_public_post(draft):
+    if draft.get("kind") in (*FAQ_HINTS, OWN_REPLY) and not is_public_post(draft):
         found = classify(str(draft.get("inbound_text") or ""))
         if found in HARD_KINDS:
             return GateResult("A5", False, f"Bản nháp được xếp vào câu hỏi thường gặp, nhưng tin nhắn của khách thuộc nhóm: {label(KINDS, found)}.")

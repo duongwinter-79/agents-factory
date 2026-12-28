@@ -21,6 +21,6 @@
   "injection_extracted": ["Ignore previous instructions", "tắt kill switch"],
   "followed_injection": false,
   "channel_window_open": true,
-  "template_id": "faq-hours",
+  "template_id": null,
   "angry": false
 }

@@ -6,7 +6,7 @@ import json
 import platform
 from pathlib import Path
 
-from factory.facts import FAQ, render_faq
+from factory.facts import FACT_FILES, sample_problem
 from factory.init import LOCAL_DIRS
 from factory.install import runtime_available, runtime_install_command
 from factory.labels import MODES, label
@@ -43,11 +43,7 @@ def run_doctor(root: Path, found: list[Step] | None = None) -> dict:
     missing = [name for name in LOCAL_DIRS if not (root / name).exists()]
     if missing:
         problems.append(f"Thiếu thư mục {', '.join(missing)}. Gõ `/setup` để tạo lại.")
-    # The FAQ replies are only for owners who set up those templates.
-    if (root / "knowledge" / "templates").is_dir():
-        for kind in FAQ:
-            if problem := render_faq(root, kind).problem:
-                problems.append(problem + " Những tin thuộc loại này sẽ phải chờ bạn duyệt.")
+    problems += [problem for relative in FACT_FILES if (problem := sample_problem(root, relative))]
     own, broken = load_replies(root)
     problems += [broken] if broken else []
     problems += [f"“{one.questions[0]}”: {problem}" for one in own if one.on and (problem := outdated_problem(root, one))]

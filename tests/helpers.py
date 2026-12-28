@@ -4,11 +4,13 @@ import json
 import shutil
 from pathlib import Path
 
+from factory import replies, reply_edits
 from factory.approval_queue import record_decision
+from factory.audit import append_event
 from factory.clock import isoformat
-from factory.facts import render_faq
 from factory.hashutil import draft_hash
 from factory.paths import REPO_ROOT
+from factory.promote import seen_by_owner
 from factory.queue import write_item
 from factory.received import record_message
 
@@ -71,24 +73,21 @@ def own_knowledge(root: Path) -> None:
         (root / "knowledge" / name).write_text(text, encoding="utf-8")
 
 
-QUESTIONS = {
-    "faq_hours": "Shop mở cửa mấy giờ vậy?",
-    "faq_price": "Giá bao nhiêu vậy shop?",
-    "faq_address": "Địa chỉ shop ở đâu vậy?",
-}
+QUESTION = "Shop có giao hàng tận nơi không?"
+ANSWER = "Shop có giao tận nơi, phí 30.000đ trong nội thành nhé bạn."
 
 
-def faq(root: Path, kind: str = "faq_hours", number: int = 1, received: bool = True, **overrides) -> dict:
-    reply = render_faq(root, kind)
+def saved(root: Path, number: int = 1, received: bool = True, seen: bool = True, **overrides) -> dict:
+    """A draft carrying a reply the owner wrote and, unless told otherwise, already approved once."""
+    if not replies.load(root)[0]:
+        reply_edits.save(root, QUESTION, ANSWER)
+    own = replies.load(root)[0][0]
+    if seen and not seen_by_owner(root, own.version):
+        gates = {f"A{n}": {"passed": True} for n in range(1, 8)}
+        append_event(root, {"kind": "send", "id": "seen", "lane": "owner", "owner_decision": "approve", "result": "sent_fake", "template_version": own.version, "gates": gates})
     item = draft(
-        id=f"{kind}-{number}",
-        kind=kind,
-        thread_id=f"thread-{kind}-{number}",
-        inbound_text=QUESTIONS[kind],
-        body=reply.body,
-        claims=reply.claims,
-        sources=reply.sources,
-        template_id=reply.template_id,
+        id=f"saved-{number}", kind=replies.OWN_REPLY, thread_id=f"thread-saved-{number}", inbound_text=QUESTION,
+        body=own.text, claims=[], sources=[replies.OWN_SOURCE], template_id=own.template_id,
     )
     item.update(overrides)
     if received:
