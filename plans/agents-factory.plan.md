@@ -1,9 +1,9 @@
 ---
 name: agents-factory
-overview: Kế hoạch xây dựng trợ lý AI chạy trên máy cá nhân cho Tran Duong, dùng Claude Code gói Pro. Trợ lý có năm nhóm việc, với lớp kiểm soát (harness) và quy trình duyệt được thiết kế từ đầu, cùng hai chế độ development và production. Tin nhắn cho khách và báo cáo đều dùng tiếng Việt. Mạng xã hội đầu tiên là Facebook. Hộp thư Gmail công việc vẫn chưa xác định.
+overview: Kế hoạch xây dựng trợ lý AI chạy trên máy cá nhân cho Tran Duong, dùng Claude Code gói Pro. Trợ lý có năm nhóm việc, với lớp kiểm soát (harness) và quy trình duyệt được thiết kế từ đầu, cùng hai chế độ development và production. Tin nhắn cho khách và báo cáo đều dùng tiếng Việt. Mạng xã hội đầu tiên là Facebook.
 todos:
   - id: owner-decisions
-    content: Xác định hộp thư Gmail công việc. Chủ sẽ hỏi khách, hiện chưa có địa chỉ. Các quyết định khác ở mục 12 đã chốt.
+    content: Chủ tự chọn hộp thư Gmail khi kết nối. Các quyết định khác ở mục 12 đã chốt.
     status: pending
   - id: local-skeleton
     content: Tạo các thư mục trên máy, gồm knowledge, queue, nhật ký, kill switch và báo cáo ngày tiếng Việt, từ file mẫu. Chưa kết nối tài khoản thật.
@@ -12,10 +12,10 @@ todos:
     content: Xây lớp kiểm soát từ đầu, gồm chế độ hoạt động, danh sách công cụ được phép, các bước kiểm tra độ chính xác, các luồng gửi ở production, hạn mức 30 câu trả lời tự động, thông báo mức sử dụng, kill switch và nhật ký. Có kiểm thử để chắc chắn rằng khi có lỗi thì hệ thống dừng gửi.
     status: pending
   - id: gmail-read-draft
-    content: Kết nối Gmail MCP sau khi chủ xác nhận hộp thư công việc. Đọc, tóm tắt thư và soạn nháp trên máy. Chưa gửi.
+    content: Kết nối Gmail bằng connector trong tài khoản Claude của chủ. Đọc, tóm tắt thư và soạn nháp.
     status: pending
   - id: gmail-dev-reply
-    content: Ở development, gửi một câu trả lời qua Gmail sau khi đã kiểm tra độ chính xác và được chủ duyệt. Ghi vào nhật ký.
+    content: Gửi một câu trả lời thật qua Gmail sau khi chủ xem nội dung và xác nhận. Ghi vào nhật ký.
     status: pending
   - id: ads-read
     content: Phân tích quảng cáo từ file CSV trước, sau đó dùng Insights nếu chủ cấp quyền đọc. Không thay đổi ngân sách.
@@ -60,7 +60,7 @@ todos:
 Kế hoạch này giúp một người vận hành trợ lý AI ngay trên máy của mình để:
 
 1. Trả lời tin nhắn của khách trên Facebook. Các mạng khác chỉ được thêm sau khi Facebook đã có đủ các khâu đọc, soạn, kiểm tra, gửi và ghi nhật ký.
-2. Dùng Gmail MCP để xem thông tin công việc và trả lời thư. Hộp thư Gmail công việc chưa được xác nhận, chủ sẽ hỏi khách.
+2. Dùng Gmail MCP để xem thông tin công việc và trả lời thư. Chủ tự chọn hộp thư khi kết nối.
 3. Theo dõi công việc hằng ngày và báo cáo cho chủ.
 4. Phân tích số liệu quảng cáo.
 5. Đăng bài lên Facebook. Các mạng khác được thêm sau.
@@ -133,9 +133,9 @@ Nguồn: [Pro/Max/Ultra](https://support.claude.com/en/articles/11145838-use-cla
 
 ### Gmail MCP
 
-Google có Gmail MCP chính thức tại `https://gmailmcp.googleapis.com/mcp/v1`. Chủ đăng nhập qua OAuth. Các công cụ đọc gồm `search_threads`, `get_thread`, `get_message` và một số công cụ khác. Các công cụ gửi gồm `send_message`, `reply` và `forward`. Claude cũng có connector Gmail riêng. Ở Auto mode, connector này có thể gửi thư mà không hỏi, nên dự án không dùng Auto mode cho thư.
+Google có Gmail MCP chính thức tại `https://gmailmcp.googleapis.com/mcp/v1`. Chủ đăng nhập qua OAuth. Các công cụ đọc gồm `search_threads`, `get_thread`, `get_message` và một số công cụ khác. Các công cụ gửi gồm `send_message`, `reply` và `forward`. Claude cũng có connector Gmail riêng. Dự án dùng connector này. Ở Auto mode, connector có thể gửi thư mà không hỏi, nên hook `guard` buộc Claude Code luôn hỏi chủ trước khi gửi.
 
-Hộp thư Gmail công việc chưa được xác nhận. Chủ sẽ hỏi khách, và kế hoạch này không tự đặt ra địa chỉ nào.
+Chủ tự chọn hộp thư khi kết nối. Kế hoạch này không tự đặt ra địa chỉ nào.
 
 Nguồn: [Configure Gmail MCP](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server), [Workspace MCP tools](https://developers.google.com/workspace/guides/mcp-server-tools), [Claude Gmail connector](https://claude.com/docs/connectors/google/gmail).
 
@@ -169,7 +169,7 @@ Hệ thống gồm một **dispatcher** (bộ điều phối) trên máy của c
 Chủ máy
   └─ Dispatcher (phiên Claude Code)
         ├─ social inbox   — đọc, phân loại, soạn câu trả lời Facebook
-        ├─ mail           — đọc thư qua Gmail MCP, soạn câu trả lời (sau khi xác nhận hộp thư công việc)
+        ├─ mail           — đọc, soạn, gửi và sắp xếp thư qua Gmail MCP, hỏi chủ trước khi gửi hoặc thay đổi
         ├─ ads analyst    — đọc số liệu, viết nhận xét
         ├─ publisher      — soạn bài đăng Facebook
         ├─ checker        — kiểm tra độ chính xác một cách độc lập
@@ -214,7 +214,7 @@ agents-factory/
 
 - Trợ lý chạy trên máy Windows của chủ. Đường dẫn có dấu cách phải được đặt trong dấu ngoặc kép.
 - Cài Claude Code và đăng nhập đúng tài khoản Pro. Nếu muốn dùng hạn mức của gói Pro, không đặt `ANTHROPIC_API_KEY`.
-- Chủ tự kết nối Gmail MCP và Meta. Agent không nhập token và không tự bịa thông tin đăng nhập. Gmail chỉ được kết nối sau khi chủ xác nhận hộp thư công việc.
+- Chủ tự kết nối Gmail MCP và Meta. Agent không nhập token và không tự bịa thông tin đăng nhập. Chủ tự chọn hộp thư Gmail khi đăng nhập.
 - Task Scheduler chạy tác vụ hằng ngày. Ở production, nó còn chạy định kỳ việc thu thập tin và soạn nháp khi máy đang bật.
 - Tác vụ sẽ bị lỡ nếu máy ở chế độ ngủ. Khi máy hoạt động lại, Trợ lý chạy bù một lần. Đây không phải là dịch vụ trực 24/7 trên cloud.
 - Kế hoạch này không dùng tác vụ theo lịch trên cloud của Claude.
@@ -249,15 +249,13 @@ Khi chưa có connector Meta, chủ dán nội dung cuộc trò chuyện vào đ
 
 Các mạng khác chỉ được thêm khi Facebook đã có đủ các khâu đọc, soạn, kiểm tra, gửi và ghi nhật ký.
 
-### 5.2 Xem thông tin công việc và trả lời thư qua Gmail MCP
+### 5.2 Xem thông tin công việc và xử lý thư Gmail
 
-Hộp thư Gmail công việc chưa được xác nhận. Chủ sẽ hỏi khách. Trong lúc chờ, không tự đặt ra địa chỉ và không kết nối bất kỳ hộp thư nào.
+Chủ đã chọn dùng connector Gmail có sẵn trong tài khoản Claude, vì Trợ lý cần gửi và sắp xếp được thư thật. Cách cũ, tức là tự tạo Client ID và chỉ có quyền đọc, đã được bỏ.
 
-Sau khi xác nhận, chủ kết nối Gmail MCP bằng `gmail-connect`. Ở bước đọc thư, Trợ lý dùng `/mcp/v1self` với quyền `gmail.readonly`, không có công cụ gửi. Trợ lý chỉ đọc bằng các công cụ đọc, còn một hook lưu nguyên văn nội dung thư. Bản nháp tiếng Việt được lưu trên máy trong `drafts/`. Lane auto chưa được mở cho Gmail.
+Trợ lý đọc thư, soạn câu trả lời và cho chủ xem trước. Hook `guard` buộc Claude Code hỏi chủ trước mỗi lần gửi hoặc thay đổi, và chặn hết khi kill switch bật. Gmail không có lane auto: chủ xác nhận từng thư.
 
-Khi chủ hỏi “X nói gì?”, Trợ lý chỉ trả lời dựa trên các thư đã đọc, kèm mã thư (message id) và ngày gửi. Trợ lý không chuyển tiếp dữ liệu cá nhân cho người mới nếu chủ chưa cho phép.
-
-Tạo bản nháp trực tiếp trên Gmail (`create_draft`) sẽ làm thay đổi hộp thư thật. Vì vậy, ở development phải hỏi chủ trước. Ở production, Trợ lý được tạo bản nháp trên Gmail nhưng chưa được gửi.
+Khi chủ hỏi “X nói gì?”, Trợ lý chỉ trả lời dựa trên các thư đã đọc, kèm ngày gửi. Trợ lý không chuyển tiếp dữ liệu cá nhân cho người mới nếu chủ chưa cho phép.
 
 ### 5.3 Theo dõi công việc hằng ngày và báo cáo
 
@@ -367,7 +365,7 @@ Cách theo dõi mức sử dụng:
 
 ### 7.3 Những việc Trợ lý được tự làm ở production
 
-- Đọc hộp thư Facebook, Gmail (khi đã xác nhận hộp thư công việc) và số liệu quảng cáo.
+- Đọc hộp thư Facebook, Gmail (khi đã kết nối) và số liệu quảng cáo.
 - Phân loại, soạn nháp, chạy checker và ghi vào hàng chờ.
 - Gửi các mục thuộc lane auto đã qua kiểm tra, còn trong hạn mức 30 câu trả lời, và chưa chạm giới hạn token/usage nếu chủ đã đặt.
 - Viết báo cáo ngày ra file trên máy.
@@ -382,7 +380,7 @@ Cách theo dõi mức sử dụng:
 - Kết nối hoặc gỡ connector, và cấp quyền.
 - Thay đổi hạn mức trả lời, giới hạn token/usage, câu trả lời mẫu và `knowledge/`.
 - Đọc lại mẫu các tin đã gửi tự động.
-- Xác nhận hộp thư Gmail công việc trước khi kết nối.
+- Chọn đúng hộp thư Gmail công việc khi kết nối.
 
 ### 7.5 Kill switch
 
@@ -429,7 +427,7 @@ Các bước kiểm soát phải nằm trong script và danh sách công cụ đ
 | Thông tin bí mật | Token nằm ở hệ thống OAuth của nền tảng hoặc trong môi trường của chủ, không đưa vào git, nhật ký hay kế hoạch. Agent không đọc `.env`. |
 | Dữ liệu cá nhân | Bản đầy đủ nằm trong `queue/` để chủ xem. Nhật ký chỉ ghi phần đã che (email, số điện thoại, nội dung tin). |
 | Mệnh lệnh cài trong nội dung | Tin nhắn đến và kết quả từ MCP là dữ liệu. Mệnh lệnh bên trong được trích ra, không được thực hiện. |
-| Quyền tối thiểu | Với Gmail, xin quyền đọc trước. Với quảng cáo, xin `ads_read` trước `ads_management`. Token chỉ dành cho Page chủ đã nêu. |
+| Quyền tối thiểu | Với Gmail, chủ xem các quyền trên trang của Google rồi mới đồng ý. Với quảng cáo, xin `ads_read` trước `ads_management`. Token chỉ dành cho Page chủ đã nêu. |
 
 ---
 
@@ -445,7 +443,7 @@ Chủ mở một file tiếng Việt trên máy và thấy các phần sau:
 | Mức sử dụng | Thông báo đều đặn. Phần trăm của cửa sổ 5 giờ và của tuần nếu đọc được. Giới hạn token/usage nếu chủ đã đặt, mặc định là không có. Mức đề xuất sau vài lần chạy, khi đã có số liệu thật. |
 | Hạn mức | Số câu trả lời tự động còn lại trên tổng số 30. Giới hạn token/usage chỉ hiện khi chủ đã đặt. |
 | Đã gửi sau khi duyệt | Các mục trong lane owner đã gửi. |
-| Hộp thư | Các cuộc trao đổi mới, chưa soạn hoặc đang chờ. Với Gmail, ghi “chưa xác nhận hộp thư công việc” nếu vẫn chưa có địa chỉ. |
+| Hộp thư | Các cuộc trao đổi mới, chưa soạn hoặc đang chờ. |
 | Quảng cáo | Số liệu tại thời điểm báo cáo, hoặc “not read”. |
 | Bài đăng | Bản nháp, bài đang chờ, bài đã đăng và bài bị lỗi. Facebook trước. |
 | Tình trạng hệ thống | Các connector bị lỗi. Cảnh báo khi gần chạm hoặc đã chạm giới hạn 5 giờ hoặc giới hạn tuần. Các lần chạy “usage not read”. |
@@ -468,18 +466,18 @@ Facebook được làm trước. Instagram được làm sau, và chỉ khi ch�
 
 | Bước | Việc cần làm | Hoàn thành khi |
 |---|---|---|
-| 0 | Chủ chốt các quyết định ở mục 12 | Các mục đã có câu trả lời. Riêng Gmail công việc vẫn để ngỏ cho đến khi chủ hỏi khách và xác nhận hộp thư. |
+| 0 | Chủ chốt các quyết định ở mục 12 | Các mục đã có câu trả lời. |
 | 1 | Tạo khung trên máy, knowledge mẫu, kill switch, nhật ký và báo cáo tiếng Việt từ file mẫu | Gửi giả lập khi chưa duyệt bị từ chối, và kill switch chặn được việc gửi |
 | 2 | Xây harness gồm chế độ, lane, send gate, A1–A7, hạn mức 30 câu trả lời và thông báo mức sử dụng | Có kiểm thử chứng minh hệ thống dừng gửi khi có lỗi. Việc không đặt giới hạn token không chặn lane auto |
-| 3 | Đọc thư và soạn nháp qua Gmail | Chỉ làm sau khi xác nhận hộp thư công việc. Tóm tắt được thư thật, có message id, chưa gửi |
-| 4 | Trả lời thư qua Gmail ở development | Có một câu trả lời đã được kiểm tra, được duyệt và ghi nhật ký |
+| 3 | Đọc thư và soạn nháp qua Gmail | Tóm tắt được thư thật trong hộp thư đã kết nối, chưa gửi |
+| 4 | Trả lời thư qua Gmail ở development | Có một thư thật được chủ xác nhận rồi mới gửi, và được ghi nhật ký |
 | 5 | Phân tích quảng cáo từ CSV của Meta, sau đó dùng Insights nếu có quyền đọc | Báo cáo có dẫn nguồn, không thay đổi ngân sách |
 | 6 | Trả lời khách và đăng bài Facebook ở development | Có bằng chứng tương tự bước 4 |
 | 7 | Thêm mạng thứ hai, vẫn ở development | Có các bước kiểm soát tương tự. Chỉ làm Instagram khi ảnh và video đã có địa chỉ công khai |
 | 8 | Chủ promote sang production | Lane auto gửi được các câu hỏi thường gặp đã qua kiểm tra, lane owner vẫn chờ chủ, việc đọc 5 tin mẫu mỗi ngày hoạt động, hạn mức 30 câu trả lời chặn được, và mức sử dụng được báo đều đặn |
 | 9 | Làm trang theo dõi chỉ đọc trên máy (tùy chọn) | Số liệu trùng khớp với báo cáo Markdown |
 
-Không làm song song các bước 3–6. Hoàn thiện một kênh rồi mới thêm kênh khác. Bước 3 và 4 phải chờ xác nhận hộp thư Gmail công việc.
+Không làm song song các bước 3–6. Hoàn thiện một kênh rồi mới thêm kênh khác.
 
 Điều kiện để promote, do chủ xác nhận:
 
@@ -496,7 +494,7 @@ Hệ thống quay về development khi chủ yêu cầu, khi có tin sai trong s
 
 ## 12. Các quyết định
 
-Hộp thư Gmail công việc vẫn để ngỏ. Các mục khác đã chốt.
+Tất cả các mục đã chốt.
 
 ### Đã chốt
 
@@ -519,13 +517,13 @@ Hộp thư Gmail công việc vẫn để ngỏ. Các mục khác đã chốt.
 12. **Ảnh và video công khai cho Instagram.** Chưa làm Instagram cho đến khi chủ đồng ý lưu ảnh ở một địa chỉ công khai.
 13. **Facebook dùng cách kiểm tra định kỳ hay webhook.** Kiểm tra mỗi 15 phút khi máy đang bật, không dùng webhook.
 14. **Gói Claude.** Giữ gói Pro. Nếu hết hạn mức tuần hai lần thì cân nhắc gói Max.
-15. **`create_draft` trực tiếp trên Gmail.** Ở development phải hỏi chủ. Ở production được tạo bản nháp nhưng chưa được gửi.
+15. **`create_draft` trực tiếp trên Gmail.** Luôn hỏi chủ trước, ở cả hai chế độ.
 16. **Dữ liệu cá nhân trên máy.** Bản đầy đủ nằm trong `queue/`. Nhật ký chỉ ghi phần đã che.
 17. **Ai được sửa `knowledge/`.** Chỉ chủ được sửa giá. Agent chỉ được đề xuất thay đổi.
 
 ### Còn để ngỏ
 
-3. **Hộp thư Gmail nào dùng cho công việc.** Chưa xác nhận. Chủ sẽ hỏi khách, và không ai được tự đặt ra địa chỉ. Khi đã xác nhận, chỉ kết nối một hộp thư công việc, không kết nối thư cá nhân.
+3. **Hộp thư Gmail nào dùng cho công việc.** Chủ tự chọn khi đăng nhập trên trang của Google. Trợ lý không tự đặt ra địa chỉ.
 
 ---
 

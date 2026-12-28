@@ -1,25 +1,92 @@
 # agents-factory
 
-Đây là Trợ lý AI chạy ngay trên máy tính của bạn, giúp soạn câu trả lời cho khách, theo dõi công việc hằng ngày và phân tích quảng cáo. Bạn điều khiển Trợ lý bằng lệnh trong terminal hoặc bằng skill trong Claude Code. Bạn không cần biết Python, cũng không cần lên mạng tìm bộ cài.
+Đây là Trợ lý AI chạy ngay trên máy tính của bạn, bằng Claude Code. Trợ lý không được làm sẵn cho riêng một ngành nào: khi cài đặt, nó tìm hiểu công việc của bạn rồi mới bắt đầu làm. Bạn không cần biết lập trình.
+
+## Bắt đầu
+
+Tải thư mục này về máy rồi chạy một lệnh. Trên Windows:
+
+```powershell
+.\setup.cmd
+```
+
+Trên macOS hoặc Linux:
+
+```bash
+./setup
+```
+
+Trợ lý sẽ dẫn bạn đi từng bước:
+
+1. Kiểm tra máy, cài hoặc cập nhật Claude Code nếu bạn đồng ý, và mở trang đăng nhập nếu cần.
+2. Hỏi tên và công việc của bạn.
+3. Hỏi bạn cho xem những thư mục tài liệu nào. Trợ lý không đọc tài liệu ở ngoài các thư mục này.
+4. Hỏi bạn có cho phép gửi thư và thay đổi dữ liệu thật hay không.
+5. Hỏi bạn có muốn đặt biểu tượng Trợ lý ngoài màn hình và cho Trợ lý tự mở cùng Windows hay không.
+6. Mở Trợ lý để kết nối Gmail và các dịch vụ khác, rồi tìm hiểu công việc của bạn bằng `/learn`.
+
+Ở bước cuối, Trợ lý đọc những tài liệu bạn đồng ý cho đọc, tìm thêm trên Internet khi cần, hỏi bạn phần còn thiếu và làm thử vài việc. Sau đó, nó tóm tắt những gì đã hiểu, cho biết như vậy đã đủ chưa, và chỉ lưu lại khi bạn xác nhận.
+
+Nếu dừng giữa chừng, bạn cứ mở lại Sổ việc và bấm **Mở hướng dẫn** ở trang **Cài đặt**. Trợ lý sẽ làm tiếp từ bước còn thiếu.
+
+## Giao việc và xem kết quả trong Sổ việc
+
+Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **Sổ việc** trong trình duyệt. Đây là nơi bạn làm mọi việc với Trợ lý hằng ngày, không cần đến terminal.
+
+- **Giao việc:** viết việc cần làm như khi nhờ một đồng nghiệp, thêm hạn nếu có, rồi bấm **Giao việc**. Mỗi việc chạy riêng, nên bạn giao được nhiều việc cùng lúc. Bấm **Để sau** nếu bạn chỉ muốn ghi lại.
+- **Trò chuyện:** hỏi nhanh, bàn bạc, cài đặt hoặc cho Trợ lý biết thêm về công việc của bạn. Bạn thấy câu trả lời ngay khi Trợ lý đang viết, xem được từng bước nó làm, và bấm **Dừng** lúc nào cũng được. Việc cần kết quả để xem lại thì nên giao ở trang **Công việc**.
+- **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách. Màu đỏ là việc phải có bạn mới chạy tiếp, màu vàng là kết quả hoặc câu hỏi để bạn xem.
+- **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đánh dấu xong**.
+- **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh và file văn bản, mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
+- **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
+- **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
+- **Kết nối:** xem những dịch vụ Trợ lý dùng được và kết nối thêm.
+- **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
+- **Cài đặt:** cho phép hoặc dừng gửi, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
+
+Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một khung màu đỏ hiện ra với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác.
+
+Nếu bạn chưa cho phép gửi khi cài đặt, Trợ lý chỉ đọc và soạn. Muốn cho gửi thật, bạn bấm **Cho phép gửi** ở trang **Cài đặt**, rồi xác nhận lần nữa trong hộp của Windows. Muốn dừng, bạn bấm **Dừng gửi**, và mọi thao tác gửi bị chặn ngay. Trên máy Mac và Linux chưa có hộp xác nhận này, nên bạn cho phép gửi bằng lệnh `./kill-switch --off` trong terminal.
+
+## Mở, dừng và cho tự khởi động
+
+Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đóng Sổ việc thì việc vẫn chạy tiếp.
+
+| Việc cần làm | Windows | macOS hoặc Linux |
+|---|---|---|
+| Mở Sổ việc | Bấm biểu tượng **Trợ lý**, hoặc `.\tro-ly.cmd` | `./tro-ly` |
+| Mở thẳng trang Trò chuyện | `.\tro-ly.cmd --chat` | `./tro-ly --chat` |
+| Xem Trợ lý có đang chạy không | `.\tro-ly.cmd --status` | `./tro-ly --status` |
+| Dừng hẳn | `.\tro-ly.cmd --stop` | `./tro-ly --stop` |
+| Đặt hoặc gỡ biểu tượng | `.\tro-ly.cmd --icon on` hoặc `off` | chưa có |
+| Tự mở khi đăng nhập Windows, hoặc thôi | `.\tro-ly.cmd --startup on` hoặc `off` | chưa có |
+
+- Nếu Trợ lý đang làm dở một việc, nó vẫn làm tiếp sau khi bạn đóng trang. Khi cần bạn đồng ý, nó dừng lại và chờ.
+- Khi bạn tắt máy, Trợ lý cũng dừng. Lần sau mở lại, việc đang làm dở nằm trong nhóm **Cần bạn**, và bạn bấm **Làm tiếp**.
+- Mỗi lần mở, Sổ việc dùng một khóa mới. Nếu một trang cũ báo **Hãy mở lại trang này bằng biểu tượng Trợ lý**, bạn cứ đóng trang đó và bấm biểu tượng.
+- Khi bạn đổi hiểu biết, mô hình hay thư mục tài liệu, Trợ lý áp dụng từ tin nhắn tiếp theo.
+- Nếu bạn quen dùng terminal, bạn vẫn có thể chạy `claude` trong thư mục này. Đó là một cuộc trò chuyện riêng, không hiện trong Sổ việc.
+- Biểu tượng trỏ đến thư mục này. Nếu bạn chuyển thư mục đi chỗ khác, hãy chạy lại `.\tro-ly.cmd --icon on`, và cả `--startup on` nếu bạn đang dùng.
 
 ## Trợ lý đang làm được gì
 
-- **Gmail:** đọc thư và soạn câu trả lời nháp, sau khi bạn kết nối bằng `.\gmail-connect.cmd` hoặc `./gmail-connect`. Trợ lý chưa gửi thư thật. Bạn cũng cần cho biết hộp thư công việc là địa chỉ nào.
-- **Facebook:** chưa kết nối, nên Trợ lý chưa nhận và chưa trả lời được tin nhắn của khách. Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật, không dùng webhook.
-- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager. Trợ lý chưa đọc số liệu trực tiếp qua Ads Insights.
+- **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Trợ lý đều hỏi lại bạn.
+- **Dịch vụ khác:** Google Drive, quảng cáo Meta và những dịch vụ có connector cho Claude. Các dịch vụ này cũng phải hỏi bạn trước khi thay đổi bất cứ điều gì.
+- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
+- **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.
 
-Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `language/style.json`, `state/`, `ads/`, thư đã đọc, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 
 - **Chế độ:** `development`, tức là chế độ thử nghiệm (ghi trong `state/mode`). Nếu thiếu file này, Trợ lý vẫn coi là đang thử nghiệm.
-- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
+- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Khi đó, Trợ lý chỉ đọc và soạn nháp, không gửi và không thay đổi gì trong các dịch vụ đã kết nối. Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
 - **Số câu trả lời tự động:** tối đa 30 câu mỗi ngày.
 - **Giới hạn token/usage:** mặc định không đặt.
 - **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, Trợ lý không tự chuyển. Hiện chưa có lệnh dành cho bạn để chuyển, nên Trợ lý vẫn ở chế độ thử nghiệm.
 - **Khi file cấu hình bị lỗi:** Trợ lý ngừng trả lời tự động.
 
-Mọi câu trả lời đều phải qua một lớp kiểm soát chung gọi là send gate trước khi gửi. Hiện tại, việc gửi mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
+Riêng câu trả lời trên Page Facebook phải qua thêm một lớp kiểm soát gọi là send gate. Hiện tại, việc gửi lên Page mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
 
 ## Các lệnh chính
 
@@ -29,6 +96,7 @@ Windows (nhớ gõ cả `.\` ở đầu, vì PowerShell cần phần này):
 
 ```powershell
 .\setup.cmd
+.\tro-ly.cmd
 .\doctor.cmd
 .\ads-csv.cmd
 .\approve.cmd
@@ -39,23 +107,25 @@ macOS hoặc Linux:
 
 ```bash
 ./setup
+./tro-ly
 ./doctor
 ./ads-csv
 ./approve
 ./kill-switch
 ```
 
-- **`setup`** hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail và tên Page. Câu nào chưa có câu trả lời thì bạn có thể để trống. Skill `/setup` cũng chạy lệnh này.
+- **`setup`** chuẩn bị máy, hỏi vài câu rồi mở Sổ việc để làm tiếp các bước cài đặt. Bạn chạy lại lúc nào cũng được.
+- **`tro-ly`** mở Sổ việc để bạn giao việc và xem kết quả.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
-- **`approve`** hiện lần lượt từng bản nháp, yêu cầu bạn gõ mã để duyệt, rồi gửi (giả lập) các bản đã duyệt. Nếu kill switch đang bật, các bản đó được giữ lại cho lần chạy sau.
-- **`kill-switch --off`** tắt kill switch để cho phép gửi. Sau đó, chạy lại `approve` để gửi các bản đã duyệt.
+- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page, yêu cầu bạn gõ mã để duyệt, rồi gửi (giả lập) các bản đã duyệt. Nếu kill switch đang bật, các bản đó được giữ lại cho lần chạy sau.
+- **`kill-switch --off`** tắt kill switch để cho phép gửi, giống nút **Cho phép gửi** ở trang **Cài đặt**. Sau đó, chạy lại `approve` để gửi các bản đã duyệt.
 - **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
 
-Riêng việc duyệt và tắt kill switch, bạn phải tự làm trong terminal của mình, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
+Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn phải tự làm, không thể nhờ Trợ lý làm hộ. Câu trả lời trên Page hiện chỉ duyệt được trong terminal. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
-Sau khi cài đặt, `knowledge/` còn chứa thông tin của một cửa hàng mẫu. Hãy thay bằng thông tin thật của bạn. Khi chưa thay, Trợ lý sẽ không dùng thông tin đó để trả lời khách.
+Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy sửa ngay ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
 
-Khi giá, giờ mở cửa hoặc địa chỉ thay đổi, bạn chỉ cần sửa `knowledge/prices.md`, `hours.md` hoặc `address.md`. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
+Nếu bạn dùng câu trả lời mẫu cho Page Facebook, hãy chép các file trong `samples/knowledge/` sang `knowledge/` rồi thay bằng giá, giờ mở cửa và địa chỉ thật. Khi chưa thay, Trợ lý sẽ không dùng thông tin đó để trả lời khách. Các câu trả lời mẫu chỉ chứa phần lời văn, còn `{{prices}}`, `{{hours}}` và `{{address}}` là chỗ để Trợ lý tự điền thông tin mới nhất.
 
 Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng với máy của bạn rồi chạy lại `setup`:
 
@@ -63,13 +133,14 @@ Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng v�
 - macOS: `brew install python`
 - Linux: `sudo apt-get install -y python3`
 
-## Các skill trong Claude Code
+## Các skill gõ ở trang Trò chuyện
 
 File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi phiên, kể cả khi bạn không gõ skill nào.
 
-- `/setup`: cài đặt và khai báo thông tin ban đầu
+- `/setup`: dẫn bạn đi từng bước cài đặt và kết nối dịch vụ
+- `/learn`: tìm hiểu công việc của bạn, tóm tắt lại và cho biết đã đủ hiểu biết chưa
 - `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
-- `/gmail`: đọc thư mới, tóm tắt và soạn câu trả lời nháp. Trợ lý chỉ tự soạn được câu trả lời về giờ mở cửa, giá và địa chỉ. Với thư khác, bản nháp chỉ báo đã nhận được tin, và bạn có thể sửa bằng `/approval-queue`
+- `/gmail`: đọc, soạn, gửi và sắp xếp thư
 - `/language`: học giọng văn tiếng Việt của bạn
 - `/ads-csv`: phân tích file CSV trong `ads/`
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày
@@ -78,6 +149,14 @@ File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi p
 - `/usage`: xem mức sử dụng trong 5 giờ và trong tuần, kèm đề xuất giới hạn
 
 Báo cáo ngày được lưu ở `reports/daily/YYYY-MM-DD.md`, kèm 5 tin mẫu để bạn đọc lại và thông báo về mức sử dụng.
+
+## Sửa giao diện Sổ việc
+
+Phần này dành cho người sửa mã nguồn. Người dùng bình thường không cần Node.
+
+Giao diện nằm trong `factory/web/`, còn màu sắc, phông chữ và cách dựng Tailwind nằm trong `design/`. Sau khi sửa `design/style.css`, hoặc thêm lớp Tailwind hay biểu tượng vào `factory/web/app.js`, hãy chạy `npm install` rồi `npm run build` trong `design/`. Lệnh này ghi lại `style.css`, phông chữ và bộ biểu tượng trong `factory/web/`.
+
+Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng Lucide (giấy phép ISC); hai giấy phép nằm trong `factory/web/LICENSES.txt`. Tất cả đều nằm sẵn trong máy, trang không tải gì từ Internet.
 
 ## Tài liệu khác
 

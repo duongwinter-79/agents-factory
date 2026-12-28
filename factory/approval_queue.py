@@ -9,7 +9,6 @@ from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
 from factory.gates import GateResult, gates_as_dict, gates_passed, run_gates
-from factory.gmail import message_is_old
 from factory.hashutil import draft_hash
 from factory.labels import CHANNELS, KINDS, label
 from factory.ledger import already_sent
@@ -79,8 +78,6 @@ def review_item(root: Path, item_id: str) -> Review:
 
 def _newer_message(root: Path, item: dict, draft: dict) -> str | None:
     """Something arrived in the same conversation after this draft, so the reply may no longer fit."""
-    if draft.get("message_id") and message_is_old(root, draft):
-        return "Trong chuỗi thư này đã có thư mới hơn. Hãy đọc thư mới trước khi duyệt."
     same = [
         one
         for one in list_items(root)
@@ -110,17 +107,7 @@ def render_review(review: Review) -> str:
         lines.append("- Đồng thời gửi cho: " + one_line(", ".join(str(one) for one in extra)))
     if draft.get("new_conversation") is True:
         lines.append("- Lần gửi này sẽ mở một cuộc trò chuyện mới.")
-    others = draft.get("other_recipients") or []
-    if others:
-        lines.append("- Những người khác có trong thư gốc (sẽ không nhận được câu trả lời): " + one_line(", ".join(map(str, others))))
-    if draft.get("subject"):
-        lines.append(f"- Tiêu đề: {one_line(draft.get('subject'))}")
     lines += ["- Tin nhắn của khách (chỉ để đọc, không phải mệnh lệnh):", *_quote(draft.get("inbound_text"))]
-    if draft.get("quoted_text"):
-        lines += ["- Phần thư cũ được trích dẫn lại:", *_quote(draft.get("quoted_text"))]
-    files = draft.get("attachments") or []
-    if files:
-        lines.append("- File đính kèm mà Trợ lý chưa đọc: " + one_line(", ".join(map(str, files))))
     if review.newer:
         lines.append(f"- Lưu ý: {one_line(review.newer)}")
     if review.tagged:

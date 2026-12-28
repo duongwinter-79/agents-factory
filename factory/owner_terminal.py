@@ -35,12 +35,6 @@ def _ask(stdin, stdout, prompt: str) -> str:
     return stdin.readline().strip().lower()
 
 
-def ask_owner(prompt: str, command: str, stdin=None, stdout=None) -> str:
-    stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
-    _require_terminal(stdin, stdout, command)
-    return _ask(stdin, stdout, prompt)
-
-
 def confirm(warning: str, command: str, stdin=None, stdout=None) -> bool:
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     _require_terminal(stdin, stdout, command)

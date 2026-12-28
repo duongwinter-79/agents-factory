@@ -9,13 +9,12 @@ from factory.paths import CONNECTORS
 def load_connectors(root: Path) -> dict:
     folder = root / CONNECTORS
     result = {
-        "gmail": {"status": "unconfirmed", "mailbox": None},
         "facebook": {"status": "not_connected"},
         "ads": {"status": "not_connected", "platform": "meta"},
     }
     if not folder.exists():
         return result
-    for name in ("gmail", "facebook", "ads"):
+    for name in ("facebook", "ads"):
         path = folder / f"{name}.json"
         if not path.is_file():
             continue

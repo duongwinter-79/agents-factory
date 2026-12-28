@@ -20,11 +20,8 @@ HARD_KINDS = frozenset(
 )
 PUBLIC_POST_KINDS = frozenset({"facebook_post", "public_post", "post"})
 REPLY_CHANNELS = frozenset(
-    {"facebook_messenger", "messenger", "facebook_comment", "gmail"}
+    {"facebook_messenger", "messenger", "facebook_comment"}
 )
-
-# Read and drafted, but the owner has not opened automatic replies there (plan, section 10).
-OWNER_ONLY_CHANNELS = frozenset({"gmail"})
 
 
 def hard_blocked(draft: dict) -> bool:
@@ -89,8 +86,6 @@ def classify_lane(
     if kind not in state.lane_config.auto_types:
         return "owner", "chủ chưa bật trả lời tự động cho loại việc này"
     channel = str(draft.get("channel") or "")
-    if channel in OWNER_ONLY_CHANNELS:
-        return "owner", "kênh này chưa được trả lời tự động"
     if channel not in REPLY_CHANNELS:
         return "owner", "kênh này không phải kênh trả lời khách"
     if not same_thread_recipient(draft):

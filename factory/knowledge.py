@@ -49,15 +49,16 @@ def knowledge_blob(root: Path) -> str:
 
 
 def facts_blob(root: Path) -> str:
-    """Knowledge without templates: a template is wording, not proof of a price or an hour."""
+    """Facts a reply may state. A template is only wording, and a web page says nothing about this owner's prices."""
     parts: list[str] = []
     for relative in list_knowledge_files(root):
         if relative.startswith(f"{KNOWLEDGE}/templates/"):
             continue
         try:
-            parts.append(read_knowledge(root, relative))
+            text = read_knowledge(root, relative)
         except (OSError, UnicodeDecodeError):
             continue
+        parts += [line for line in text.splitlines() if "[nguồn: http" not in line]
     return "\n".join(parts)
 
 

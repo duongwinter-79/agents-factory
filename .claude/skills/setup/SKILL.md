@@ -1,95 +1,51 @@
 ---
 name: setup
-description: Chạy phần cài đặt Trợ lý trong terminal, hỏi chủ bằng tiếng Việt, tạo các thư mục cần thiết trên máy, rồi khai báo Gmail công việc và Facebook. Không xin token, không tự đoán địa chỉ, không yêu cầu chủ lên mạng tìm bộ cài.
-when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail hoặc Facebook, hoặc bắt đầu chạy agent.
+description: Hướng dẫn chủ từng bước để Trợ lý sẵn sàng làm việc, gồm kiểm tra máy, kết nối Gmail và các dịch vụ khác, rồi tìm hiểu công việc của chủ.
+when_to_use: Khi chủ mới mở Trợ lý lần đầu, muốn cài đặt, muốn kết nối một dịch vụ, hoặc hỏi còn thiếu gì.
 user-invocable: true
-disable-model-invocation: true
-argument-hint: "[gmail|facebook]"
-allowed-tools: Bash(./setup) Bash(./setup *) Bash(setup.cmd) Bash(setup.cmd *) Bash(./doctor) Bash(doctor.cmd) Bash(.claude/run-factory setup *) Bash(.claude/run-factory setup-gmail *) Bash(.claude/run-factory setup-facebook *) Bash(.claude/run-factory.cmd setup *) Bash(.claude/run-factory.cmd setup-gmail *) Bash(.claude/run-factory.cmd setup-facebook *) Read
+argument-hint: "[tên dịch vụ]"
+allowed-tools: Read
 ---
 
-# Cài đặt
+# Cài đặt từng bước
 
-Mục đích: giúp chủ cài đặt Trợ lý bằng lệnh trong terminal. Hãy trả lời bằng tiếng Việt. Chủ không cần biết Python và không cần lên mạng tìm bộ cài.
+Mục đích: đưa chủ từ lúc vừa tải Trợ lý về đến lúc bắt đầu làm việc được. Bạn dẫn dắt, chủ chỉ cần trả lời và bấm.
 
-Dữ liệu riêng của chủ chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+## Cách làm
 
-## Cách chạy
+1. Chạy `.claude/run-factory setup` để xem các bước. Kết quả cho biết bước nào xong và bước nào tiếp theo.
+2. Nói với chủ trong một hoặc hai câu: đã xong gì, bước tiếp theo là gì và để làm gì.
+3. Làm **đúng một bước**, rồi chạy lại lệnh ở trên để kiểm tra bằng kết quả thật. Đừng coi một bước là xong chỉ vì chủ nói vậy.
+4. Lặp lại cho đến khi mọi bước đã xong hoặc được bỏ qua.
 
-Skill `/setup` chạy cùng lệnh mà chủ có thể gõ trong terminal.
+Đừng đưa cả danh sách việc cho chủ cùng một lúc. Nếu một bước bị lỗi, giải thích ngắn gọn, thử cách khác hoặc để lại sau, không để chủ mắc kẹt.
 
-Windows:
+## Từng bước
 
-```powershell
-.\setup.cmd
-```
+- **`claude`**: làm theo phần chi tiết trong kết quả. Đăng nhập là việc của chủ.
+- **`profile`**: hỏi chủ muốn được gọi là gì và làm công việc gì, rồi chạy `profile --name "..." --work "..."`.
+- **`folders`**: hỏi chủ để tài liệu công việc ở đâu, rồi chạy `allow-folder "đường dẫn"`. Claude Code sẽ hỏi chủ xác nhận. Nếu chủ không muốn cho xem tài liệu nào, chuyển sang bước sau; `/learn` vẫn làm được bằng cách hỏi.
+- **`gmail` và các dịch vụ khác**: hỏi chủ có dùng dịch vụ đó cho công việc không.
+  - Có: chạy `connect gmail` (hoặc `google-drive`, `meta-ads`). Trang kết nối mở ra, chủ bấm Connect và đăng nhập đúng tài khoản công việc. Hãy bảo chủ nhắn lại cho bạn khi đã kết nối xong. Từ tin nhắn đó, bạn dùng được dịch vụ mới.
+  - Không: chạy `setup --skip gmail`.
+  - Dịch vụ khác mà chủ nhắc đến, như Slack, Notion hay lịch: chạy `connect tên địa-chỉ` nếu bạn biết chắc địa chỉ MCP chính thức. Nếu không chắc, tìm trong tài liệu chính thức của dịch vụ đó trước.
+- **Kiểm tra kết nối**: khi công cụ của dịch vụ đã xuất hiện, làm một thao tác đọc nhỏ, ví dụ tìm 3 thư mới nhất, và cho chủ xem để chắc rằng đúng tài khoản.
+- **`learn`**: làm theo skill `/learn`. Nên làm sau khi kết nối Gmail, vì thư đã gửi cho biết nhiều về công việc và cách viết của chủ.
+- **`sending`**: giải thích rằng khi kill switch bật, Trợ lý chỉ đọc và soạn nháp. Nếu muốn gửi thật, chủ mở trang **Cài đặt**, bấm **Cho phép gửi** rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, chủ chạy `./kill-switch --off` trong terminal. Bạn không làm thay được.
 
-macOS hoặc Linux:
+## Tin nhắn trên Page Facebook
 
-```bash
-./setup
-```
+Trợ lý chưa đọc và chưa trả lời trực tiếp được tin nhắn của Page. Hãy nói thẳng như vậy nếu chủ hỏi. Những gì Meta yêu cầu nằm trong `docs/external-service-setup.md`.
 
-Nếu chủ gõ kèm một mục, chỉ làm đúng mục đó. Đừng thêm chữ này vào sau `setup`, vì lệnh không nhận:
+- Nếu chủ muốn khai báo Page, hỏi tên Page rồi chạy `.claude/run-factory setup-facebook --page "<tên Page>"`. Không xin Page access token.
+- Mặc định, câu trả lời trên Messenger phải gửi trong 24 giờ. Chỉ khi chủ nói rõ Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, hãy thêm `--human-agent-approved` vào lệnh trên. Khi đó, câu trả lời chủ tự duyệt được gửi đến hết 7 ngày. Không tự đoán là đã được duyệt.
 
-- `/setup gmail`: hỏi chủ địa chỉ hộp thư công việc, rồi chạy `.claude/run-factory setup-gmail --mailbox <địa chỉ>`.
-- `/setup facebook`: hỏi chủ tên Page, rồi chạy `.claude/run-factory setup-facebook --page <tên Page>`.
+## Khi đã xong
 
-Lệnh `setup` lần lượt hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail công việc và tên Page. Nếu chủ chưa trả lời được câu nào, hãy để trống, đừng tự điền. Lệnh không hỏi token hay mật khẩu.
-
-Khi Claude chạy lệnh này, lệnh không hỏi được từng câu. Hãy hỏi chủ trong khung chat rồi truyền câu trả lời qua `--industry`, `--audience`, `--tone`, `--gmail` và `--facebook-page`, hoặc đề nghị chủ tự chạy lệnh trong terminal.
-
-Cài xong, nhắc chủ thay thông tin của cửa hàng mẫu trong `knowledge/prices.md`, `hours.md` và `address.md` bằng thông tin thật. Khi chưa thay, Trợ lý không soạn câu trả lời từ các file đó.
-
-## Nếu máy thiếu phần mềm nền
-
-Trợ lý cần Python để chạy. Nếu máy chưa có, hãy đưa đúng một lệnh phù hợp, không gửi link tải:
-
-- Windows: `winget install --id Python.Python.3.12 -e`
-- macOS: `brew install python`
-- Linux: `sudo apt-get install -y python3`
-
-Cài xong thì chạy lại `.\setup.cmd` hoặc `./setup`.
-
-## Gmail công việc
-
-Hộp thư công việc **chưa được coi là xác nhận** cho đến khi chủ tự nêu địa chỉ.
-
-- Hỏi chủ dùng hộp thư Gmail nào cho công việc. Đừng tự nghĩ ra địa chỉ hay đoán từ tên người dùng.
-- Chưa kết nối Gmail MCP khi chủ chưa nêu đúng hộp thư.
-- Sau khi nêu địa chỉ, chủ tự chạy `.\gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Kết nối này chỉ có quyền đọc. Sau đó, chủ đọc thư bằng `/gmail`.
-- Không yêu cầu chủ dán token, mật khẩu hay mã OAuth vào khung chat.
-
-Nếu chủ chưa có câu trả lời, hãy dừng ở đây và ghi nhận rằng Gmail vẫn cần hoàn tất sau.
-
-## Facebook
-
-- Hỏi tên Page nếu chủ muốn khai báo. Không xin Page access token trong khung chat.
-- Mặc định, câu trả lời trên Messenger phải gửi trong 24 giờ. Chỉ khi chủ nói rõ Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, hãy chạy `.claude/run-factory setup-facebook --page <tên Page> --human-agent-approved`. Khi đó, câu trả lời chủ tự duyệt được gửi đến hết 7 ngày. Không tự đoán là đã được duyệt.
-- Giải thích rằng khi chưa kết nối, Trợ lý chưa nhận được tin nhắn và chưa soạn được câu trả lời cho khách.
-- Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật, nhưng phần này chưa được xây dựng. Đừng nói với chủ rằng máy tính cá nhân không nhận được tin.
-- Không thiết lập webhook và không làm phần Instagram.
-
-## Quảng cáo
-
-- Chủ lưu file CSV xuất từ Ads Manager vào `ads/`, rồi gõ `/ads-csv`.
-- Không thay đổi ngân sách, bid hay trạng thái chiến dịch.
-- Không xin token quảng cáo.
-
-## Bắt đầu sử dụng
-
-- Chủ cần cài Claude Code và đăng nhập tài khoản Pro. Nếu muốn dùng hạn mức của gói Pro, đừng đặt biến `ANTHROPIC_API_KEY`.
-- Mặc định, Trợ lý ở chế độ thử nghiệm (`development`) và kill switch đang bật.
-- Hiện tại Trợ lý chỉ gửi giả lập, và chủ phải duyệt từng bản.
-- Để kiểm tra máy, dùng `.\doctor.cmd`, `./doctor` hoặc `/doctor`.
-- Các skill hữu ích khác: `/gmail`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
+Nêu ba việc cụ thể chủ có thể giao ngay, lấy từ `knowledge/work/tasks.md`, rồi hỏi chủ muốn bắt đầu với việc nào.
 
 ## Những điều không được làm
 
-- Không yêu cầu chủ mở trình duyệt để tìm bộ cài.
-- Không tự đoán địa chỉ Gmail.
-- Không xin token trong khung chat.
-- Không đọc file `.env`.
+- Không hỏi mật khẩu, mã đăng nhập hay token, kể cả khi chủ muốn đưa.
+- Không đoán địa chỉ mail hay tên tài khoản của chủ.
 - Không tự tắt kill switch.
-- Không tự chuyển sang chế độ chính thức (`production`).
-- Không đưa dữ liệu của chủ trong `knowledge`, `language`, `state`, `queue`, `drafts`, `logs` hay `reports` lên git.

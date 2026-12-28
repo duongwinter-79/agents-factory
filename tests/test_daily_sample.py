@@ -51,7 +51,7 @@ class DailySampleTests(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn("## Quảng cáo", text)
         self.assertIn("## Tin mẫu bạn cần đọc lại", text)
-        self.assertIn("Gmail: chưa xác nhận hộp thư công việc", text)
+        self.assertIn("Hôm nay chưa có thao tác nào", text)
 
 
 if __name__ == "__main__":

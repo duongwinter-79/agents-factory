@@ -10,12 +10,10 @@ import unittest
 from pathlib import Path
 
 from factory.app import Factory
+from factory.doctor import run_doctor
 from factory.facts import FACT_FILES, render_faq
-from factory.gmail import capture, draft_captured
 from factory.paths import REPO_ROOT
-from factory.setup import confirm_gmail_mailbox
 from tests.helpers import draft, faq, make_root
-from tests.test_gmail import SHOP, call
 
 BOM = b"\xef\xbb\xbf"
 
@@ -89,16 +87,13 @@ class SampleFactsTests(OwnerFactsCase):
             item = draft(sources=sources, claims=[{"text": fact, "source": source}])
             self.assertIn("cửa hàng mẫu", self.factory.check(item)["A1"]["reason"])
 
-    def test_mail_is_drafted_once_the_facts_are_real(self) -> None:
-        confirm_gmail_mailbox(self.root, SHOP)
-        capture(self.root, call())
-        result = draft_captured(self.root)
-        self.assertEqual(result["drafted"], [])
-        self.assertIn("knowledge/hours.md", result["skipped"][0]["reason"])
+    def test_a_question_is_answered_once_the_facts_are_real(self) -> None:
+        paste = REPO_ROOT / "samples" / "inbox" / "facebook-hours.txt"
+        first = self.factory.facebook_draft(paste)
+        self.assertNotIn("08:00", first["body"])
+        self.assertEqual(json.loads((self.root / "queue" / f"{first['id']}.json").read_text(encoding="utf-8"))["lane"], "owner")
         self.path("hours.md").write_text("# Giờ\n\n- Mỗi ngày: 09:00–18:00\n", encoding="utf-8")
-        drafted = draft_captured(self.root)["drafted"][0]
-        saved = json.loads((self.root / "drafts" / f"{drafted['id']}.json").read_text(encoding="utf-8"))
-        self.assertIn("09:00–18:00", saved["body"])
+        self.assertIn("09:00–18:00", self.factory.facebook_draft(paste)["body"])
 
     def test_same_facts_are_accepted_once_the_owner_unmarks_them(self) -> None:
         path = self.path("hours.md")
@@ -110,12 +105,10 @@ class SampleFactsTests(OwnerFactsCase):
         path.write_bytes(BOM + path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertIsNotNone(render_faq(self.root, "faq_hours").problem)
 
-    def test_setup_and_doctor_name_the_files(self) -> None:
-        report = self.factory.init_report(self.factory.init_local(interactive=False))
-        doctor = "\n".join(self.factory.doctor()["missing"])
+    def test_doctor_names_the_files(self) -> None:
+        problems = run_doctor(self.root, [])["problems"]
         for relative in FACT_FILES:
-            self.assertIn(relative, report)
-            self.assertIn(relative, doctor)
+            self.assertEqual(sum(relative in line for line in problems), 1, relative)
 
 
 if __name__ == "__main__":

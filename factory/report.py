@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 from factory.ads import load_snapshot
@@ -7,7 +8,6 @@ from factory.audit import count_auto_sends, damaged_lines, events_on, read_event
 from factory.clock import report_day, today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
-from factory.gmail import last_read_at
 from factory.labels import CONNECTIONS, ITEM_STATUS, KINDS, MODES, label
 from factory.ledger import claimed_drafts, count_auto_slots
 from factory.paths import DRAFTS, REPORTS
@@ -129,16 +129,14 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for event in owner_sent:
             lines.append(f"- Mã {event.get('id')}")
 
-    gmail = connectors.get("gmail") or {}
-    mailbox = gmail.get("mailbox")
-    lines += ["", "## Hộp thư"]
-    if not mailbox or gmail.get("status") in {None, "unconfirmed"}:
-        lines.append("- Gmail: chưa xác nhận hộp thư công việc")
-    else:
-        lines.append("- Gmail: đã xác nhận hộp thư công việc")
-    new_threads = [item for item in items if item.get("channel") in {"facebook_messenger", "facebook_comment", "gmail"}]
+    actions = Counter(event.get("tool") for event in events if event.get("kind") == "external_action")
+    lines += ["", "## Thao tác thật trong các dịch vụ"]
+    lines += [f"- {tool}: {count} lần" for tool, count in actions.most_common()] or ["- Hôm nay chưa có thao tác nào."]
+
+    lines += ["", "## Tin nhắn của khách"]
+    new_threads = [item for item in items if item.get("channel") in {"facebook_messenger", "facebook_comment"}]
     if not new_threads:
-        lines.append("- Chưa có tin nhắn hay thư nào trong hàng chờ.")
+        lines.append("- Chưa có tin nhắn nào trong hàng chờ.")
     else:
         for item in new_threads:
             lines.append(f"- {item.get('id')}: {label(ITEM_STATUS, item.get('status')) or 'chưa soạn'}")
@@ -197,8 +195,6 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     ads = connectors.get("ads") or {}
     lines.append(f"- Facebook: {label(CONNECTIONS, fb.get('status', 'not_connected'))}")
     lines.append(f"- Quảng cáo: {label(CONNECTIONS, ads.get('status', 'not_connected'))}")
-    gmail_read = last_read_at(root)
-    lines.append(f"- Gmail: đọc thư lần cuối lúc {gmail_read}" if gmail_read else "- Gmail: chưa đọc thư nào")
     if percents.get("session_limit_hit"):
         lines.append("- Đã chạm giới hạn 5 giờ của Claude Code.")
     if unread or unread_runs:

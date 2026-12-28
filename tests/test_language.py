@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from factory.app import Factory
+from factory.doctor import run_doctor
 from factory.language import apply_style, load_style
 from factory.paths import REPO_ROOT
 from tests.helpers import faq, make_root
@@ -109,12 +110,11 @@ class LanguageSkillTests(unittest.TestCase):
                 gate = factory.check(faq(self.root))["A4"]
                 self.assertFalse(gate["passed"])
                 self.assertIn("style.json", gate["reason"])
-                self.assertTrue(any("style.json" in line for line in factory.doctor()["missing"]))
+                self.assertTrue(any("style.json" in line for line in run_doctor(self.root, [])["problems"]))
                 for change in (
                     lambda: factory.language_set(tone="ấm áp"),
                     lambda: factory.language_add("forbidden_words", "x"),
                     lambda: factory.language_correct(before="Một câu", after="Hai câu"),
-                    lambda: factory.init_local(interactive=False, tone="ấm áp"),
                 ):
                     with self.assertRaises(ValueError):
                         change()

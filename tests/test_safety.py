@@ -12,6 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from factory.app import Factory
+from factory.doctor import run_doctor
 from factory.approval_queue import record_decision, render_queue, review_item, waiting_items
 from factory.audit import read_events
 from factory.classify import classify
@@ -645,7 +646,7 @@ class UsageShapeTests(SafetyCase):
 
     def test_missing_limits_file_is_mentioned(self) -> None:
         def shown() -> str:
-            return self.factory.report().read_text(encoding="utf-8") + "\n".join(self.factory.doctor()["missing"])
+            return self.factory.report().read_text(encoding="utf-8") + "\n".join(run_doctor(self.root, [])["problems"])
 
         self.assertNotIn("state/limits.json", shown())
         (self.root / "state" / "limits.json").unlink()

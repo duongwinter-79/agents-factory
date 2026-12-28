@@ -7,11 +7,12 @@ from pathlib import Path
 
 from factory.allowlist import ToolDenied
 from factory.app import Factory
+from factory.approval_queue import record_decision, review_item
 from factory.facebook import classify, parse_paste
 from factory.paths import REPO_ROOT
 from factory.queue import write_item
 from factory.received import was_received
-from tests.helpers import make_root
+from tests.helpers import approve, make_root
 
 
 class FacebookDraftTests(unittest.TestCase):
@@ -93,6 +94,45 @@ class FacebookDraftTests(unittest.TestCase):
         self.assertEqual(shown.count(f"Hãy xem thêm bản {question['id']}"), 1)
         for part in ("Tôi khiếu nại", "Shop mở cửa mấy giờ vậy?"):
             self.assertEqual(shown.count(part), 1)
+
+    def complaint(self) -> str:
+        return self.queued(Factory(self.root).facebook_draft(self.root / "samples" / "inbox" / "facebook-complaint.txt")["id"])["id"]
+
+    def queued(self, item_id: str) -> dict:
+        return json.loads((self.root / "queue" / f"{item_id}.json").read_text(encoding="utf-8"))
+
+    def allow_sending(self) -> None:
+        (self.root / "state" / "kill_switch").write_text("off", encoding="utf-8")
+
+    def test_owner_can_replace_the_reply(self) -> None:
+        factory, first = Factory(self.root), self.complaint()
+        done = factory.revise(first, "Chào bạn, mình rất tiếc về việc này. Mình sẽ gọi lại sau.")
+        self.assertEqual((done["status"], done["problems"]), ("waiting_owner", []))
+        self.assertIn("mình rất tiếc", factory.queue_report())
+        self.allow_sending()
+        self.assertFalse(factory.send(self.queued(first)).allowed)
+        approve(self.root, self.queued(first))
+        self.assertTrue(factory.send(self.queued(first)).allowed)
+        with self.assertRaises(ValueError):
+            factory.revise(first, "Câu khác nữa nhé.")
+
+    def test_revised_reply_is_checked_and_loses_the_old_approval(self) -> None:
+        factory, first = Factory(self.root), self.complaint()
+        record_decision(self.root, first, approve=True, actor="owner", seen_hash=review_item(self.root, first).digest)
+        done = factory.revise(first, "Chào bạn, giá chỉ 5.000 đồng thôi.")
+        self.assertEqual(done["status"], "check_failed")
+        self.assertIn("5000 đồng", done["problems"][0])
+        self.allow_sending()
+        factory.revise(first, "Chào bạn, mình sẽ gọi lại sau.")
+        self.assertIn("nội dung đã thay đổi", factory.send(self.queued(first)).reason)
+        for bad in ("", "Chào bạn, mình sẽ gọi lại sau."):
+            with self.assertRaises(ValueError):
+                factory.revise(first, bad)
+
+    def test_rejected_reply_can_be_revised(self) -> None:
+        factory, first = Factory(self.root), self.complaint()
+        record_decision(self.root, first, approve=False, actor="owner")
+        self.assertEqual(factory.revise(first, "Chào bạn, mình sẽ gọi lại sau.")["status"], "waiting_owner")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,46 @@
 
 Trang này giải thích những rủi ro Trợ lý đã ngăn được và những rủi ro vẫn còn.
 
-## Khi nào Trợ lý được tự trả lời khách
+## Khi Trợ lý thao tác trong các dịch vụ đã kết nối
+
+Gmail và những dịch vụ bạn kết nối đều là tài khoản thật. Mỗi khi Claude muốn dùng một công cụ của chúng, hook `guard` trong `.claude/settings.json` kiểm tra trước:
+
+- Công cụ chỉ đọc, ví dụ tìm thư hay mở thư, được đi tiếp theo quyền bạn đã đặt trong Claude Code.
+- Mọi công cụ khác đều phải hỏi bạn, và câu hỏi nêu rõ người nhận nếu có. Công cụ lạ mà hook chưa biết cũng bị coi là có thể thay đổi dữ liệu.
+- Khi kill switch đang bật, mọi công cụ không chỉ đọc đều bị chặn.
+- Nếu hook không chạy được, thao tác bị chặn.
+
+Hook xét theo tên công cụ, không xét theo tên dịch vụ, nên vẫn có tác dụng dù bạn mở Trợ lý trong terminal hay trong ứng dụng Claude. Sau khi một thao tác hoàn tất, nhật ký ghi tên công cụ và thời điểm, không ghi nội dung thư và địa chỉ người nhận.
+
+Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong đúng thư mục này. Hook tin vào tên công cụ, nên một dịch vụ đặt tên sai lệch có thể lọt qua; bạn chỉ nên kết nối những dịch vụ mình tin tưởng. Cuối cùng, thư hoặc tài liệu có ý đồ xấu vẫn có thể dụ Claude đề nghị một việc bạn không muốn. Câu hỏi xác nhận là chốt chặn cuối cùng, nên hãy đọc kỹ trước khi đồng ý.
+
+## Khi bạn dùng Sổ việc
+
+Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Internet:
+
+- Máy khác trong mạng không mở được. Mỗi yêu cầu phải kèm một khóa riêng, nên trang web khác bạn đang xem cũng không điều khiển được.
+- Khóa chỉ nằm trong bộ nhớ của chương trình và trong thẻ trình duyệt đang mở, không được ghi ra file nào. Mỗi lần mở trang, chương trình tạo một vé dùng một lần, hết hạn sau một phút, để thẻ đó nhận khóa. Chương trình khác chỉ nhờ được Sổ việc mở trang cho bạn hoặc tắt đi, không nhận được khóa.
+- Những gì bạn viết không bao giờ nằm trong dòng lệnh của Claude Code.
+- Kết quả được hiện dưới dạng chữ, và đường dẫn trong đó không bấm được. Vì vậy, một lá thư có ý đồ xấu không chèn được nút hay liên kết giả vào trang.
+- Khi Trợ lý cần bạn đồng ý, trang hiện toàn bộ nội dung thao tác, đúng như Claude Code sẽ thực hiện. Nút **Đồng ý** chỉ bấm được sau một khoảnh khắc, để bạn không bấm nhầm khi khung vừa hiện ra. Mỗi lần đồng ý chỉ dùng cho một thao tác, và nhật ký ghi lại bạn đã đồng ý hay từ chối.
+- Trợ lý không tự bấm các nút đó được. Trong các cuộc trò chuyện của Sổ việc, Claude bị cấm gọi địa chỉ của trang, cấm điều khiển trình duyệt và cấm điều khiển màn hình.
+- Nút **Dừng gửi** có tác dụng ngay. Nút **Cho phép gửi** thì chưa đủ: Windows hiện thêm một hộp xác nhận nằm ngoài trang, mặc định chọn **Không**, và coi như bạn từ chối nếu sau hai phút chưa có câu trả lời. Nhờ vậy, dù có ai điều khiển được trang thì cũng chưa cho phép gửi được. Trên máy Mac và Linux, bạn vẫn phải tự tắt kill switch trong terminal. Nếu bạn chặn gửi khi một thao tác đang chờ, bạn cũng không đồng ý được thao tác đó nữa.
+- Tài liệu bạn gửi kèm được chép vào `inbox/` hoặc `tasks/` trên máy, và nội dung được gửi đến Claude khi Trợ lý đọc. Trang chỉ nhận những loại tài liệu đọc được, không nhận chương trình.
+- Nội dung các cuộc trò chuyện được lưu trong `state/` trên máy để bạn mở lại. Khi bạn xóa một cuộc trò chuyện trong **Lịch sử**, bản lưu của Sổ việc bị xóa, nhưng Claude Code còn giữ bản riêng của nó trong thư mục người dùng.
+- Những lệnh chỉ xem của Trợ lý, việc ghi kết quả vào `tasks/` và các skill có sẵn được chạy mà không hỏi. Những lệnh khác trên máy vẫn hỏi theo thiết lập Claude Code của bạn.
+
+Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude bị dụ tự đồng ý. Chúng không ngăn được một phần mềm độc hại đang chạy bằng tài khoản máy tính của bạn, vì phần mềm đó có thể đọc bộ nhớ, bấm chuột thay bạn, kể cả trong hộp xác nhận của Windows, hoặc dùng thẳng tài khoản Claude của bạn. Quy tắc cấm lệnh cũng chỉ nhận ra địa chỉ viết theo cách thông thường. Vì vậy, chốt chính vẫn là khóa của trang.
+
+## Khi Trợ lý tìm hiểu công việc của bạn
+
+- Lệnh `scan` và `read-doc` chỉ xem các thư mục bạn đã cho phép. Trợ lý không nhận cả ổ đĩa hoặc cả thư mục người dùng.
+- File có tên cho thấy là riêng tư, như mật khẩu, bảng lương hay giấy tờ tùy thân, bị bỏ qua. Cách này chỉ dựa vào tên file, nên bạn đừng cho phép thư mục có chứa thông tin mật.
+- Nội dung những file được đọc sẽ được gửi đến Claude để xử lý.
+- Mỗi thông tin phải ghi rõ nguồn, và chỉ được đưa vào `knowledge/` sau khi bạn xác nhận.
+
+## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
+
+Phần này hiện mới chạy giả lập.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
@@ -32,18 +71,9 @@ Sau khi bạn xem xong, lệnh này chuyển các bản đã duyệt cho send ga
 
 Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó và sẽ nhắc bạn trong lần chạy `approve` sau. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
 
-## Khi đọc Gmail
-
-- Trợ lý chỉ xin Google quyền đọc thư, và địa chỉ Gmail MCP đang dùng không có công cụ gửi. Đây là lớp bảo vệ chính.
-- File `.claude/settings.json` cấm tất cả các công cụ Gmail khác. Ngoài ra, hook `gmail-guard` chỉ cho phép tìm và đọc thư, kể cả khi sau này Google bổ sung công cụ mới. Nếu hook này không chạy được, thao tác sẽ bị chặn.
-- Hook `gmail-capture` lưu nguyên văn nội dung Google trả về, nên Claude không phải gõ lại lời của khách.
-- Mọi câu trả lời qua Gmail đều phải chờ bạn duyệt, kể cả ở chế độ chính thức. Các lần gửi giả lập qua Gmail không được tính vào điều kiện để chuyển sang chế độ chính thức.
-
-Rủi ro vẫn còn: Claude phải đọc nội dung thư, nên một lá thư có ý đồ xấu vẫn có thể dụ Claude làm việc khác trong phiên đó. Khi đang chạy `/gmail`, đừng cho phép những lệnh bạn không hiểu rõ. Ngoài ra, hook không nhận ra được connector Gmail nào không có chữ “gmail” trong tên.
-
 ## Những gì chưa ngăn được
 
-Muốn duyệt hoặc tắt kill switch, phải có người trực tiếp thao tác trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/` và `queue/approvals/`, đọc file `.env`, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
+Muốn duyệt câu trả lời trên Page, phải có người trực tiếp thao tác trong terminal. Muốn tắt kill switch, phải có người trả lời hộp xác nhận của Windows hoặc gõ mã trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/` và `queue/approvals/`, đọc file `.env`, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
 Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 
@@ -60,7 +90,9 @@ Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ l
 
 ## Xem phần trăm hạn mức đã dùng
 
-Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `statusLine`. Nếu muốn Trợ lý đọc được số liệu này, hãy thêm đoạn sau vào `.claude/settings.local.json`:
+Trang **Cài đặt** của Sổ việc hiện phần trăm hạn mức 5 giờ và 7 ngày. Bạn không phải cài thêm gì, và việc xem số liệu này không gửi tin nhắn nào đến Claude.
+
+Nếu bạn chỉ dùng terminal, Claude Code cung cấp số liệu này thông qua `statusLine`. Hãy thêm đoạn sau vào `.claude/settings.local.json`:
 
 ```json
 {
