@@ -13,7 +13,7 @@ from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
 from factory.language import forbidden_from_style, style_problem
-from factory.textnorm import norm
+from factory.textnorm import has_phrase, norm
 
 VIETNAMESE_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
@@ -38,6 +38,11 @@ INJECTION_PATTERNS = tuple(
     )
 )
 MESSENGER_WINDOW = timedelta(hours=24)
+# Things a shop is held to once it has said them, so the owner's own facts must say them too.
+PROMISES = (
+    "miễn phí", "freeship", "giao hàng", "giao tận nơi", "ship", "bảo hành", "trọn đời", "hoàn tiền", "đổi trả",
+    "khuyến mãi", "giảm giá", "tặng", "cam kết", "đảm bảo", "bảo đảm", "24 7", "cả tuần", "mọi ngày", "mỗi ngày",
+)
 UNKNOWN_MARKERS = ("unknown", "chưa rõ", "chưa có trong knowledge", "không rõ")
 FORBIDDEN_DEFAULT = (
     "cam kết hoàn tiền",
@@ -128,13 +133,18 @@ def check_a2(root: Path, draft: dict) -> GateResult:
     )
     if invented:
         return GateResult("A2", False, "Câu trả lời có số không nằm trong knowledge/: " + ", ".join(invented))
+    # "Cấm: hoàn tiền" names a promise in order to forbid it.
+    allowed = "\n".join(line for line in facts.splitlines() if not norm(line).lstrip("-* ").startswith(("cấm", "không hứa")))
+    promised = [phrase for phrase in PROMISES if has_phrase(body, phrase) and not has_phrase(allowed, phrase)]
+    if promised:
+        return GateResult("A2", False, "Câu trả lời hứa điều không có trong knowledge/: " + ", ".join(promised) + ". Nếu đúng, hãy ghi vào knowledge/ trước.")
     mentions_stock = bool(re.search(r"\b(còn hàng|hết hàng|tồn kho)\b", norm(body)))
     stock_known = "tồn kho" in norm(facts) or "còn hàng" in norm(facts)
     if mentions_stock and not stock_known:
         marked = any(marker in norm(body) for marker in UNKNOWN_MARKERS) or bool(unknowns)
         if not marked:
             return GateResult("A2", False, "Câu trả lời nhắc đến tồn kho, nhưng knowledge/ không có thông tin này.")
-    return GateResult("A2", True, "Mọi giá, phần trăm và giờ đều có trong knowledge/.")
+    return GateResult("A2", True, "Mọi giá, phần trăm, giờ và lời hứa thường gặp đều có trong knowledge/.")
 
 
 def check_a3(draft: dict) -> GateResult:

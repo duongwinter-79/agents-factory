@@ -14,7 +14,14 @@ Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), v
 
 Sau khi bỏ lời chào và những cụm từ có trong thông tin của bạn (như tên gói), phần còn lại của tin nhắn phải khớp trọn vẹn với một mẫu câu hỏi trong `QUESTIONS` hoặc `TOPICS` ở file `factory/classify.py`. Các mẫu này còn ít, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
 
-Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý cũng chưa kiểm tra được giá viết bằng chữ, chẳng hạn “hai trăm nghìn”. Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
+Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý chặn những con số và những lời hứa thường gặp (như miễn phí, giao hàng, bảo hành) khi `knowledge/` không nhắc đến. Tuy nhiên, các bước kiểm tra này chỉ so từng từ và từng con số, nên không phát hiện được:
+
+- Giá viết bằng chữ, chẳng hạn “hai trăm nghìn”.
+- Giá có thật nhưng ghi nhầm cho gói khác, hoặc giờ có thật nhưng ghi nhầm ngày.
+- Ý trái ngược với thông tin của bạn, chẳng hạn “có giao hàng” trong khi `knowledge/` ghi “không giao hàng”.
+- Lời hứa diễn đạt theo cách khác lạ.
+
+Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
 
 ## Cách duyệt một câu trả lời
 

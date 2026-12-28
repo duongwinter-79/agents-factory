@@ -180,6 +180,18 @@ class GateHardeningTests(SafetyCase):
                 item = draft(body=f"Chào bạn. {text}. Phần này chưa rõ.", unknowns=["giá"])
                 self.assertFalse(self.gate("A2", item).passed)
 
+    def test_invented_promises_fail_until_the_owner_writes_them_down(self) -> None:
+        texts = ("Shop giao hàng tận nơi.", "Tư vấn miễn phí nhé.", "Bảo hành trọn đời ạ.", "Shop mở cửa cả tuần.", "Có người trực 24/7.", "Không ưng thì hoàn tiền.")
+        for text in texts:
+            with self.subTest(text=text):
+                gate = self.gate("A2", draft(body=f"Chào bạn. {text}"))
+                self.assertFalse(gate.passed)
+                self.assertIn("hứa", gate.reason)
+        self.assertTrue(self.gate("A2", draft(body="Chào bạn, mình sẽ trả lời sớm.")).passed)
+        with (self.root / "knowledge" / "policies.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n- Tư vấn lần đầu miễn phí\n")
+        self.assertTrue(self.gate("A2", draft(body="Chào bạn. Tư vấn miễn phí nhé.")).passed)
+
     def test_known_price_in_another_format_passes(self) -> None:
         self.assertTrue(self.gate("A2", draft(body="Chào bạn, gói cơ bản giá 200k.")).passed)
 
