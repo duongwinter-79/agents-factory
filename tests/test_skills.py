@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import io
 import json
 import re
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
+from factory.cli import main
 from factory.paths import REPO_ROOT
 
 SKILLS = {
@@ -59,6 +63,14 @@ class SkillFileTests(unittest.TestCase):
             "Bash(.claude/run-factory kill-switch --off)", "Bash(.claude/run-factory promote)", "Bash(.claude/run-factory send *)",
         ):
             self.assertIn(rule, denied)
+
+    def test_commands_the_setup_skill_names_are_accepted(self) -> None:
+        text = (REPO_ROOT / ".claude" / "skills" / "setup" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('argument-hint: "[gmail|facebook]"', text)
+        for command, option in (("setup-gmail", "--mailbox"), ("setup-facebook", "--page")):
+            self.assertIn(f"run-factory {command} {option}", text)
+            with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--root", tmp, command, option, "shop@example.com"]), 0)
 
     def test_windows_commands_work_in_powershell(self) -> None:
         """PowerShell does not run a command from the current folder without the leading .\\ ."""

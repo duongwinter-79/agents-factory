@@ -4,7 +4,7 @@ description: Chạy phần cài đặt Trợ lý trong terminal, hỏi chủ b�
 when_to_use: Khi chủ muốn cài đặt, init, setup, cấu hình Gmail hoặc Facebook, hoặc bắt đầu chạy agent.
 user-invocable: true
 disable-model-invocation: true
-argument-hint: "[init|gmail|facebook|run]"
+argument-hint: "[gmail|facebook]"
 allowed-tools: Bash(./setup) Bash(./setup *) Bash(setup.cmd) Bash(setup.cmd *) Bash(./doctor) Bash(doctor.cmd) Bash(.claude/run-factory setup *) Bash(.claude/run-factory setup-gmail *) Bash(.claude/run-factory setup-facebook *) Bash(.claude/run-factory.cmd setup *) Bash(.claude/run-factory.cmd setup-gmail *) Bash(.claude/run-factory.cmd setup-facebook *) Read
 ---
 
@@ -30,7 +30,12 @@ macOS hoặc Linux:
 ./setup
 ```
 
-Lệnh này lần lượt hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail công việc và tên Page. Nếu chủ chưa trả lời được câu nào, hãy để trống, đừng tự điền. Lệnh không hỏi token hay mật khẩu.
+Nếu chủ gõ kèm một mục, chỉ làm đúng mục đó. Đừng thêm chữ này vào sau `setup`, vì lệnh không nhận:
+
+- `/setup gmail`: hỏi chủ địa chỉ hộp thư công việc, rồi chạy `.claude/run-factory setup-gmail --mailbox <địa chỉ>`.
+- `/setup facebook`: hỏi chủ tên Page, rồi chạy `.claude/run-factory setup-facebook --page <tên Page>`.
+
+Lệnh `setup` lần lượt hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail công việc và tên Page. Nếu chủ chưa trả lời được câu nào, hãy để trống, đừng tự điền. Lệnh không hỏi token hay mật khẩu.
 
 Khi Claude chạy lệnh này, lệnh không hỏi được từng câu. Hãy hỏi chủ trong khung chat rồi truyền câu trả lời qua `--industry`, `--audience`, `--tone`, `--gmail` và `--facebook-page`, hoặc đề nghị chủ tự chạy lệnh trong terminal.
 
