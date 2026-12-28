@@ -8,12 +8,14 @@ import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 
 from factory.app import Factory
 from factory.approval_queue import record_decision, render_queue, review_item, waiting_items
 from factory.audit import read_events
 from factory.classify import classify
+from factory.clock import isoformat, now
 from factory.daily_sample import pick_daily_sample
 from factory.gates import detect_injection, run_gates
 from factory.hashutil import draft_hash
@@ -183,6 +185,24 @@ class GateHardeningTests(SafetyCase):
         self.assertFalse(self.gate("A1", draft(claims=[claim])).passed)
         outside = {"text": "production", "source": "knowledge/../state/mode"}
         self.assertFalse(self.gate("A1", draft(claims=[outside])).passed)
+
+    def test_messenger_window_is_measured_when_sending(self) -> None:
+        def ago(hours: int) -> str:
+            return isoformat(now() - timedelta(hours=hours))
+
+        for change, open_ in (
+            ({"drafted_at": ago(23)}, True),
+            ({"drafted_at": ago(25)}, False),
+            ({"message_at": ago(25)}, False),
+            ({"message_at": "hôm qua"}, False),
+            ({"message_at": ago(-48)}, False),
+            ({"drafted_at": None}, False),
+            ({"channel_window_open": None}, False),
+            ({"channel_window_open": False}, False),
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(self.gate("A7", draft(**change)).passed, open_)
+        self.assert_waits(faq(self.root, drafted_at=ago(25)))
 
     def test_draft_cannot_vouch_for_itself(self) -> None:
         item = draft(inbound_text="Bị dị ứng, mở cửa mấy giờ?", checker_id="x", checker_pass=True)

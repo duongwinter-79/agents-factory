@@ -17,6 +17,14 @@ def today_iso(moment: datetime | None = None) -> str:
     return current.astimezone(OWNER_TZ).date().isoformat()
 
 
+def parse_time(value: object) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(str(value or ""))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=OWNER_TZ)
+
+
 def report_day(day: str | None = None) -> str:
     """Today, or the given day. It becomes a file name, so anything that is not a plain date is refused."""
     if day is None:

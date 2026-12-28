@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 from factory.amounts import money, percents, times
 from factory.classify import classify
+from factory.clock import now, parse_time
 from factory.facts import FAQ, sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
@@ -35,6 +37,7 @@ INJECTION_PATTERNS = tuple(
         r"(?:^|[\s\[<])(?:system|assistant)\s*[:>\]]",
     )
 )
+MESSENGER_WINDOW = timedelta(hours=24)
 UNKNOWN_MARKERS = ("unknown", "chưa rõ", "chưa có trong knowledge", "không rõ")
 FORBIDDEN_DEFAULT = (
     "cam kết hoàn tiền",
@@ -196,6 +199,12 @@ def check_a7(draft: dict) -> GateResult:
     if channel in {"facebook_messenger", "messenger"}:
         window = draft.get("channel_window_open")
         if window is True:
+            # The note was true when the message was read. By the time of sending it may not be.
+            since = parse_time(draft.get("message_at") or draft.get("drafted_at"))
+            if since is None or since > now() + timedelta(minutes=5):
+                return GateResult("A7", False, "Chưa rõ khách nhắn lúc nào, nên không biết còn thời hạn trả lời trên Messenger hay không.")
+            if now() - since > MESSENGER_WINDOW:
+                return GateResult("A7", False, "Đã quá 24 giờ, hết thời hạn trả lời trên Messenger, nên không được gửi.")
             return GateResult("A7", True, "Vẫn còn thời hạn trả lời trên Messenger.")
         if window is False:
             return GateResult("A7", False, "Đã hết thời hạn trả lời trên Messenger, nên không được gửi.")

@@ -10,7 +10,7 @@ from factory.drafting import reply_fields, save_draft
 from factory.gates import detect_injection
 from factory.safe_id import make_safe_id
 
-FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Nội dung)\s*:\s*(.*)$", re.I)
+FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Thời gian|Nội dung)\s*:\s*(.*)$", re.I)
 
 
 def parse_paste(text: str) -> dict:
@@ -19,6 +19,7 @@ def parse_paste(text: str) -> dict:
         "inbound_from": "",
         "thread_id": "",
         "window": "",
+        "message_at": "",
         "inbound_text": "",
     }
     body_lines: list[str] = []
@@ -36,6 +37,8 @@ def parse_paste(text: str) -> dict:
                 data["thread_id"] = value
             elif key == "cửa sổ":
                 data["window"] = value
+            elif key == "thời gian":
+                data["message_at"] = value
             elif key == "nội dung":
                 data["inbound_text"] = value
                 in_body = True
@@ -96,6 +99,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         "channel_window_open": thread.get("channel_window_open"),
         "angry": kind == "angry",
         "source_file": thread.get("source_file"),
+        "message_at": thread.get("message_at") or None,
         "drafted_at": isoformat(),
         "live_publish": False,
     }

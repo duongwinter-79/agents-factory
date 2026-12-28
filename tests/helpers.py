@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 from factory.approval_queue import record_decision
+from factory.clock import isoformat
 from factory.facts import render_faq
 from factory.hashutil import draft_hash
 from factory.paths import REPO_ROOT
@@ -47,7 +48,7 @@ def make_root(tmp: Path, *, mode: str | None = "development", kill: str | None =
 
 
 def draft(**overrides) -> dict:
-    item = json.loads(json.dumps(SAMPLE_DRAFT))
+    item = {**json.loads(json.dumps(SAMPLE_DRAFT)), "drafted_at": isoformat()}
     item.update(overrides)
     return item
 
