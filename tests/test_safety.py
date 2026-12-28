@@ -154,6 +154,14 @@ class RoutineReplyTests(SafetyCase):
             with self.subTest(change=change):
                 self.assert_waits(faq(self.root, **change))
 
+    def test_a_draft_needs_a_message_that_was_really_received(self) -> None:
+        self.assert_waits(faq(self.root, received=False))
+        item = faq(self.root)
+        for change in ({"thread_id": "khac"}, {"inbound_from": "khac", "recipient": "khac"}, {"inbound_text": "Giờ mở cửa?"}):
+            with self.subTest(change=change):
+                self.assert_waits({**item, **change})
+        self.assertTrue(self.factory.send(item).allowed)
+
     def test_hard_topics_are_named(self) -> None:
         for text, kind in (
             ("Bị dị ứng, giá bao nhiêu?", "medical"),

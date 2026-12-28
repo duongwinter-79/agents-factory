@@ -6,6 +6,7 @@ from factory.classify import classify, is_plain_question
 from factory.facts import FAQ, fact_lines, render_faq
 from factory.gates import detect_injection
 from factory.ledger import already_answered
+from factory.received import was_received
 
 
 def why_not_routine(root: Path, draft: dict) -> str | None:
@@ -25,6 +26,8 @@ def why_not_routine(root: Path, draft: dict) -> str | None:
         return expected.problem
     if draft.get("template_id") != expected.template_id or draft.get("body") != expected.body:
         return "câu trả lời không khớp với mẫu và thông tin hiện tại"
+    if not was_received(root, draft):
+        return "không tìm thấy tin nhắn gốc của khách trong cuộc trò chuyện này"
     if already_answered(root, draft):
         return "khách gửi lại một câu đã được trả lời"
     return None

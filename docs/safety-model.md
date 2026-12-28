@@ -8,6 +8,7 @@ Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), v
 
 - Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
 - Câu trả lời giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
+- Người nhận, cuộc trò chuyện và nội dung tin nhắn khớp với bản Trợ lý đã lưu trong `inbox/` khi đọc tin.
 - Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
 - Các file cấu hình đọc được bình thường.
 

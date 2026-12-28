@@ -164,7 +164,7 @@ class CaptureTests(GmailCase):
         ):
             with self.subTest(bad=str(bad)[:90]), self.assertRaises(GmailError):
                 capture(self.root, bad)
-        self.assertFalse(list((self.root / "inbox").rglob("*.json")) if (self.root / "inbox").exists() else [])
+        self.assertFalse(list((self.root / "inbox" / "gmail").glob("*.json")))
 
     def test_thread_id_cannot_leave_the_folder(self) -> None:
         capture(self.root, call(thread_id="../../state/mode"))

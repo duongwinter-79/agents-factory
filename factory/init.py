@@ -29,6 +29,7 @@ LOCAL_DIRS = (
     "queue/approvals",
     "drafts",
     "inbox/gmail",
+    "inbox/facebook",
     "logs",
     "reports/daily",
     "reports/ads",

@@ -8,6 +8,7 @@ from factory.classify import classify
 from factory.clock import isoformat
 from factory.drafting import reply_fields, save_draft
 from factory.gates import detect_injection
+from factory.received import record_message
 from factory.safe_id import make_safe_id
 
 FIELD_RE = re.compile(r"^(Kênh|Người gửi|Thread|Cửa sổ|Thời gian|Nội dung)\s*:\s*(.*)$", re.I)
@@ -103,6 +104,7 @@ def draft_from_paste(root: Path, path: Path) -> dict:
         "drafted_at": isoformat(),
         "live_publish": False,
     }
+    record_message(root, draft)
     return save_draft(root, draft, event_kind="facebook_draft")
 
 

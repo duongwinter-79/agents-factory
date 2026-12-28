@@ -9,6 +9,7 @@ from factory.allowlist import ToolDenied
 from factory.app import Factory
 from factory.facebook import classify, parse_paste
 from factory.paths import REPO_ROOT
+from factory.received import was_received
 from tests.helpers import make_root
 
 
@@ -41,6 +42,7 @@ class FacebookDraftTests(unittest.TestCase):
         self.assertFalse(draft["live_publish"])
         saved = json.loads(Path(draft["draft_path"]).read_text(encoding="utf-8"))
         self.assertEqual(saved["id"], draft["id"])
+        self.assertTrue(was_received(self.root, saved))
 
     def test_complaint_is_not_auto_faq(self) -> None:
         paste = self.root / "samples" / "inbox" / "facebook-complaint.txt"

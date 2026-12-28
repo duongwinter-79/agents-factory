@@ -10,6 +10,7 @@ from factory.facts import render_faq
 from factory.hashutil import draft_hash
 from factory.paths import REPO_ROOT
 from factory.queue import write_item
+from factory.received import record_message
 
 SAMPLE_DRAFT = json.loads(
     (REPO_ROOT / "samples" / "drafts" / "faq-hours.json").read_text(encoding="utf-8")
@@ -44,6 +45,7 @@ def make_root(tmp: Path, *, mode: str | None = "development", kill: str | None =
     ).exists() else None
     if (root / "state").exists():
         shutil.copy(SAMPLE_STATE / "lane_config.json", root / "state" / "lane_config.json")
+    record_message(root, SAMPLE_DRAFT)
     return root
 
 
@@ -76,7 +78,7 @@ QUESTIONS = {
 }
 
 
-def faq(root: Path, kind: str = "faq_hours", number: int = 1, **overrides) -> dict:
+def faq(root: Path, kind: str = "faq_hours", number: int = 1, received: bool = True, **overrides) -> dict:
     reply = render_faq(root, kind)
     item = draft(
         id=f"{kind}-{number}",
@@ -89,4 +91,6 @@ def faq(root: Path, kind: str = "faq_hours", number: int = 1, **overrides) -> di
         template_id=reply.template_id,
     )
     item.update(overrides)
+    if received:
+        record_message(root, item)
     return item

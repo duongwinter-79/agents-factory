@@ -14,6 +14,7 @@ CONNECTORS = "connectors"
 SAMPLES = "samples"
 ADS_DROP = "ads"
 GMAIL_INBOX = "inbox/gmail"
+FACEBOOK_INBOX = "inbox/facebook"
 
 AUDIT_LOG = "logs/audit.jsonl"
 MODE_FILE = "state/mode"
