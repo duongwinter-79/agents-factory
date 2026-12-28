@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from factory.knowledge import read_knowledge
+from factory.knowledge import read_knowledge, still_sample
 
 # kind: (template id, fact file, placeholder the template must contain)
 FAQ = {
@@ -11,6 +11,7 @@ FAQ = {
     "faq_price": ("faq-price", "knowledge/prices.md", "{{prices}}"),
     "faq_address": ("faq-address", "knowledge/address.md", "{{address}}"),
 }
+FACT_FILES = tuple(fact_file for _template, fact_file, _placeholder in FAQ.values())
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,15 @@ def fact_lines(root: Path, relative: str) -> list[str]:
     return [line[2:].strip() for line in lines if line.startswith(("- ", "* ")) and line[2:].strip()]
 
 
+def sample_problem(root: Path, relative: str) -> str | None:
+    if relative not in FACT_FILES or not still_sample(root, relative):
+        return None
+    return (
+        f"File {relative} vẫn là thông tin của cửa hàng mẫu. Hãy thay bằng thông tin thật của bạn, "
+        "hoặc xóa chữ “mẫu” trong file nếu thông tin đã đúng."
+    )
+
+
 def render_faq(root: Path, kind: str) -> FaqReply:
     """Build the reply from the current facts, so a changed price can never leave an old one in a template."""
     template_id, fact_file, placeholder = FAQ[kind]
@@ -56,6 +66,9 @@ def render_faq(root: Path, kind: str) -> FaqReply:
             template_id,
             problem=f"File {source} chưa có chỗ điền {placeholder}, nên câu trả lời có thể không khớp với {fact_file}.",
         )
+    sample = sample_problem(root, fact_file)
+    if sample:
+        return FaqReply(template_id, problem=sample)
     if not facts:
         return FaqReply(template_id, problem=f"File {fact_file} chưa có thông tin nào. Mỗi thông tin cần nằm trên một dòng bắt đầu bằng `- `.")
     body = text.replace(placeholder, "; ".join(facts))

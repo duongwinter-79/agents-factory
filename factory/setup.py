@@ -43,7 +43,7 @@ def render_setup_status(status: dict) -> str:
         lines.append("- Chưa xác nhận hộp thư công việc. Bạn cần tự nhập đúng địa chỉ, Trợ lý không đoán thay.")
     else:
         lines.append(f"- Hộp thư đã khai báo: {status.get('gmail_mailbox')}")
-        lines.append("- Để kết nối, bạn hãy chạy `gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Kết nối này chỉ có quyền đọc. Đừng dán token vào khung chat.")
+        lines.append("- Để kết nối, bạn hãy chạy `.\\gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Kết nối này chỉ có quyền đọc. Đừng dán token vào khung chat.")
     lines += [
         "",
         "## Facebook",

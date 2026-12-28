@@ -10,7 +10,7 @@ from factory.allowlist import ToolDenied
 from factory.audit import append_event, count_auto_sends
 from factory.clock import today_iso
 from factory.state import load_state
-from tests.helpers import approve, draft, make_root
+from tests.helpers import approve, draft, faq, make_root, own_knowledge
 
 
 class FailClosedTests(unittest.TestCase):
@@ -75,7 +75,8 @@ class FailClosedTests(unittest.TestCase):
         from factory.paths import REPO_ROOT
 
         shutil.copytree(REPO_ROOT / "samples" / "knowledge", root / "knowledge")
-        item = draft()
+        own_knowledge(root)
+        item = faq(root)
         approve(root, item)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)

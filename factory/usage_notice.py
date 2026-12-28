@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.clock import today_iso
+from factory.clock import report_day, today_iso
 from factory.paths import REPORTS
 from factory.state import load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
@@ -58,7 +58,7 @@ def render_usage_notice(root: Path, day: str | None = None) -> str:
 
 
 def write_usage_notice(root: Path, day: str | None = None) -> Path:
-    day = day or today_iso()
+    day = report_day(day)
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{day}-usage.md"

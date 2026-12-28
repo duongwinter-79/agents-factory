@@ -29,14 +29,14 @@ def runtime_install_command(kind: str | None = None) -> str:
 def setup_command(kind: str | None = None) -> str:
     machine = kind or machine_kind()
     if machine == "windows":
-        return "setup.cmd"
+        return ".\\setup.cmd"
     return "./setup"
 
 
 def doctor_command(kind: str | None = None) -> str:
     machine = kind or machine_kind()
     if machine == "windows":
-        return "doctor.cmd"
+        return ".\\doctor.cmd"
     return "./doctor"
 
 

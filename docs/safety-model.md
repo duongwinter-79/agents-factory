@@ -17,9 +17,11 @@ Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả l�
 
 ## Cách duyệt một câu trả lời
 
-Lệnh `approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
+Lệnh `.\approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
 
-Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
+Sau khi bạn xem xong, lệnh này chuyển các bản đã duyệt cho send gate để gửi (hiện là gửi giả lập). Nếu kill switch đang bật, các bản đó được giữ lại. Khi bạn tắt kill switch và chạy lại `approve`, chúng sẽ được gửi mà không cần duyệt lại, trừ khi nội dung đã thay đổi hoặc không còn qua được các bước kiểm tra.
+
+Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó và sẽ nhắc bạn trong lần chạy `approve` sau. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
 
 ## Khi đọc Gmail
 
@@ -40,7 +42,7 @@ Vì vậy, trước khi gửi tin thật, token của Page phải được giao 
 
 ## Điều kiện để chuyển sang chế độ chính thức
 
-Lệnh `promote-check` yêu cầu:
+Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
 
 - Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần.
 - Giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu.

@@ -16,8 +16,8 @@ Skill `/doctor` chạy cùng lệnh mà chủ có thể gõ trong terminal.
 
 Windows:
 
-```bash
-doctor.cmd
+```powershell
+.\doctor.cmd
 ```
 
 macOS hoặc Linux:

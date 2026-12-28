@@ -7,6 +7,7 @@ from pathlib import Path
 
 from factory import gmail_mcp
 from factory.app import Factory
+from factory.approval_queue import approved_items
 from factory.connectors import load_connectors
 from factory.gmail import GmailError
 from factory.labels import MODES, label
@@ -37,12 +38,12 @@ def _hook_call() -> object:
 def _gmail_connect(factory: Factory) -> int:
     mailbox = (load_connectors(factory.root).get("gmail") or {}).get("mailbox")
     if not mailbox:
-        print("Bạn chưa khai báo hộp thư Gmail công việc. Hãy chạy setup.cmd hoặc ./setup trước.")
+        print("Bạn chưa khai báo hộp thư Gmail công việc. Hãy chạy .\\setup.cmd hoặc ./setup trước.")
         return 2
     try:
         client_id = ask_owner(
             f"Bạn sắp kết nối hộp thư {mailbox}, chỉ với quyền đọc.\nHãy dán Client ID vào đây (không phải Client secret): ",
-            "gmail-connect.cmd hoặc ./gmail-connect",
+            ".\\gmail-connect.cmd hoặc ./gmail-connect",
         )
         print(
             "Tiếp theo, Claude Code sẽ hỏi Client secret trong một ô được che ký tự, rồi mở trang đăng nhập của Google. "
@@ -110,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     kill = sub.add_parser("kill-switch", help="Xem, bật hoặc tắt kill switch; chỉ chủ mới tắt được")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
-    approve = sub.add_parser("approve", help="Chủ xem và duyệt từng bản nháp, trong terminal của mình")
+    approve = sub.add_parser("approve", help="Chủ xem, duyệt và gửi (giả lập) từng bản nháp, trong terminal của mình")
     approve.add_argument("item_id", nargs="?")
     reject = sub.add_parser("reject", help="Ghi nhận chủ từ chối một bản nháp")
     reject.add_argument("item_id")
@@ -282,9 +283,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.on or args.off:
             try:
                 if args.off and not confirm(
-                    "Khi tắt kill switch, Trợ lý sẽ gửi được các bản bạn đã duyệt. "
+                    "Khi tắt kill switch, các bản bạn đã duyệt sẽ gửi được bằng lệnh approve. "
                     "Nếu đang ở production, Trợ lý còn tự trả lời các câu hỏi thường gặp.",
-                    "kill-switch.cmd --off hoặc ./kill-switch --off",
+                    ".\\kill-switch.cmd --off hoặc ./kill-switch --off",
                 ):
                     print("Kill switch vẫn giữ nguyên, không có gì thay đổi.")
                     return 2
@@ -298,9 +299,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"- Chế độ: {label(MODES, state.mode)}")
         if state.kill_switch_on:
             print("- Mọi thao tác gửi, đăng bài, chuyển tiếp, xóa và thay đổi quảng cáo đều đang bị chặn.")
-            print("- Chỉ chủ máy mới tắt được, bằng cách chạy `kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.")
+            print("- Chỉ chủ máy mới tắt được, bằng cách chạy `.\\kill-switch.cmd --off` hoặc `./kill-switch --off` trong terminal.")
         else:
-            print("- Trợ lý có thể gửi. Để dừng gửi, chạy `kill-switch.cmd --on` hoặc `./kill-switch --on`.")
+            print("- Trợ lý có thể gửi. Để dừng gửi, chạy `.\\kill-switch.cmd --on` hoặc `./kill-switch --on`.")
+            approved = len(approved_items(factory.root))
+            if approved:
+                print(f"- Có {approved} bản đã duyệt nhưng chưa gửi. Để gửi, chạy `.\\approve.cmd` hoặc `./approve` trong terminal.")
         return 0
 
     if args.cmd in {"approve", "reject"}:
@@ -339,11 +343,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "report":
-        path = (
-            factory.report_from_samples(args.date)
-            if args.from_samples
-            else factory.report(args.date)
-        )
+        try:
+            path = (
+                factory.report_from_samples(args.date)
+                if args.from_samples
+                else factory.report(args.date)
+            )
+        except ValueError as exc:
+            print(str(exc))
+            return 2
         print(path)
         return 0
 

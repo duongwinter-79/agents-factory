@@ -20,8 +20,8 @@ Skill `/setup` chạy cùng lệnh mà chủ có thể gõ trong terminal.
 
 Windows:
 
-```bash
-setup.cmd
+```powershell
+.\setup.cmd
 ```
 
 macOS hoặc Linux:
@@ -32,6 +32,10 @@ macOS hoặc Linux:
 
 Lệnh này lần lượt hỏi về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail công việc và tên Page. Nếu chủ chưa trả lời được câu nào, hãy để trống, đừng tự điền. Lệnh không hỏi token hay mật khẩu.
 
+Khi Claude chạy lệnh này, lệnh không hỏi được từng câu. Hãy hỏi chủ trong khung chat rồi truyền câu trả lời qua `--industry`, `--audience`, `--tone`, `--gmail` và `--facebook-page`, hoặc đề nghị chủ tự chạy lệnh trong terminal.
+
+Cài xong, nhắc chủ thay thông tin của cửa hàng mẫu trong `knowledge/prices.md`, `hours.md` và `address.md` bằng thông tin thật. Khi chưa thay, Trợ lý không soạn câu trả lời từ các file đó.
+
 ## Nếu máy thiếu phần mềm nền
 
 Trợ lý cần Python để chạy. Nếu máy chưa có, hãy đưa đúng một lệnh phù hợp, không gửi link tải:
@@ -40,7 +44,7 @@ Trợ lý cần Python để chạy. Nếu máy chưa có, hãy đưa đúng m�
 - macOS: `brew install python`
 - Linux: `sudo apt-get install -y python3`
 
-Cài xong thì chạy lại `setup.cmd` hoặc `./setup`.
+Cài xong thì chạy lại `.\setup.cmd` hoặc `./setup`.
 
 ## Gmail công việc
 
@@ -48,7 +52,7 @@ Hộp thư công việc **chưa được coi là xác nhận** cho đến khi ch
 
 - Hỏi chủ dùng hộp thư Gmail nào cho công việc. Đừng tự nghĩ ra địa chỉ hay đoán từ tên người dùng.
 - Chưa kết nối Gmail MCP khi chủ chưa nêu đúng hộp thư.
-- Sau khi nêu địa chỉ, chủ tự chạy `gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Kết nối này chỉ có quyền đọc. Sau đó, chủ đọc thư bằng `/gmail`.
+- Sau khi nêu địa chỉ, chủ tự chạy `.\gmail-connect.cmd` hoặc `./gmail-connect` trong terminal. Kết nối này chỉ có quyền đọc. Sau đó, chủ đọc thư bằng `/gmail`.
 - Không yêu cầu chủ dán token, mật khẩu hay mã OAuth vào khung chat.
 
 Nếu chủ chưa có câu trả lời, hãy dừng ở đây và ghi nhận rằng Gmail vẫn cần hoàn tất sau.
@@ -71,7 +75,7 @@ Nếu chủ chưa có câu trả lời, hãy dừng ở đây và ghi nhận r�
 - Chủ cần cài Claude Code và đăng nhập tài khoản Pro. Nếu muốn dùng hạn mức của gói Pro, đừng đặt biến `ANTHROPIC_API_KEY`.
 - Mặc định, Trợ lý ở chế độ thử nghiệm (`development`) và kill switch đang bật.
 - Hiện tại Trợ lý chỉ gửi giả lập, và chủ phải duyệt từng bản.
-- Để kiểm tra máy, dùng `doctor.cmd`, `./doctor` hoặc `/doctor`.
+- Để kiểm tra máy, dùng `.\doctor.cmd`, `./doctor` hoặc `/doctor`.
 - Các skill hữu ích khác: `/gmail`, `/language`, `/ads-csv`, `/daily-report`, `/approval-queue`, `/kill-switch`, `/usage`.
 
 ## Những điều không được làm

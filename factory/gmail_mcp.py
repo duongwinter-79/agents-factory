@@ -67,7 +67,7 @@ def server_problem(lines: list[str]) -> str | None:
     """Check the `claude mcp list` lines for the Gmail server."""
     mine = [line for line in lines if line.strip().lower().startswith(f"{SERVER}:")]
     if not mine:
-        return "Gmail chưa kết nối trong thư mục này. Hãy chạy `gmail-connect.cmd` hoặc `./gmail-connect` trong terminal."
+        return "Gmail chưa kết nối trong thư mục này. Hãy chạy `.\\gmail-connect.cmd` hoặc `./gmail-connect` trong terminal."
     if not any(URL in line.split() for line in mine):
         return f"Gmail đang kết nối qua một địa chỉ khác, không phải {URL}. Địa chỉ đó có thể cho phép gửi thư."
     # Google answers before sign-in, so "Connected" does not prove the owner has signed in.

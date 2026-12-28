@@ -5,6 +5,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from factory.facts import FACT_FILES
+from factory.knowledge import still_sample
 from factory.labels import MODES, label
 from factory.language import default_style, save_style
 from factory.paths import REPO_ROOT
@@ -137,7 +139,7 @@ def apply_answers(root: Path, answers: dict[str, str | None], actor: str = "owne
     style = default_style()
     if style_path.is_file():
         try:
-            parsed = json.loads(style_path.read_text(encoding="utf-8"))
+            parsed = json.loads(style_path.read_text(encoding="utf-8-sig"))
             if isinstance(parsed, dict):
                 style.update(parsed)
         except (OSError, json.JSONDecodeError):
@@ -207,6 +209,7 @@ def run_init(
     return {
         "created": created,
         "answers": applied,
+        "sample_facts": [relative for relative in FACT_FILES if still_sample(root, relative)],
         "local_paths": [
             "knowledge/",
             "language/style.json",
@@ -236,6 +239,16 @@ def render_init(result: dict) -> str:
         f"- Chế độ: {label(MODES, answers.get('mode'))}",
         f"- Kill switch: {'đang tắt' if answers.get('kill_switch') == 'off' else 'đang bật'}",
         "",
+        *(
+            [
+                "Việc cần làm trước khi soạn câu trả lời: thay thông tin của cửa hàng mẫu bằng thông tin thật trong "
+                + ", ".join(f"`{one}`" for one in result["sample_facts"])
+                + ". Khi chưa thay, Trợ lý sẽ không trả lời các câu hỏi về những thông tin này.",
+                "",
+            ]
+            if result.get("sample_facts")
+            else []
+        ),
         "Bạn có thể chạy lại lệnh này bất cứ lúc nào để bổ sung phần còn trống.",
         "",
     ]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from factory.amounts import money, percents, times
 from factory.classify import classify
-from factory.facts import FAQ
+from factory.facts import FAQ, sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
@@ -64,7 +64,7 @@ def _forbidden_phrases(root: Path) -> list[str]:
     phrases = list(FORBIDDEN_DEFAULT)
     policy = root / "knowledge" / "policies.md"
     if policy.is_file():
-        for line in policy.read_text(encoding="utf-8").splitlines():
+        for line in policy.read_text(encoding="utf-8-sig").splitlines():
             stripped = line.strip().lstrip("-* ").strip()
             if stripped.lower().startswith("cấm:"):
                 phrases.append(stripped.split(":", 1)[1].strip())
@@ -90,6 +90,11 @@ def check_a1(root: Path, draft: dict) -> GateResult:
     sources = draft.get("sources") or []
     if not claims and not sources:
         return GateResult("A1", False, "Câu trả lời chưa nêu nguồn thông tin.")
+    for source in [*sources, *(claim.get("source") for claim in claims if isinstance(claim, dict))]:
+        relative = str(source).replace("\\", "/")
+        sample = sample_problem(root, relative if relative.startswith("knowledge/") else f"knowledge/{relative}")
+        if sample:
+            return GateResult("A1", False, sample)
     for source in sources:
         if not source_exists(root, str(source), draft):
             return GateResult("A1", False, f"Không tìm thấy nguồn thông tin: {source}")

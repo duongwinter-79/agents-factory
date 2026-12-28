@@ -18,11 +18,11 @@ Mục đích: đọc thư mới của khách, tóm tắt cho chủ và đưa câ
 2. Đọc từng thread bằng `get_thread` và giữ nguyên `messageFormat` mặc định. Hệ thống sẽ tự lưu nguyên văn. Nếu hệ thống báo chưa lưu được, hãy cho chủ biết lý do rồi bỏ qua thread đó.
 3. Chạy `.claude/run-factory gmail-draft` để soạn nháp cho các thread vừa lưu. Lệnh này cũng cho biết thread nào bị bỏ qua và vì sao.
 4. Báo lại cho chủ, mỗi thư một dòng: người gửi, ngày gửi, ý chính, mã thư (`message_id`), và đã có bản nháp hay bị bỏ qua vì lý do gì. Nếu kết quả có `note`, hãy nói lại cho chủ. Chỉ nêu những điều thực sự có trong thư đã đọc.
-5. Nhắc chủ duyệt bằng `approve.cmd` hoặc `./approve`.
+5. Nhắc chủ duyệt bằng `.\approve.cmd` hoặc `./approve`.
 
 ## Nếu chưa kết nối Gmail
 
-Nếu không thấy công cụ Gmail, hãy đề nghị chủ chạy `gmail-connect.cmd` hoặc `./gmail-connect` trong terminal, rồi mở lại Claude Code. Cách tạo Client ID được hướng dẫn ở mục 2 của `docs/external-service-setup.md`.
+Nếu không thấy công cụ Gmail, hãy đề nghị chủ chạy `.\gmail-connect.cmd` hoặc `./gmail-connect` trong terminal, rồi mở lại Claude Code. Cách tạo Client ID được hướng dẫn ở mục 2 của `docs/external-service-setup.md`.
 
 ## Những điều không được làm
 

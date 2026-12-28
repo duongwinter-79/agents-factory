@@ -4,7 +4,7 @@ from pathlib import Path
 
 from factory.ads import load_snapshot
 from factory.audit import count_auto_sends, events_on, read_events
-from factory.clock import today_iso
+from factory.clock import report_day, today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
 from factory.gmail import last_read_at
@@ -263,7 +263,7 @@ def _gate_errors(events: list[dict], state) -> list[str]:
 
 
 def write_daily_report(root: Path, day: str | None = None) -> Path:
-    day = day or today_iso()
+    day = report_day(day)
     folder = root / REPORTS
     folder.mkdir(parents=True, exist_ok=True)
     demote_if_gate_error(root)

@@ -49,7 +49,7 @@ def load_style(root: Path) -> dict:
     if not path.is_file():
         return data
     try:
-        parsed = json.loads(path.read_text(encoding="utf-8"))
+        parsed = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return data
     if isinstance(parsed, dict):
@@ -109,7 +109,7 @@ def _fact_tokens(root: Path) -> set[str]:
         path = root / relative
         if not path.is_file():
             continue
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
         for match in PRICE_RE.findall(text):
             digits = re.sub(r"\D", "", match)
             if digits:

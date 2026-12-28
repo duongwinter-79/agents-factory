@@ -25,7 +25,7 @@ Bạn có thể bật kill switch khi chủ yêu cầu. Khi công tắc bật, m
 Agent **không** được tự tắt kill switch, kể cả khi thấy có vẻ an toàn. Nếu chủ hỏi cách tắt, hãy giải thích:
 
 1. Chỉ chủ mới tắt được công tắc này.
-2. Chủ mở terminal tại thư mục của Trợ lý, chạy `kill-switch.cmd --off` trên Windows hoặc `./kill-switch --off` trên máy khác, rồi gõ mã hiện trên màn hình.
+2. Chủ mở terminal tại thư mục của Trợ lý, chạy `.\kill-switch.cmd --off` trên Windows hoặc `./kill-switch --off` trên máy khác, rồi gõ mã hiện trên màn hình. Nếu có bản đã duyệt đang chờ gửi, chủ chạy lại lệnh `approve`.
 3. Nếu thiếu file trạng thái, Trợ lý coi như kill switch đang bật.
 
 ## Những điều không được làm

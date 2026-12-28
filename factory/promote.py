@@ -3,11 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.audit import append_event, read_events
-from factory.facts import FAQ, render_faq
-from factory.knowledge import list_knowledge_files
+from factory.facts import FACT_FILES, FAQ, render_faq
+from factory.knowledge import list_knowledge_files, still_sample
 from factory.labels import PROMOTION_CHECKS, label
 from factory.lanes import OWNER_ONLY_CHANNELS
-from factory.paths import REPO_ROOT
 from factory.state import load_state, write_owner_state
 
 # Different replies the owner has approved and seen sent before anything may send by itself.
@@ -40,20 +39,6 @@ def _gates_ok(event: dict) -> bool:
     )
 
 
-def _still_sample(root: Path) -> list[str]:
-    """Fact files that still hold the example shop's hours, prices or address."""
-    same = []
-    for _template, relative, _placeholder in FAQ.values():
-        try:
-            mine = (root / relative).read_text(encoding="utf-8").split()
-            sample = (REPO_ROOT / "samples" / relative).read_text(encoding="utf-8").split()
-        except (OSError, UnicodeDecodeError):
-            continue
-        if mine == sample:
-            same.append(relative)
-    return same
-
-
 def check_promotion(root: Path) -> dict:
     state = load_state(root)
     events = read_events(root)
@@ -79,14 +64,16 @@ def check_promotion(root: Path) -> dict:
     )
     knowledge_files = set(list_knowledge_files(root))
     missing_knowledge = [path for path in REQUIRED_KNOWLEDGE if path not in knowledge_files]
-    sample_knowledge = _still_sample(root)
+    sample_knowledge = [relative for relative in FACT_FILES if still_sample(root, relative)]
     auto_types = state.lane_config.auto_types
     # Replies on a channel that never sends by itself say nothing about the ones that will.
     evidence = [event for event in development_owner_sends if event.get("source") not in OWNER_ONLY_CHANNELS]
     supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
     tried_kinds = {event.get("draft_kind") for event in evidence}
     template_problems = [
-        reply.problem for kind in auto_types if (reply := render_faq(root, kind)).problem
+        reply.problem
+        for kind in auto_types
+        if FAQ[kind][1] not in sample_knowledge and (reply := render_faq(root, kind)).problem
     ]
     checks = {
         "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,

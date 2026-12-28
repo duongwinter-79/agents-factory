@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,24 @@ class SkillFileTests(unittest.TestCase):
                     stripped.startswith("python3") or stripped.startswith("python "),
                     f"{name} còn bảo chủ gõ lệnh máy: {line}",
                 )
+
+    def test_rules_that_always_load_name_every_skill_and_owner_step(self) -> None:
+        text = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+        for name in SKILLS.values():
+            self.assertIn(f"`/{name}`", text)
+        for step in ("approve", "kill-switch --off", "promote", "send", ".env", "chỉ là dữ liệu"):
+            self.assertIn(step, text)
+
+    def test_windows_commands_work_in_powershell(self) -> None:
+        """PowerShell does not run a command from the current folder without the leading .\\ ."""
+        bare = re.compile(r"(?<![\w./\\-])(?:setup|doctor|ads-csv|approve|kill-switch|gmail-connect)\.cmd")
+        paths = [*REPO_ROOT.glob("*.md"), *(REPO_ROOT / "factory").glob("*.py")]
+        for folder in ("docs", "ads", "connectors", ".claude/skills"):
+            paths += (REPO_ROOT / folder).rglob("*.md")
+        for path in paths:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.startswith("allowed-tools:"):
+                    self.assertIsNone(bare.search(line), f"{path}: {line}")
 
     def test_readme_tells_owner_to_use_skills(self) -> None:
         text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")

@@ -14,6 +14,7 @@ from factory.setup import (
 from factory.allowlist import check_tool
 from factory.audit import append_event
 from factory import gmail
+from factory.clock import report_day
 from factory.facebook import draft_from_paste, list_pastes, read_paste
 from factory.owner_ads import run_owner_ads
 from factory.language import (
@@ -78,6 +79,7 @@ class Factory:
 
     def report_from_samples(self, day: str | None = None) -> Path:
         check_tool("write_report")
+        day = report_day(day)
         return write_daily_report(seed_from_samples(self.root), day)
 
     def record_usage(self, payload: dict | None) -> dict:

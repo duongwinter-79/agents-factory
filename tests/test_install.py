@@ -19,8 +19,8 @@ class InstallCommandTests(unittest.TestCase):
             runtime_install_command("windows"),
             "winget install --id Python.Python.3.12 -e",
         )
-        self.assertEqual(setup_command("windows"), "setup.cmd")
-        self.assertEqual(doctor_command("windows"), "doctor.cmd")
+        self.assertEqual(setup_command("windows"), ".\\setup.cmd")
+        self.assertEqual(doctor_command("windows"), ".\\doctor.cmd")
 
     def test_macos_prefers_brew(self) -> None:
         self.assertEqual(runtime_install_command("macos"), "brew install python")

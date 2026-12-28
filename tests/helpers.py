@@ -14,13 +14,18 @@ SAMPLE_DRAFT = json.loads(
     (REPO_ROOT / "samples" / "drafts" / "faq-hours.json").read_text(encoding="utf-8")
 )
 SAMPLE_KNOWLEDGE = REPO_ROOT / "samples" / "knowledge"
+FACT_NAMES = ("hours.md", "prices.md", "address.md")
 SAMPLE_STATE = REPO_ROOT / "samples" / "state"
 SAMPLE_CONNECTORS = REPO_ROOT / "samples" / "connectors"
 
 
-def make_root(tmp: Path, *, mode: str | None = "development", kill: str | None = "on") -> Path:
+def make_root(tmp: Path, *, mode: str | None = "development", kill: str | None = "on", sample_facts: bool = False) -> Path:
     root = tmp / "factory"
     shutil.copytree(SAMPLE_KNOWLEDGE, root / "knowledge")
+    if not sample_facts:
+        for name in FACT_NAMES:  # Same facts, but no longer marked as the example shop's.
+            path = root / "knowledge" / name
+            path.write_text(path.read_text(encoding="utf-8").replace(" (mẫu)", ""), encoding="utf-8")
     (root / "drafts").mkdir(parents=True)
     (root / "queue").mkdir()
     (root / "logs").mkdir()

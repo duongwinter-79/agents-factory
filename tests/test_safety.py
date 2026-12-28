@@ -11,11 +11,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from factory.app import Factory
-from factory.approval_queue import record_decision, render_queue, review_item
+from factory.approval_queue import record_decision, render_queue, review_item, waiting_items
+from factory.audit import read_events
 from factory.classify import classify
 from factory.daily_sample import pick_daily_sample
 from factory.gates import detect_injection, run_gates
 from factory.hashutil import draft_hash
+from factory.ledger import claim_draft
 from factory.owner_terminal import OwnerTerminalRequired, approve_in_terminal, confirm
 from factory.paths import REPO_ROOT
 from factory.queue import list_items, write_item
@@ -248,7 +250,59 @@ class OwnerTerminalTests(SafetyCase):
         out = Terminal()
         approve_in_terminal(self.root, stdin=Terminal(draft_hash(self.item)[:6] + "\n"), stdout=out)
         self.assertIn(self.item["body"], out.getvalue())
-        self.assertTrue(self.factory.send(self.item).allowed)
+        self.assertIn("Đã gửi giả lập bản", out.getvalue())
+        self.assertEqual(self.sent(), [self.item["id"]])
+        self.assertFalse(self.factory.send(self.item).allowed)
+
+    def sent(self) -> list[str]:
+        return [event["id"] for event in read_events(self.root) if event["kind"] == "send"]
+
+    def run_approve(self, *answers: str) -> str:
+        out = Terminal()
+        approve_in_terminal(self.root, stdin=Terminal("".join(f"{one}\n" for one in answers)), stdout=out)
+        return out.getvalue()
+
+    def test_kill_switch_holds_an_approved_draft_until_a_later_run(self) -> None:
+        self.factory.owner_set_kill_switch(True)
+        text = self.run_approve(draft_hash(self.item)[:6])
+        self.assertIn("kill switch đang bật", text)
+        self.assertIn("--off", text)
+        self.assertEqual(self.sent(), [])
+        self.assertIn("Đã duyệt nhưng chưa gửi", self.factory.queue_report())
+        self.factory.owner_set_kill_switch(False)
+        self.assertIn("Đã gửi giả lập", self.run_approve())
+        self.run_approve()
+        self.assertEqual(self.sent(), [self.item["id"]])
+
+    def test_only_what_was_approved_is_sent(self) -> None:
+        other = draft(id="khac", thread_id="khac")
+        write_item(self.root, {**other, "status": "waiting_owner"})
+        self.run_approve("no", draft_hash(other)[:6])
+        self.assertEqual(self.sent(), ["khac"])
+
+    def test_draft_changed_after_approval_is_not_sent(self) -> None:
+        self.factory.owner_set_kill_switch(True)
+        self.run_approve(draft_hash(self.item)[:6])
+        self.factory.owner_set_kill_switch(False)
+        write_item(self.root, {**self.item, "recipient": "nguoi-khac", "status": "approved"})
+        self.assertIn("nội dung đã thay đổi", self.run_approve())
+        self.assertEqual(self.sent(), [])
+        self.assertIn(self.item["id"], self.factory.queue_report())
+
+    def test_interrupted_send_is_reported_and_not_repeated(self) -> None:
+        approve(self.root, self.item)
+        claim_draft(self.root, self.item, draft_hash(self.item))
+        self.assertIn("bị gián đoạn", self.run_approve())
+        self.assertEqual(self.sent(), [])
+
+    def test_already_sent_draft_does_not_stop_the_others(self) -> None:
+        other = draft(id="khac", thread_id="khac")
+        write_item(self.root, {**other, "status": "waiting_owner"})
+        claim_draft(self.root, self.item, draft_hash(self.item))
+        codes = {one["id"]: draft_hash(one)[:6] for one in (self.item, other)}
+        text = self.run_approve(*(codes[row["id"]] for row in waiting_items(self.root)))
+        self.assertIn("Chưa duyệt được bản này", text)
+        self.assertEqual(self.sent(), ["khac"])
 
     def test_yes_enter_or_end_of_input_do_not_approve(self) -> None:
         for answer in ("yes\n", "\n", ""):

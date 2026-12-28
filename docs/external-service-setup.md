@@ -32,12 +32,12 @@ Một số bước sẽ mở trình duyệt, vì bạn phải tự đăng nhập
 
 ## 1. Cài đặt Trợ lý
 
-Mở terminal, chuyển vào thư mục của Trợ lý rồi chạy lệnh cài đặt.
+Mở terminal, chuyển vào thư mục của Trợ lý rồi chạy lệnh cài đặt. Trên Windows, hãy gõ cả `.\` ở đầu lệnh, vì PowerShell cần phần này.
 
 Windows:
 
 ```bat
-setup.cmd
+.\setup.cmd
 ```
 
 Máy Mac hoặc Linux:
@@ -48,12 +48,14 @@ Máy Mac hoặc Linux:
 
 Lệnh này sẽ hỏi bạn về ngành nghề, đối tượng khách hàng, giọng văn, địa chỉ Gmail và tên Page Facebook. Câu nào chưa có câu trả lời thì cứ để trống. Đừng nhập mật khẩu hay token vào đây.
 
+Sau đó, mở các file `prices.md`, `hours.md` và `address.md` trong thư mục `knowledge/`, rồi thay thông tin của cửa hàng mẫu bằng thông tin thật. Khi chưa thay, Trợ lý sẽ không soạn câu trả lời về giá, giờ mở cửa hay địa chỉ.
+
 Tiếp theo, kiểm tra xem máy đã sẵn sàng chưa.
 
 Windows:
 
 ```bat
-doctor.cmd
+.\doctor.cmd
 ```
 
 Máy Mac hoặc Linux:
@@ -96,7 +98,7 @@ Máy Linux:
 sudo apt-get install -y python3
 ```
 
-Cài xong, hãy chạy lại `setup.cmd` hoặc `./setup`.
+Cài xong, hãy chạy lại `.\setup.cmd` hoặc `./setup`.
 
 ### 1.1 Cài Claude Code nếu máy chưa có
 
@@ -153,7 +155,7 @@ Trợ lý không dùng connector Gmail trên trang claude.ai, vì connector đó
 
 ### 2.1 Khai báo hộp thư công việc
 
-Chạy `setup.cmd` hoặc `./setup`. Khi được hỏi về Gmail, hãy nhập đầy đủ địa chỉ theo dạng `tên@miền`. Đừng nhập mật khẩu.
+Chạy `.\setup.cmd` hoặc `./setup`. Khi được hỏi về Gmail, hãy nhập đầy đủ địa chỉ theo dạng `tên@miền`. Đừng nhập mật khẩu.
 
 ### 2.2 Tạo Client ID trên trang của Google
 
@@ -171,7 +173,7 @@ Nếu bạn dùng Google Workspace của công ty, quản trị viên có thể 
 
 ### 2.3 Kết nối
 
-Mở terminal trong thư mục của Trợ lý rồi chạy `gmail-connect.cmd` hoặc `./gmail-connect`.
+Mở terminal trong thư mục của Trợ lý rồi chạy `.\gmail-connect.cmd` hoặc `./gmail-connect`.
 
 1. Dán Client ID khi được hỏi.
 2. Claude Code sẽ hỏi Client secret trong một ô được che ký tự. Dán Client secret vào ô đó.
@@ -181,7 +183,7 @@ Nếu máy báo `gmail` đã tồn tại, hãy gõ `claude mcp remove gmail` r�
 
 ### 2.4 Sử dụng
 
-Gõ `/gmail` trong Claude Code. Trợ lý sẽ tìm thư mới, đọc và tóm tắt cho bạn, rồi đưa câu trả lời nháp vào hàng chờ. Khi sẵn sàng duyệt, bạn chạy `approve.cmd` hoặc `./approve`.
+Gõ `/gmail` trong Claude Code. Trợ lý sẽ tìm thư mới, đọc và tóm tắt cho bạn, rồi đưa câu trả lời nháp vào hàng chờ. Khi sẵn sàng duyệt, bạn chạy `.\approve.cmd` hoặc `./approve`.
 
 Trợ lý lưu nguyên văn các thư đã đọc trên máy bạn và không đưa lên git. Tuy nhiên, nội dung thư vẫn được gửi đến Claude để tóm tắt.
 
@@ -192,11 +194,11 @@ Trợ lý sẽ bỏ qua một cuộc trao đổi và cho bạn biết lý do tro
 - Thư không gửi đến hộp thư bạn đã khai báo.
 - Cuộc trao đổi dài hơn 50.000 ký tự.
 
-Trợ lý chưa đọc được file đính kèm và cũng chưa gửi thư thật. Sau khi bạn duyệt, thư vẫn chỉ được gửi giả lập.
+Trợ lý chưa đọc được file đính kèm và cũng chưa gửi thư thật. Sau khi bạn duyệt, lệnh `approve` chỉ gửi giả lập. Nếu kill switch đang bật, bản đã duyệt được giữ lại. Khi muốn gửi, bạn tắt kill switch rồi chạy lại `approve`.
 
 ### 2.5 Khi gặp sự cố
 
-- **Muốn kiểm tra kết nối:** chạy `doctor.cmd` hoặc `./doctor` để biết Trợ lý có đang dùng đúng địa chỉ Gmail MCP không. Lưu ý rằng Claude Code hiện `Connected` kể cả khi bạn chưa đăng nhập. Muốn chắc chắn, hãy thử gõ `/gmail`.
+- **Muốn kiểm tra kết nối:** chạy `.\doctor.cmd` hoặc `./doctor` để biết Trợ lý có đang dùng đúng địa chỉ Gmail MCP không. Lưu ý rằng Claude Code hiện `Connected` kể cả khi bạn chưa đăng nhập. Muốn chắc chắn, hãy thử gõ `/gmail`.
 - **Bị yêu cầu đăng nhập lại:** gõ `claude mcp login gmail`. Nếu ứng dụng Google của bạn thuộc loại External và đang ở trạng thái Testing, phiên đăng nhập sẽ hết hạn sau 7 ngày. Bạn cũng phải đăng nhập lại sau khi đổi mật khẩu Google.
 - **Muốn ngắt kết nối:** gõ `claude mcp logout gmail`, sau đó gõ `claude mcp remove gmail`.
 
@@ -319,7 +321,7 @@ Trợ lý chỉ đọc số liệu. Nó không thay đổi ngân sách, giá th�
 
 1. Trong Ads Manager, bấm **Reports**, chọn **Export table data** rồi chọn **CSV**.
 2. Lưu file vào thư mục `ads/`.
-3. Chạy `ads-csv.cmd` trên Windows hoặc `./ads-csv` trên máy Mac. Bạn cũng có thể gõ `/ads-csv` trong Claude Code.
+3. Chạy `.\ads-csv.cmd` trên Windows hoặc `./ads-csv` trên máy Mac. Bạn cũng có thể gõ `/ads-csv` trong Claude Code.
 4. Mở kết quả bằng tiếng Việt trong thư mục `reports/ads/`.
 
 Nếu file có dòng tổng (summary row), Trợ lý sẽ không cộng dòng đó vào kết quả. Khi dòng tổng không khớp với số liệu chi tiết, hoặc khi không rõ một con số là hàng nghìn hay số thập phân, Trợ lý sẽ báo cho bạn và không ghi kết quả, thay vì tự đoán.

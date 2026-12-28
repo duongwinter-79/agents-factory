@@ -12,7 +12,7 @@ from factory.classify import classify
 from factory.clock import isoformat
 from factory.connectors import load_connectors
 from factory.drafting import draft_file, reply_fields, save_draft
-from factory.facts import FAQ, render_faq
+from factory.facts import FAQ, render_faq, sample_problem
 from factory.files import write_whole
 from factory.gates import detect_injection
 from factory.gmail_mcp import THREAD_TOOL, why_blocked
@@ -146,6 +146,9 @@ def draft_from_thread(root: Path, record: dict) -> dict:
     if not inbound:
         raise GmailError("Thư này không có nội dung chữ. Hãy mở Gmail để xem trực tiếp.")
     kind = _kind(subject, inbound)
+    sample = sample_problem(root, FAQ[kind][1]) if kind in FAQ else None
+    if sample:  # No draft yet, so the same mail can be drafted once the facts are real.
+        raise GmailError(f"{sample} Sau đó, hãy soạn lại.")
     draft = {
         "id": draft_id,
         "kind": kind,

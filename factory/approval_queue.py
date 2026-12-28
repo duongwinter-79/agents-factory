@@ -46,6 +46,11 @@ def waiting_items(root: Path) -> list[dict]:
     ]
 
 
+def approved_items(root: Path) -> list[dict]:
+    """Approved by the owner and not sent yet."""
+    return [item for item in list_items(root) if item.get("status") == "approved"]
+
+
 def _load_draft_for(root: Path, item: dict) -> dict | None:
     if item.get("body"):
         return {key: value for key, value in item.items() if key != "_path"}
@@ -111,11 +116,15 @@ def render_review(review: Review) -> str:
 def render_queue(root: Path) -> str:
     items = waiting_items(root)
     lines = ["# Các bản nháp đang chờ bạn duyệt", ""]
+    approved = approved_items(root)
+    if approved:
+        ids = ", ".join(for_terminal(item.get("id")) for item in approved)
+        lines += [f"- Đã duyệt nhưng chưa gửi: {ids}. Để gửi, bạn hãy chạy `.\\approve.cmd` hoặc `./approve` trong terminal.", ""]
     if not items:
         return "\n".join([*lines, "- Hiện không có bản nháp nào đang chờ.", ""])
     lines += [render_review(review_item(root, str(item.get("id")))) for item in items]
     lines += [
-        "Để duyệt, bạn hãy mở terminal và chạy `approve.cmd` trên Windows hoặc `./approve` trên máy khác.",
+        "Để duyệt, bạn hãy mở terminal và chạy `.\\approve.cmd` trên Windows hoặc `./approve` trên máy khác.",
         "Để từ chối một bản, bạn hãy nói “no” kèm mã của bản đó trong `/approval-queue`.",
         "",
     ]
