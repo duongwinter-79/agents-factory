@@ -74,6 +74,22 @@ class FacebookDraftTests(unittest.TestCase):
         self.assertEqual(draft["kind"], "faq_address")
         self.assertIn("Nguyễn Huệ", draft["body"])
 
+    def test_second_message_in_a_thread_keeps_the_first_draft(self) -> None:
+        factory = Factory(self.root)
+        paste = self.root / "paste.txt"
+
+        def write(text: str) -> dict:
+            paste.write_text(f"Người gửi: khach-z\nThread: chung\nCửa sổ: mở\nNội dung: {text}\n", encoding="utf-8")
+            return factory.facebook_draft(paste)
+
+        complaint = write("Tôi khiếu nại vì lịch hẹn bị đổi.")
+        question = write("Shop mở cửa mấy giờ vậy?")
+        self.assertNotEqual(complaint["id"], question["id"])
+        self.assertEqual(write("Shop mở cửa mấy giờ vậy?")["id"], question["id"])
+        shown = factory.queue_report()
+        for part in ("Tôi khiếu nại", "Shop mở cửa mấy giờ vậy?"):
+            self.assertEqual(shown.count(part), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
