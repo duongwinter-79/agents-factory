@@ -85,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     setup_gmail.add_argument("--actor", default="owner")
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
     setup_facebook.add_argument("--page", required=True)
+    setup_facebook.add_argument(
+        "--human-agent-approved", action=argparse.BooleanOptionalAction,
+        help="Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, nên chủ được trả lời đến hết 7 ngày",
+    )
     setup_facebook.add_argument("--actor", default="owner")
     sub.add_parser("gmail-connect", help="Chủ kết nối Gmail với quyền đọc, trong terminal của mình")
     sub.add_parser("gmail-guard", help="Hook: chặn mọi công cụ Gmail, trừ tìm và đọc thư")
@@ -223,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "setup-facebook":
         try:
-            result = factory.setup_facebook(args.page, actor=args.actor)
+            result = factory.setup_facebook(args.page, actor=args.actor, human_agent_approved=args.human_agent_approved)
         except (PermissionError, ValueError) as exc:
             print(str(exc))
             return 2

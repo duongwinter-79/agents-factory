@@ -12,6 +12,7 @@ from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
 from factory.lanes import CAP_REACHED, classify_lane
 from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_slots, take_auto_slot
+from factory.messenger import message_tag
 from factory.promote import demote_if_gate_error
 from factory.queue import write_item
 from factory.routine import why_not_routine
@@ -85,6 +86,7 @@ def _send(
             "source": draft.get("channel"),
             "draft_hash": draft_hash(draft),
             "template_version": template_version(root, draft),
+            "message_tag": message_tag(root, draft),
             "gates": gates,
             **decision,
             "usage": usage_note,

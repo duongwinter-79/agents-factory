@@ -168,8 +168,8 @@ class Factory:
     def setup_gmail(self, mailbox: str, actor: str = "owner") -> dict:
         return confirm_gmail_mailbox(self.root, mailbox, actor=actor)
 
-    def setup_facebook(self, page: str, actor: str = "owner") -> dict:
-        return confirm_facebook_page(self.root, page, actor=actor)
+    def setup_facebook(self, page: str, actor: str = "owner", human_agent_approved: bool | None = None) -> dict:
+        return confirm_facebook_page(self.root, page, actor=actor, human_agent_approved=human_agent_approved)
 
     def init_local(
         self,

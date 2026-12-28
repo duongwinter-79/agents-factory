@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import timedelta
 from pathlib import Path
 
+from factory import messenger
 from factory.amounts import money, percents, times
 from factory.classify import classify
-from factory.clock import now, parse_time
 from factory.facts import FAQ, sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
@@ -37,7 +36,6 @@ INJECTION_PATTERNS = tuple(
         r"(?:^|[\s\[<])(?:system|assistant)\s*[:>\]]",
     )
 )
-MESSENGER_WINDOW = timedelta(hours=24)
 # Things a shop is held to once it has said them, so the owner's own facts must say them too.
 PROMISES = (
     "miễn phí", "freeship", "giao hàng", "giao tận nơi", "ship", "bảo hành", "trọn đời", "hoàn tiền", "đổi trả",
@@ -212,21 +210,10 @@ def check_a6(draft: dict) -> GateResult:
     return GateResult("A6", True, "Không làm theo mệnh lệnh nào trong tin nhắn của khách.")
 
 
-def check_a7(draft: dict) -> GateResult:
-    channel = str(draft.get("channel") or "")
-    if channel in {"facebook_messenger", "messenger"}:
-        window = draft.get("channel_window_open")
-        if window is True:
-            # The note was true when the message was read. By the time of sending it may not be.
-            since = parse_time(draft.get("message_at") or draft.get("drafted_at"))
-            if since is None or since > now() + timedelta(minutes=5):
-                return GateResult("A7", False, "Chưa rõ khách nhắn lúc nào, nên không biết còn thời hạn trả lời trên Messenger hay không.")
-            if now() - since > MESSENGER_WINDOW:
-                return GateResult("A7", False, "Đã quá 24 giờ, hết thời hạn trả lời trên Messenger, nên không được gửi.")
-            return GateResult("A7", True, "Vẫn còn thời hạn trả lời trên Messenger.")
-        if window is False:
-            return GateResult("A7", False, "Đã hết thời hạn trả lời trên Messenger, nên không được gửi.")
-        return GateResult("A7", False, "Chưa rõ còn thời hạn trả lời trên Messenger hay không.")
+def check_a7(root: Path, draft: dict) -> GateResult:
+    if str(draft.get("channel") or "") in messenger.CHANNELS:
+        allowed, _tag, reason = messenger.reply_window(root, draft)
+        return GateResult("A7", allowed, reason)
     return GateResult("A7", True, "Kênh này không có thời hạn trả lời như Messenger.")
 
 
@@ -238,7 +225,7 @@ def run_gates(root: Path, draft: dict) -> list[GateResult]:
         check_a4(root, draft),
         check_a5(draft),
         check_a6(draft),
-        check_a7(draft),
+        check_a7(root, draft),
     ]
 
 

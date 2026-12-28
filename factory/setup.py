@@ -27,6 +27,7 @@ def setup_status(root: Path) -> dict:
         "gmail_mailbox": gmail.get("mailbox"),
         "gmail_status": gmail.get("status") or "unconfirmed",
         "facebook_page": facebook.get("page"),
+        "human_agent_approved": facebook.get("human_agent_approved") is True,
         "facebook_status": facebook.get("status") or "not_connected",
         "ads_status": ads.get("status") or "not_connected",
         "gmail_unconfirmed": not gmail.get("mailbox"),
@@ -49,6 +50,8 @@ def render_setup_status(status: dict) -> str:
         "## Facebook",
         f"- Trạng thái: {label(CONNECTIONS, status.get('facebook_status'))}",
         f"- Page: {status.get('facebook_page') or 'chưa khai báo'}",
+        "- Thời hạn trả lời trên Messenger: "
+        + ("7 ngày với câu trả lời bạn tự duyệt, 24 giờ với câu trả lời tự động" if status.get("human_agent_approved") else "24 giờ"),
         "- Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật. Phần này chưa được xây dựng.",
         "- Khi chưa kết nối, Trợ lý chưa nhận được tin nhắn và chưa soạn được câu trả lời cho khách.",
         "",
@@ -98,17 +101,24 @@ def confirm_gmail_mailbox(root: Path, mailbox: str, actor: str = "owner") -> dic
     return data
 
 
-def confirm_facebook_page(root: Path, page: str, actor: str = "owner") -> dict:
+def confirm_facebook_page(
+    root: Path, page: str, actor: str = "owner", human_agent_approved: bool | None = None
+) -> dict:
+    """human_agent_approved: what the owner says Meta decided. None keeps the earlier answer for the same Page."""
     value = (page or "").strip()
     if not value:
         raise ValueError("Chủ chưa cho biết tên Page Facebook.")
     if TOKENISH_RE.search(value):
         raise ValueError("Đừng nhập token của Page vào đây. Chủ sẽ tự cấp quyền trên máy.")
+    if human_agent_approved is None:
+        known = load_connectors(root).get("facebook") or {}
+        human_agent_approved = known.get("page") == value and known.get("human_agent_approved") is True
     data = {
         "status": "named_paste",
         "network": "facebook",
         "ingest": "paste_or_csv",
         "page": value,
+        "human_agent_approved": human_agent_approved,
         "note": "Chủ đã khai báo Page, nhưng chưa kết nối. File này không lưu token.",
     }
     _write_connector(root, "facebook", data, actor)

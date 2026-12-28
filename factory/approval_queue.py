@@ -13,6 +13,7 @@ from factory.gmail import message_is_old
 from factory.hashutil import draft_hash
 from factory.labels import CHANNELS, KINDS, label
 from factory.ledger import already_sent
+from factory.messenger import message_tag
 from factory.paths import DRAFTS
 from factory.queue import damaged_note, is_overdue, list_items, write_item
 from factory.safe_id import is_safe_id
@@ -30,6 +31,7 @@ class Review:
     digest: str
     gates: list[GateResult]
     newer: str | None = None
+    tagged: bool = False
 
     @property
     def code(self) -> str:
@@ -72,7 +74,7 @@ def review_item(root: Path, item_id: str) -> Review:
     draft = _load_draft_for(root, item)
     if draft is None:
         return Review(item, None, "", [])
-    return Review(item, draft, draft_hash(draft), run_gates(root, draft), _newer_message(root, item, draft))
+    return Review(item, draft, draft_hash(draft), run_gates(root, draft), _newer_message(root, item, draft), bool(message_tag(root, draft)))
 
 
 def _newer_message(root: Path, item: dict, draft: dict) -> str | None:
@@ -121,6 +123,11 @@ def render_review(review: Review) -> str:
         lines.append("- File đính kèm mà Trợ lý chưa đọc: " + one_line(", ".join(map(str, files))))
     if review.newer:
         lines.append(f"- Lưu ý: {one_line(review.newer)}")
+    if review.tagged:
+        lines.append(
+            "- Lưu ý: đã quá 24 giờ từ tin nhắn của khách, nên câu trả lời này sẽ gửi theo quyền Human Agent của Meta. "
+            "Hãy tự đọc kỹ, chỉ trả lời đúng điều khách hỏi và không quảng cáo."
+        )
     lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
     lines.append("- Nguồn thông tin: " + one_line(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:

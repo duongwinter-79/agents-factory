@@ -20,6 +20,7 @@ from factory.daily_sample import pick_daily_sample
 from factory.gates import detect_injection, run_gates
 from factory.hashutil import draft_hash
 from factory.ledger import claim_draft
+from factory.messenger import message_tag
 from factory.owner_terminal import OwnerTerminalRequired, approve_in_terminal, confirm
 from factory.paths import REPO_ROOT
 from factory.queue import list_items, write_item
@@ -223,6 +224,46 @@ class GateHardeningTests(SafetyCase):
             with self.subTest(change=change):
                 self.assertEqual(self.gate("A7", draft(**change)).passed, open_)
         self.assert_waits(faq(self.root, drafted_at=ago(25)))
+
+    def test_owner_may_answer_for_seven_days_once_meta_approved_it(self) -> None:
+        def ago(hours: float) -> str:
+            return isoformat(now() - timedelta(hours=hours))
+
+        late = {"message_at": ago(100)}
+        self.assertIn("Human Agent", self.gate("A7", draft(**late)).reason)
+        self.assertFalse(self.gate("A7", draft(**late)).passed)
+        self.factory.setup_facebook("Page thử", human_agent_approved=True)
+        for change, open_, tag in (
+            ({"message_at": ago(23)}, True, None),
+            (late, True, "HUMAN_AGENT"),
+            ({**late, "channel_window_open": False}, True, "HUMAN_AGENT"),
+            ({"message_at": ago(167)}, True, "HUMAN_AGENT"),
+            ({"message_at": ago(169)}, False, None),
+            ({"drafted_at": ago(25)}, False, None),
+            ({"channel_window_open": False}, False, None),
+            ({**late, "channel_window_open": None}, False, None),
+            ({**late, "channel": "facebook_comment"}, True, None),
+        ):
+            with self.subTest(change=change):
+                item = draft(**change)
+                self.assertEqual((self.gate("A7", item).passed, message_tag(self.root, item)), (open_, tag))
+
+    def test_late_reply_is_never_automatic_and_the_owner_is_told(self) -> None:
+        self.factory.setup_facebook("Page thử", human_agent_approved=True)
+        item = faq(self.root, message_at=isoformat(now() - timedelta(hours=30)))
+        result = self.factory.send(item)
+        self.assertEqual((result.allowed, result.lane), (False, "owner"))
+        self.assertIn("người thật", result.reason)
+        self.assertIn("Human Agent", render_queue(self.root))
+        approve(self.root, item)
+        self.assertEqual(self.factory.send(item).lane, "owner")
+        sent = [event for event in read_events(self.root) if event["kind"] == "send"]
+        self.assertEqual([event["message_tag"] for event in sent], ["HUMAN_AGENT"])
+
+    def test_naming_the_page_again_keeps_metas_approval_for_that_page_only(self) -> None:
+        self.factory.setup_facebook("Page thử", human_agent_approved=True)
+        self.assertTrue(self.factory.setup_facebook("Page thử")["human_agent_approved"])
+        self.assertFalse(self.factory.setup_facebook("Page khác")["human_agent_approved"])
 
     def test_draft_cannot_vouch_for_itself(self) -> None:
         item = draft(inbound_text="Bị dị ứng, mở cửa mấy giờ?", checker_id="x", checker_pass=True)

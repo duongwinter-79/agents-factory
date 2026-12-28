@@ -215,7 +215,17 @@ Tài liệu tham khảo:
 
 Page là trang Facebook của doanh nghiệp bạn, còn Messenger là nơi khách nhắn tin cho Page.
 
-Meta chỉ cho phép Page trả lời những người đã nhắn tin trước. Thông thường, bạn có 24 giờ để trả lời. Nếu khách nhắn từ quảng cáo Click-to-Messenger, thời hạn này có thể kéo dài đến 7 ngày.
+Meta chỉ cho phép Page trả lời những người đã nhắn tin trước. Thời hạn được tính từ tin nhắn cuối của khách, và tính lại mỗi khi khách nhắn thêm:
+
+- **Trong 24 giờ:** trả lời bình thường, kể cả tự động.
+- **Sau 24 giờ, đến hết 7 ngày:** chỉ người thật được trả lời, và ứng dụng phải được Meta duyệt quyền **Human Agent**. Câu trả lời phải đúng điều khách hỏi, không được gửi tự động.
+- **Sau 7 ngày:** không trả lời được nữa, cho đến khi khách nhắn lại.
+
+Nếu khách nhắn từ quảng cáo Click-to-Messenger, thời hạn thông thường cũng có thể dài hơn 24 giờ. Trợ lý chưa tính trường hợp này.
+
+Để xin quyền Human Agent, hãy mở App Dashboard, vào **App Review**, chọn **Permissions and Features** rồi tìm **Human Agent**. Khi Meta đã duyệt, bạn gõ `/setup facebook` và cho Trợ lý biết. Trước đó, Trợ lý giữ giới hạn 24 giờ. Khi dán tin nhắn cũ hơn 24 giờ, hãy ghi thêm dòng `Thời gian: 2026-12-28T09:30` để Trợ lý biết khách nhắn lúc nào.
+
+> **Chưa kiểm chứng:** tài liệu của Meta cấm dùng quyền này cho tin nhắn tự động, nhưng chưa nói rõ về câu trả lời do phần mềm soạn sẵn rồi được người thật đọc và duyệt. Hãy mô tả đúng cách làm này khi nộp App Review.
 
 ### 3.1 Hai cách nhận tin nhắn
 

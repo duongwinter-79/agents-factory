@@ -65,6 +65,7 @@ Nếu chủ chưa có câu trả lời, hãy dừng ở đây và ghi nhận r�
 ## Facebook
 
 - Hỏi tên Page nếu chủ muốn khai báo. Không xin Page access token trong khung chat.
+- Mặc định, câu trả lời trên Messenger phải gửi trong 24 giờ. Chỉ khi chủ nói rõ Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, hãy chạy `.claude/run-factory setup-facebook --page <tên Page> --human-agent-approved`. Khi đó, câu trả lời chủ tự duyệt được gửi đến hết 7 ngày. Không tự đoán là đã được duyệt.
 - Giải thích rằng khi chưa kết nối, Trợ lý chưa nhận được tin nhắn và chưa soạn được câu trả lời cho khách.
 - Theo kế hoạch, Trợ lý sẽ kiểm tra tin mới từ Meta mỗi 15 phút khi máy đang bật, nhưng phần này chưa được xây dựng. Đừng nói với chủ rằng máy tính cá nhân không nhận được tin.
 - Không thiết lập webhook và không làm phần Instagram.

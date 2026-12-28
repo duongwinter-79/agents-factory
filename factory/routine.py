@@ -6,6 +6,7 @@ from factory.classify import classify, is_plain_question
 from factory.facts import FAQ, fact_lines, render_faq
 from factory.gates import detect_injection
 from factory.ledger import already_answered
+from factory.messenger import message_tag
 from factory.received import was_received
 
 
@@ -28,6 +29,8 @@ def why_not_routine(root: Path, draft: dict) -> str | None:
         return "câu trả lời không khớp với mẫu và thông tin hiện tại"
     if not was_received(root, draft):
         return "không tìm thấy tin nhắn gốc của khách trong cuộc trò chuyện này"
+    if message_tag(root, draft):
+        return "đã quá 24 giờ, và Meta chỉ cho người thật trả lời sau thời hạn này"
     if already_answered(root, draft):
         return "khách gửi lại một câu đã được trả lời"
     return None
