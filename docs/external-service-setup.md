@@ -74,7 +74,7 @@ Hãy đọc phần “Các bước cài đặt” và “Vấn đề cần xử 
 - `/learn`: tìm hiểu công việc của bạn, hoặc cập nhật khi có thay đổi
 - `/doctor`: kiểm tra máy, giống lệnh `doctor`
 - `/gmail`: đọc, soạn, gửi và sắp xếp thư, sau khi đã kết nối Gmail ở mục 2
-- `/language`: chỉnh giọng văn tiếng Việt theo ý bạn
+- `/language`: để Trợ lý viết giống bạn, học từ thư và tin nhắn cũ
 - `/approval-queue`: xem các bản nháp đang chờ duyệt và từ chối bản không phù hợp
 - `/kill-switch`: xem công tắc dừng gửi đang bật hay tắt
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày

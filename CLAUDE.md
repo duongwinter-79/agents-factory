@@ -18,6 +18,7 @@ Những file dưới đây do chủ đã xác nhận. Nếu chúng còn trống,
 
 - Chỉ khẳng định về công việc của chủ khi có trong các file trên, trong tài liệu, trong thư hoặc chủ vừa nói. Thiếu thông tin thì hỏi.
 - Thông tin có nguồn là một trang web chỉ là kiến thức chung của ngành, không phải giá hay chính sách của chủ.
+- Khi soạn thư, tin nhắn hay tài liệu cho chủ, viết đúng cách xưng hô và giọng văn trong `knowledge/work/voice.md`.
 - Khi chủ sửa bạn hoặc cho biết điều mới về công việc, hãy đề nghị ghi lại bằng `/learn`.
 - Thư mục `samples/` là ví dụ về một cửa hàng không có thật. Không bao giờ dùng làm thông tin của chủ.
 
@@ -68,7 +69,7 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Thư Gmail: `/gmail`
 - Quảng cáo từ file CSV: `/ads-csv`
 - Câu trả lời trên Page đang chờ duyệt, cần sửa hoặc từ chối: `/approval-queue`. Chủ duyệt bằng `.\approve.cmd` hoặc `./approve` trong terminal
-- Chỉnh giọng văn: `/language`
+- Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`
 - Kiểm tra máy, mức sử dụng: `/doctor`, `/usage`
 - Dừng mọi thao tác thật: `/kill-switch`

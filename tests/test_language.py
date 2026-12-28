@@ -4,10 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from factory import learning
 from factory.app import Factory
 from factory.doctor import run_doctor
 from factory.language import load_corrections, load_style
-from factory.paths import REPO_ROOT
+from factory.paths import REPO_ROOT, WORK
 from tests.helpers import make_root, saved
 
 
@@ -76,6 +77,22 @@ class LanguageSkillTests(unittest.TestCase):
         prices = (self.root / "knowledge" / "prices.md").read_text(encoding="utf-8")
         self.assertIn("200.000 đồng", prices)
         self.assertNotIn("250.000 đồng", prices)
+
+    def test_style_learned_from_old_messages_is_saved_where_every_conversation_reads_it(self) -> None:
+        skill = (REPO_ROOT / ".claude" / "skills" / "language" / "SKILL.md").read_text(encoding="utf-8")
+        examples = [line.strip() for line in skill.splitlines() if learning.FACT_RE.match(line.strip())]
+        self.assertEqual(len(examples), 2)
+        folder = learning.begin(self.root)
+        with (folder / "voice.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n".join([*examples, "- Hay viết “dạ” [nguồn: chủ, tin nhắn đã dán, 12/2026]"]) + "\n")
+        saved_to = self.root / WORK / "voice.md"
+        with self.assertRaisesRegex(ValueError, "guidelines.md"):
+            learning.accept(self.root)
+        self.assertFalse(saved_to.exists())
+        (folder / "guidelines.md").write_text("# Hướng dẫn\n", encoding="utf-8")
+        learning.accept(self.root)
+        self.assertEqual([one["kind"] for one in learning.read_lines(saved_to)], ["fact"] * 3)
+        self.assertIn(f"@{WORK}/voice.md", (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
 
     def test_damaged_style_file_blocks_replies_and_is_not_overwritten(self) -> None:
         path = self.root / "language" / "style.json"

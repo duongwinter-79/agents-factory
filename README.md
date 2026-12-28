@@ -142,7 +142,7 @@ File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi p
 - `/learn`: tìm hiểu công việc của bạn, tóm tắt lại và cho biết đã đủ hiểu biết chưa
 - `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
 - `/gmail`: đọc, soạn, gửi và sắp xếp thư
-- `/language`: học giọng văn tiếng Việt của bạn
+- `/language`: học cách viết của bạn từ thư và tin nhắn cũ, hoặc từ câu trả lời của bạn. Bạn xem và xác nhận trước khi Trợ lý lưu
 - `/ads-csv`: phân tích file CSV trong `ads/`
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày
 - `/approval-queue`: xem hàng chờ và từ chối bản nháp không phù hợp; muốn duyệt thì dùng lệnh `approve`

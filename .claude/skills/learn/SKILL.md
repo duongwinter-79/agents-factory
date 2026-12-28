@@ -31,7 +31,7 @@ Mục đích: hiểu công việc của chủ đủ để làm việc thật, b�
 
 ## 3. Xem thư, nếu đã kết nối Gmail
 
-Hỏi chủ trước. Nếu đồng ý, tìm `in:sent newer_than:90d`, đọc khoảng 10 chuỗi thư khác người nhận. Mục đích là biết chủ hay viết cho ai, về việc gì, xưng hô ra sao. Ghi lại quy luật chung, không chép nội dung riêng tư.
+Hỏi chủ trước. Nếu đồng ý, tìm `in:sent newer_than:90d`, đọc khoảng 10 chuỗi thư khác người nhận. Mục đích là biết chủ hay viết cho ai, về việc gì, xưng hô ra sao. Nếu chủ muốn Trợ lý viết giống mình, làm kỹ hơn theo phần “Học từ thư và tin nhắn cũ của chủ” trong `/language`. Ghi lại quy luật chung, không chép nội dung riêng tư.
 
 ## 4. Tìm trên Internet
 
