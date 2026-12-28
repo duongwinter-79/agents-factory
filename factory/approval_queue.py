@@ -153,6 +153,8 @@ def record_decision(
         failed = [gate.gate for gate in review.gates if not gate.passed]
         if failed:
             raise PermissionError("Bản nháp chưa qua các bước kiểm tra: " + ", ".join(failed))
+    elif review.item.get("status") == "sent":
+        raise PermissionError("Bản này đã được gửi, nên không từ chối được nữa.")
     decision = "approve" if approve else "reject"
     record = {"draft_id": item_id, "decision": decision, "actor": "owner", "at": isoformat()}
     if review.draft is not None:

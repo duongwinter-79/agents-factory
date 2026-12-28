@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.allowlist import ToolDenied, check_tool
-from factory.approval import approval_matches, load_approval, retire_approval
+from factory.approval import approval_matches, load_approval, retire_approval, was_rejected
 from factory.audit import append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
 from factory.gates import gates_as_dict, gates_passed, run_gates
@@ -121,6 +121,9 @@ def attempt_send(
         return refuse(str(exc))
     if already_sent(root, digest):
         return refuse("bản này đã được gửi, nên không gửi lại")
+    rejected, rejected_before = was_rejected(root, item_id, digest)
+    if rejected:
+        return refuse("chủ đã từ chối bản này")
 
     gate_results = run_gates(root, draft)
     gate_map = gates_as_dict(gate_results)
@@ -133,7 +136,7 @@ def attempt_send(
         auto_sends_today=max(count_auto_sends(root, today), count_auto_slots(root, today)),
         cap_blocked=cap_blocked,
         gates_ok=ok,
-        not_routine=why_not_routine(root, draft),
+        not_routine="chủ đã từ chối một bản trước đó của tin này" if rejected_before else why_not_routine(root, draft),
     )
     if state.kill_switch_on:
         return refuse("kill switch đang bật", lane, gate_map)

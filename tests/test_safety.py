@@ -258,6 +258,30 @@ class ApprovalTests(SafetyCase):
         self.factory.reject(item["id"])
         self.assertFalse(self.factory.send(item).allowed)
 
+    def test_rejected_draft_is_never_sent_or_queued_again(self) -> None:
+        for mode in ("production", "development"):
+            with self.subTest(mode=mode):
+                (self.root / "state" / "mode").write_text(mode, encoding="utf-8")
+                item = faq(self.root, id=mode, thread_id=mode)
+                write_item(self.root, {**item, "status": "waiting_owner"})
+                self.factory.reject(mode)
+                self.assertEqual(self.factory.send(item).reason, "chủ đã từ chối bản này")
+                self.assertEqual({one["id"]: one["status"] for one in list_items(self.root)}[mode], "rejected")
+
+    def test_new_version_of_a_rejected_draft_waits_for_the_owner(self) -> None:
+        (self.root / "state" / "mode").write_text("production", encoding="utf-8")
+        write_item(self.root, {**faq(self.root, body="Bản cũ"), "status": "waiting_owner"})
+        self.factory.reject(faq(self.root)["id"])
+        self.assert_waits(faq(self.root))
+
+    def test_sent_draft_cannot_be_rejected(self) -> None:
+        item = draft()
+        approve(self.root, item)
+        self.assertTrue(self.factory.send(item).allowed)
+        with self.assertRaises(PermissionError):
+            self.factory.reject(item["id"])
+        self.assertEqual(list_items(self.root)[0]["status"], "sent")
+
     def test_queue_shows_the_whole_message_safely(self) -> None:
         item = draft(inbound_text="Shop mở cửa mấy giờ?\x1b[2J\u202e")
         write_item(self.root, {**item, "status": "waiting_owner"})
