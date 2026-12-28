@@ -13,7 +13,7 @@ from factory.ledger import claimed_drafts, count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
 from factory.queue import damaged_note, is_overdue, list_items
-from factory.state import load_state
+from factory.state import limits_note, load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
 from factory.usage_notice import write_usage_notice
 
@@ -119,6 +119,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         "",
         "## Hạn mức trong ngày",
         f"- Số câu trả lời tự động còn lại: {remaining}/{state.limits.auto_reply_daily_cap}",
+        *([f"- {note}"] if (note := limits_note(state.limits)) else []),
     ]
 
     lines += ["", "## Đã gửi sau khi bạn duyệt"]

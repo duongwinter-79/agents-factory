@@ -5,7 +5,7 @@ from pathlib import Path
 from factory.clock import report_day, today_iso
 from factory.paths import REPORTS
 from factory.state import load_state
-from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
+from factory.usage import TOKENS_NOT_MEASURED, latest_percents, load_usage, measured_rounds, suggest_cap, tokens_today
 
 
 def render_usage_notice(root: Path, day: str | None = None) -> str:
@@ -40,6 +40,8 @@ def render_usage_notice(root: Path, day: str | None = None) -> str:
     else:
         if state.limits.token_cap is not None:
             lines.append(f"- Giới hạn token bạn đã đặt: {state.limits.token_cap}")
+            if not measured_rounds(root):
+                lines.append(f"- {TOKENS_NOT_MEASURED}.")
         if state.limits.usage_percent_cap is not None:
             lines.append(f"- Giới hạn mức sử dụng bạn đã đặt: {state.limits.usage_percent_cap}%")
     if suggestion is None:
@@ -51,6 +53,8 @@ def render_usage_notice(root: Path, day: str | None = None) -> str:
     lines.append(f"- Số lần chạy được ghi nhận hôm nay: {len(runs)}")
     lines += [
         "",
+        "Hiện chưa có phần nào tự ghi số token sau mỗi lần chạy, nên mục token và giới hạn đề xuất thường để trống. "
+        "Trợ lý chỉ đọc được phần trăm hạn mức, khi bạn đã bật `statusLine` theo `docs/safety-model.md`.",
         "Trợ lý không đọc được số token còn lại của gói Pro và không quy đổi mức sử dụng ra tiền.",
     ]
     lines.append("")

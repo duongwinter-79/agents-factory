@@ -594,6 +594,22 @@ class UsageShapeTests(SafetyCase):
         self.record(85, 3600)
         self.assert_waits(faq(self.root, number=3))
 
+    def test_token_cap_without_a_token_count_explains_itself(self) -> None:
+        path = self.root / "state" / "limits.json"
+        path.write_text('{"auto_reply_daily_cap": 30, "token_cap": 1000}', encoding="utf-8")
+        result = self.factory.send(faq(self.root))
+        self.assertFalse(result.allowed)
+        self.assertIn("usage_percent_cap", result.reason)
+        self.assertIn("usage_percent_cap", self.factory.usage_report())
+
+    def test_missing_limits_file_is_mentioned(self) -> None:
+        def shown() -> str:
+            return self.factory.report().read_text(encoding="utf-8") + "\n".join(self.factory.doctor()["missing"])
+
+        self.assertNotIn("state/limits.json", shown())
+        (self.root / "state" / "limits.json").unlink()
+        self.assertEqual(shown().count("Không có file state/limits.json"), 2)
+
     def test_reading_from_a_finished_window_is_not_used(self) -> None:
         self.record(10, -1)
         self.assertIsNone(latest_percents(self.root)["five_hour_percent"])

@@ -8,6 +8,11 @@ from factory.paths import USAGE_FILE
 from factory.state import Limits
 
 SUGGEST_AFTER_ROUNDS = 3
+# Nothing feeds record_run() yet: Claude Code sends the status line percentages, not tokens per run.
+TOKENS_NOT_MEASURED = (
+    "Trợ lý chưa đo được số token, nên khi đặt token_cap, mọi câu trả lời đều phải chờ bạn duyệt. "
+    "Hãy dùng usage_percent_cap thay cho token_cap"
+)
 
 
 def usage_path(root: Path) -> Path:
@@ -175,6 +180,8 @@ def cap_blocks_auto(root: Path, limits: Limits) -> tuple[bool, str | None]:
         return False, None
     tokens, unread = tokens_today(root)
     percents = latest_percents(root)
+    if limits.token_cap is not None and not measured_rounds(root):
+        return True, f"không đọc được mức sử dụng (usage not read). {TOKENS_NOT_MEASURED}"
     if limits.token_cap is not None:
         if tokens is None or unread:
             return True, "không đọc được mức sử dụng (usage not read)"

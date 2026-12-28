@@ -15,7 +15,7 @@ Skill ghi kết quả vào `reports/daily/YYYY-MM-DD-usage.md` rồi tóm tắt 
 ## Nội dung cần báo cho chủ
 
 - Phần trăm hạn mức 5 giờ và hạn mức tuần đã dùng. Nếu không đọc được, ghi `usage not read`.
-- Số token đo được trong ngày, nếu Claude Code có cung cấp.
+- Số token đo được trong ngày. Hiện chưa có phần nào tự ghi số này, nên thường là `usage not read`.
 - Giới hạn token/usage hiện tại. Mặc định là chưa đặt.
 - Đề xuất giới hạn, khi đã có số liệu thật từ vài lần chạy. Chủ là người quyết định đặt hay thay đổi.
 

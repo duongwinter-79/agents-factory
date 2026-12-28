@@ -68,3 +68,5 @@ Claude Code cung cấp phần trăm hạn mức 5 giờ và 7 ngày thông qua `
 ```
 
 Thiết lập này sẽ thay thế thanh trạng thái (status line) bạn đang dùng trong thư mục của Trợ lý. Số liệu chỉ có với các gói Pro, Max hoặc Ultra, và chỉ xuất hiện sau câu trả lời đầu tiên của phiên. Khi chưa có số liệu, Trợ lý ghi `usage not read`.
+
+Trợ lý chưa đo được số token của từng lần chạy. Nếu muốn đặt giới hạn trong `state/limits.json`, hãy dùng `usage_percent_cap`. Nếu đặt `token_cap`, mọi câu trả lời đều phải chờ bạn duyệt. Nếu xóa file này, các giới hạn trở về mặc định, và báo cáo ngày sẽ nhắc bạn.
