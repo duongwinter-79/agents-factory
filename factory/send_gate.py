@@ -7,6 +7,7 @@ from factory.allowlist import ToolDenied, check_tool
 from factory.approval import approval_matches, load_approval, retire_approval, was_rejected
 from factory.audit import append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
+from factory.facts import template_version
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
 from factory.lanes import CAP_REACHED, classify_lane
@@ -83,6 +84,7 @@ def _send(
             "lane": lane,
             "source": draft.get("channel"),
             "draft_hash": draft_hash(draft),
+            "template_version": template_version(root, draft),
             "gates": gates,
             **decision,
             "usage": usage_note,

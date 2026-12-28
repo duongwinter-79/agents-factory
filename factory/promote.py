@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.audit import append_event, read_events
-from factory.facts import FACT_FILES, FAQ, render_faq
+from factory.facts import FACT_FILES, FAQ, current_template_version, render_faq
 from factory.knowledge import list_knowledge_files, still_sample
 from factory.labels import PROMOTION_CHECKS, label
 from factory.lanes import OWNER_ONLY_CHANNELS
@@ -39,9 +39,19 @@ def _gates_ok(event: dict) -> bool:
     )
 
 
+def _since_last_failure(events: list[dict]) -> list[dict]:
+    """A wrong reply or a skipped check sends the system back to development. What came before proves nothing now."""
+    failed = [
+        index
+        for index, event in enumerate(events)
+        if event.get("kind") == "mode_change" and event.get("actor") in {"sample_review", "gate_error"}
+    ]
+    return events[failed[-1] + 1 :] if failed else events
+
+
 def check_promotion(root: Path) -> dict:
     state = load_state(root)
-    events = read_events(root)
+    events = _since_last_failure(read_events(root))
     sent = _sent(events)
     development_owner_sends = [
         event
@@ -68,6 +78,13 @@ def check_promotion(root: Path) -> dict:
     auto_types = state.lane_config.auto_types
     # Replies on a channel that never sends by itself say nothing about the ones that will.
     evidence = [event for event in development_owner_sends if event.get("source") not in OWNER_ONLY_CHANNELS]
+    # An FAQ reply counts only if the owner saw it in the wording that would be sent now.
+    evidence = [
+        event
+        for event in evidence
+        if event.get("draft_kind") not in FAQ
+        or event.get("template_version") == current_template_version(root, event["draft_kind"])
+    ]
     supervised = {event.get("draft_hash") for event in evidence if event.get("draft_hash")}
     tried_kinds = {event.get("draft_kind") for event in evidence}
     template_problems = [

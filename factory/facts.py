@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from factory.hashutil import digest
 from factory.knowledge import read_knowledge, still_sample
 
 # kind: (template id, fact file, placeholder the template must contain)
@@ -47,6 +48,21 @@ def sample_problem(root: Path, relative: str) -> str | None:
         f"File {relative} vẫn là thông tin của cửa hàng mẫu. Hãy thay bằng thông tin thật của bạn, "
         "hoặc xóa chữ “mẫu” trong file nếu thông tin đã đúng."
     )
+
+
+def template_version(root: Path, draft: dict) -> str | None:
+    """Which template wording this draft is, or None when its body is not the current template plus facts."""
+    kind = str(draft.get("kind") or "")
+    if kind not in FAQ:
+        return None
+    reply = render_faq(root, kind)
+    if not reply.body or (draft.get("template_id"), draft.get("body")) != (reply.template_id, reply.body):
+        return None
+    return current_template_version(root, kind)
+
+
+def current_template_version(root: Path, kind: str) -> str:
+    return digest(_read(root, template_file(FAQ[kind][0])).split())
 
 
 def render_faq(root: Path, kind: str) -> FaqReply:

@@ -82,6 +82,42 @@ class PromotionTests(unittest.TestCase):
                 _seed_promotion_evidence(root, **kwargs)
                 self.assertEqual(Factory(root).promotion_check()["missing"], [check])
 
+    def test_evidence_from_before_a_wrong_reply_does_not_count(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        factory = Factory(root)
+        factory.promote()
+        factory.review_sample("auto-1", wrong=True)
+        check = factory.promotion_check()
+        self.assertFalse(check["ready"])
+        self.assertEqual(check["supervised_sends"], 0)
+        with self.assertRaises(PermissionError):
+            factory.promote()
+
+    def test_new_template_wording_needs_new_evidence(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        hours = root / "knowledge" / "hours.md"
+        hours.write_text("- Mỗi ngày: 10:00–19:00\n", encoding="utf-8")
+        self.assertTrue(Factory(root).promotion_check()["ready"], "new facts in seen wording are fine")
+        template = root / "knowledge" / "templates" / "faq-hours.md"
+        template.write_text("Câu mới chưa ai duyệt: {{hours}} nhé bạn.", encoding="utf-8")
+        self.assertIn("every_auto_type_tried", Factory(root).promotion_check()["missing"])
+
+    def test_reply_edited_by_the_owner_is_not_evidence_for_the_template(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="off")
+        item = faq(root, body="Chào bạn, mình sẽ trả lời sau nhé.", claims=[], sources=["inbound"])
+        approve(root, item)
+        self.assertTrue(Factory(root).send(item).allowed)
+        self.assertEqual(Factory(root).promotion_check()["supervised_sends"], 0)
+
+    def test_unapproved_send_in_the_log_blocks_promote(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        gates = {f"A{n}": {"passed": True} for n in range(1, 8)}
+        append_event(root, {"kind": "send", "id": "x", "lane": "owner", "result": "sent_fake", "gates": gates})
+        self.assertEqual(Factory(root).promotion_check()["missing"], ["supervised_development_send"])
+
     def test_sample_facts_block_promote(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         _seed_promotion_evidence(root)

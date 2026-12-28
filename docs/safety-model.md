@@ -45,7 +45,7 @@ Vì vậy, trước khi gửi tin thật, token của Page phải được giao 
 
 Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
 
-- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần.
+- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn, và mỗi loại câu trả lời tự động đã được thử ít nhất một lần. Chỉ tính những lần gửi đúng với câu trả lời mẫu hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
 - Giờ mở cửa, giá và địa chỉ là thông tin thật, không còn là dữ liệu mẫu.
 - Câu trả lời mẫu có chỗ để điền thông tin, và các file cấu hình không có lỗi.
 - Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.
