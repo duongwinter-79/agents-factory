@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.classify import MAX_FAQ_WORDS, classify, unfamiliar_words
+from factory.classify import classify, is_plain_question
 from factory.facts import FAQ, fact_lines, render_faq
 from factory.gates import detect_injection
 from factory.ledger import already_answered
-from factory.textnorm import words
 
 
 def why_not_routine(root: Path, draft: dict) -> str | None:
@@ -19,9 +18,8 @@ def why_not_routine(root: Path, draft: dict) -> str | None:
         return "tin nhắn của khách có chứa mệnh lệnh dành cho Trợ lý"
     if classify(inbound) != kind:
         return "khách không chỉ hỏi đúng một câu hỏi thường gặp này"
-    unfamiliar = unfamiliar_words(kind, inbound, " ".join(fact_lines(root, FAQ[kind][1])))
-    if unfamiliar or len(words(inbound)) > MAX_FAQ_WORDS:
-        return "tin nhắn của khách có nội dung khác ngoài câu hỏi thường gặp: " + ", ".join(unfamiliar[:5] or ["tin nhắn quá dài"])
+    if not is_plain_question(kind, inbound, " ".join(fact_lines(root, FAQ[kind][1]))):
+        return "tin nhắn của khách có nội dung khác ngoài câu hỏi thường gặp"
     expected = render_faq(root, kind)
     if expected.problem:
         return expected.problem

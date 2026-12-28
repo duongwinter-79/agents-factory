@@ -6,12 +6,12 @@ Trang này giải thích những rủi ro Trợ lý đã ngăn được và nh�
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
-- Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
+- Khách chỉ hỏi đúng một câu về giờ mở cửa, giá hoặc địa chỉ. Nếu tin nhắn có từ lạ, có số, có ý phủ định hoặc có thêm ý khác, Trợ lý sẽ chờ bạn duyệt chứ không tự đoán.
 - Câu trả lời giống hệt mẫu đã duyệt, kèm thông tin hiện có trong `knowledge/`. Câu đã được chỉnh theo `/language` vẫn phải chờ duyệt. Nếu muốn câu đó được gửi tự động, bạn hãy sửa trực tiếp câu trả lời mẫu.
 - Tin nhắn đó chưa được trả lời, và Trợ lý chưa dùng hết số câu trả lời tự động trong ngày.
 - Các file cấu hình đọc được bình thường.
 
-Những từ Trợ lý coi là quen thuộc nằm trong danh sách `FILLER` ở file `factory/classify.py`. Danh sách này còn ngắn, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
+Sau khi bỏ lời chào và những cụm từ có trong thông tin của bạn (như tên gói), phần còn lại của tin nhắn phải khớp trọn vẹn với một mẫu câu hỏi trong `QUESTIONS` hoặc `TOPICS` ở file `factory/classify.py`. Các mẫu này còn ít, nên thời gian đầu sẽ có nhiều tin phải chờ bạn duyệt.
 
 Hiện chưa có mô hình AI nào tham gia soạn hay kiểm tra câu trả lời. Bước kiểm tra A5 chỉ đọc lại tin gốc theo các quy tắc cố định, không thay thế được một người kiểm tra thứ hai. Trợ lý cũng chưa kiểm tra được giá viết bằng chữ, chẳng hạn “hai trăm nghìn”. Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
 

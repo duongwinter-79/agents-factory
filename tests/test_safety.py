@@ -101,6 +101,47 @@ class RoutineReplyTests(SafetyCase):
                 with self.subTest(text=text, kind=kind):
                     self.assert_waits(faq(self.root, kind, inbound_text=text))
 
+    def test_complaints_built_from_faq_words_wait(self) -> None:
+        for kind, texts in {
+            "faq_hours": (
+                "Mình đến shop không mở cửa", "Shop không mở cửa à?", "Đến mấy giờ shop cũng không mở cửa",
+                "Giờ làm việc như vậy à", "Shop mở cửa chưa?", "den shop khong mo cua",
+            ),
+            "faq_price": (
+                "Giá không như shop báo", "Giá thế à?", "Báo giá không làm được", "Mình không muốn biết giá", "gia the a",
+                "Gói nâng cao giá sao cao thế", "goi nang cao gia sao cao the",
+            ),
+            "faq_address": (
+                "lam dich vu co dau khong, shop o dau", "Không có shop ở địa chỉ này", "Đến địa chỉ không có shop nào",
+                "Không biết shop làm việc ở đâu",
+            ),
+        }.items():
+            for number, text in enumerate(texts):
+                with self.subTest(text=text):
+                    self.assert_waits(faq(self.root, kind, number, inbound_text=text))
+
+    def test_negation_in_a_fact_does_not_make_it_harmless(self) -> None:
+        path = self.root / "knowledge" / "hours.md"
+        path.write_text("- Mỗi ngày: 09:00–18:00, không nghỉ trưa, đến trễ vẫn nhận\n", encoding="utf-8")
+        self.assert_waits(faq(self.root, inbound_text="Mình đến shop không mở cửa"))
+
+    def test_common_ways_to_ask_are_sent(self) -> None:
+        for kind, texts in {
+            "faq_hours": (
+                "Cửa hàng mở cửa từ mấy giờ đến mấy giờ ạ?", "Dạ cho em hỏi giờ mở cửa ạ", "Chủ nhật shop mở cửa mấy giờ?",
+                "mấy giờ đóng cửa vậy shop", "Shop mở cửa mấy giờ, mấy giờ đóng cửa ạ",
+            ),
+            "faq_price": (
+                "Giá?", "Cho mình xin bảng giá với ạ", "Gói tư vấn cơ bản giá bao nhiêu?", "Gói tư vấn nâng cao giá bao nhiêu vậy?", "gia bao nhieu shop oi",
+                "Giá thế nào ạ",
+            ),
+            "faq_address": ("Cho em xin địa chỉ shop với", "Shop ở đâu ạ?", "dia chi shop o dau vay", "Cửa hàng nằm ở chỗ nào?"),
+        }.items():
+            for number, text in enumerate(texts):
+                with self.subTest(text=text):
+                    result = self.factory.send(faq(self.root, kind, number, inbound_text=text))
+                    self.assertEqual((result.allowed, result.lane), (True, "auto"), result.reason)
+
     def test_only_the_person_who_wrote_gets_a_reply(self) -> None:
         for change in (
             {"recipient": "khach-khac"},
