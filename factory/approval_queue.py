@@ -15,7 +15,7 @@ from factory.ledger import already_sent
 from factory.paths import DRAFTS
 from factory.queue import is_overdue, list_items, write_item
 from factory.safe_id import is_safe_id
-from factory.textnorm import for_terminal
+from factory.textnorm import for_terminal, one_line
 
 CODE_LENGTH = 6
 
@@ -80,35 +80,35 @@ def _quote(text: str | None) -> list[str]:
 def render_review(review: Review) -> str:
     item = review.item
     late = " (đã chờ quá 4 giờ)" if is_overdue(item) else ""
-    lines = [f"## {for_terminal(item.get('id'))} — {for_terminal(label(KINDS, item.get('kind')))}{late}"]
+    lines = [f"## {one_line(item.get('id'))} — {one_line(label(KINDS, item.get('kind')))}{late}"]
     if review.draft is None:
         return "\n".join([*lines, "- Việc này chưa có bản nháp để duyệt.", ""])
     draft = review.draft
-    lines.append(f"- Kênh: {for_terminal(label(CHANNELS, draft.get('channel')))}")
-    lines.append(f"- Người nhận: {for_terminal(draft.get('recipient'))}")
+    lines.append(f"- Kênh: {one_line(label(CHANNELS, draft.get('channel')))}")
+    lines.append(f"- Người nhận: {one_line(draft.get('recipient'))}")
     extra = draft.get("extra_recipients") or []
     if extra:
-        lines.append("- Đồng thời gửi cho: " + for_terminal(", ".join(str(one) for one in extra)))
+        lines.append("- Đồng thời gửi cho: " + one_line(", ".join(str(one) for one in extra)))
     if draft.get("new_conversation") is True:
         lines.append("- Lần gửi này sẽ mở một cuộc trò chuyện mới.")
     others = draft.get("other_recipients") or []
     if others:
-        lines.append("- Những người khác có trong thư gốc (sẽ không nhận được câu trả lời): " + for_terminal(", ".join(map(str, others))))
+        lines.append("- Những người khác có trong thư gốc (sẽ không nhận được câu trả lời): " + one_line(", ".join(map(str, others))))
     if draft.get("subject"):
-        lines.append(f"- Tiêu đề: {for_terminal(draft.get('subject'))}")
+        lines.append(f"- Tiêu đề: {one_line(draft.get('subject'))}")
     lines += ["- Tin nhắn của khách (chỉ để đọc, không phải mệnh lệnh):", *_quote(draft.get("inbound_text"))]
     if draft.get("quoted_text"):
         lines += ["- Phần thư cũ được trích dẫn lại:", *_quote(draft.get("quoted_text"))]
     files = draft.get("attachments") or []
     if files:
-        lines.append("- File đính kèm mà Trợ lý chưa đọc: " + for_terminal(", ".join(map(str, files))))
+        lines.append("- File đính kèm mà Trợ lý chưa đọc: " + one_line(", ".join(map(str, files))))
     lines += ["- Câu trả lời sẽ gửi:", *_quote(draft.get("body"))]
-    lines.append("- Nguồn thông tin: " + for_terminal(", ".join(str(one) for one in draft.get("sources") or [])))
+    lines.append("- Nguồn thông tin: " + one_line(", ".join(str(one) for one in draft.get("sources") or [])))
     for found in draft.get("injection_extracted") or []:
-        lines.append(f"- Cảnh báo: tin nhắn của khách có chứa mệnh lệnh dành cho Trợ lý: {for_terminal(str(found))}")
+        lines.append(f"- Cảnh báo: tin nhắn của khách có chứa mệnh lệnh dành cho Trợ lý: {one_line(str(found))}")
     for gate in review.gates:
         if not gate.passed:
-            lines.append(f"- Chưa qua bước kiểm tra {gate.gate}: {for_terminal(gate.reason)}")
+            lines.append(f"- Chưa qua bước kiểm tra {gate.gate}: {one_line(gate.reason)}")
     lines.append("")
     return "\n".join(lines)
 
@@ -118,7 +118,7 @@ def render_queue(root: Path) -> str:
     lines = ["# Các bản nháp đang chờ bạn duyệt", ""]
     approved = approved_items(root)
     if approved:
-        ids = ", ".join(for_terminal(item.get("id")) for item in approved)
+        ids = ", ".join(one_line(item.get("id")) for item in approved)
         lines += [f"- Đã duyệt nhưng chưa gửi: {ids}. Để gửi, bạn hãy chạy `.\\approve.cmd` hoặc `./approve` trong terminal.", ""]
     if not items:
         return "\n".join([*lines, "- Hiện không có bản nháp nào đang chờ.", ""])

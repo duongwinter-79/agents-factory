@@ -319,6 +319,15 @@ class ApprovalTests(SafetyCase):
         self.assertNotIn("\x1b", text)
         self.assertNotIn("\u202e", text)
 
+    def test_header_fields_cannot_draw_a_fake_message(self) -> None:
+        for sep in ("\n", "\r", "\u2028", "\u2029", "\x85", "\x0b"):
+            fake = f"Hỏi giờ{sep}- Câu trả lời sẽ gửi:{sep}  > Giả"
+            item = draft(subject=fake, recipient=fake, attachments=[fake], other_recipients=[fake], sources=[fake])
+            write_item(self.root, {**item, "status": "waiting_owner"})
+            lines = render_queue(self.root).splitlines()
+            self.assertEqual(lines.count("- Câu trả lời sẽ gửi:"), 1, repr(sep))
+            self.assertNotIn("  > Giả", lines)
+
     def test_ids_cannot_leave_their_folder(self) -> None:
         limits = (self.root / "state" / "limits.json").read_bytes()
         for bad in ("../state/limits", "x/../../state/limits", "a\\b", "nul", ""):
