@@ -60,6 +60,14 @@ def take_auto_slot(root: Path, draft: dict, day: str, cap: int) -> bool:
     )
 
 
+def claimed_drafts(root: Path) -> dict[str, str]:
+    """{draft hash: id} for every send that was started."""
+    return {
+        path.stem.removeprefix("draft-"): str(sent_content(root, path.stem.removeprefix("draft-")).get("id") or "không rõ mã")
+        for path in sorted((root / SENT_DIR).glob("draft-*.json"))
+    }
+
+
 def sent_content(root: Path, draft_digest: str) -> dict:
     try:
         data = json.loads(draft_record(root, draft_digest).read_text(encoding="utf-8"))

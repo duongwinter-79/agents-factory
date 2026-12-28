@@ -9,7 +9,7 @@ from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
 from factory.gmail import last_read_at
 from factory.labels import CONNECTIONS, ITEM_STATUS, KINDS, MODES, label
-from factory.ledger import count_auto_slots
+from factory.ledger import claimed_drafts, count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
 from factory.queue import damaged_note, is_overdue, list_items
@@ -53,7 +53,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     unread_runs = [run for run in usage_runs if run.get("usage") == "usage not read"]
 
     waiting = [item for item in items if item.get("status") in {None, "waiting_owner", "check_failed"}]
-    gate_errors = _gate_errors(all_events, state)
+    gate_errors = _gate_errors(all_events, state) + _interrupted_sends(root, all_events, items)
     unreadable = damaged_lines(root)
     if unreadable:
         gate_errors.append(f"Có {unreadable} dòng trong nhật ký logs/audit.jsonl không đọc được, nên báo cáo này có thể thiếu.")
@@ -267,6 +267,17 @@ def _gate_errors(events: list[dict], state) -> list[str]:
             if auto_count_by_day[day] > state.limits.auto_reply_daily_cap:
                 errors.append(f"Gửi tự động khi đã hết hạn mức trong ngày: {event.get('id')}")
     return errors
+
+
+def _interrupted_sends(root: Path, events: list[dict], items: list[dict]) -> list[str]:
+    """Started but never logged: nobody knows whether the customer got it. A no from the owner settles it."""
+    finished = {event.get("draft_hash") for event in events if event.get("kind") == "send"}
+    settled = {str(item.get("id")) for item in items if item.get("status") == "rejected"}
+    return [
+        f"Lần gửi bị gián đoạn, chưa rõ khách đã nhận được chưa: {item_id}. Hãy mở cuộc trò chuyện để kiểm tra."
+        for draft_digest, item_id in claimed_drafts(root).items()
+        if draft_digest not in finished and item_id not in settled
+    ]
 
 
 def write_daily_report(root: Path, day: str | None = None) -> Path:

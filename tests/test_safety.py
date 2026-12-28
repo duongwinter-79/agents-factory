@@ -391,6 +391,16 @@ class OwnerTerminalTests(SafetyCase):
         self.assertEqual(self.sent(), [])
         self.assertIn(self.item["id"], self.factory.queue_report())
 
+    def test_daily_report_names_an_interrupted_send_until_it_is_settled(self) -> None:
+        approve(self.root, self.item)
+        self.assertIn("Không có lỗi", self.factory.report().read_text(encoding="utf-8"))
+        claim_draft(self.root, self.item, draft_hash(self.item))
+        text = self.factory.report().read_text(encoding="utf-8")
+        self.assertIn(f"chưa rõ khách đã nhận được chưa: {self.item['id']}", text)
+        self.assertNotIn("Không có lỗi", text)
+        self.factory.reject(self.item["id"])
+        self.assertIn("Không có lỗi", self.factory.report().read_text(encoding="utf-8"))
+
     def test_interrupted_send_is_reported_and_not_repeated(self) -> None:
         approve(self.root, self.item)
         claim_draft(self.root, self.item, draft_hash(self.item))
