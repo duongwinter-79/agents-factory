@@ -24,8 +24,10 @@ def load_approval(root: Path, item_id: str) -> dict | None:
 
 
 def was_rejected(root: Path, item_id: str, draft_digest: str) -> tuple[bool, bool]:
-    """(this exact draft was rejected, some version of it was). A record without a hash covers every version."""
-    decision = load_approval(root, item_id) or {}
+    """(this exact draft was rejected, some version of it was or may have been). A record without a hash covers every version."""
+    decision = load_approval(root, item_id)
+    if decision is None:  # A decision that is there but unreadable may have been a no.
+        return False, approval_path(root, item_id).exists()
     if decision.get("decision") != "reject":
         return False, False
     return decision.get("draft_hash") in {None, draft_digest}, True

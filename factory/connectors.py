@@ -21,7 +21,7 @@ def load_connectors(root: Path) -> dict:
             continue
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):
             result[name] = {"status": "error"}
             continue
         if isinstance(data, dict):

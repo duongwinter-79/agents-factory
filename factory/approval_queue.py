@@ -13,7 +13,7 @@ from factory.hashutil import draft_hash
 from factory.labels import CHANNELS, KINDS, label
 from factory.ledger import already_sent
 from factory.paths import DRAFTS
-from factory.queue import is_overdue, list_items, write_item
+from factory.queue import damaged_note, is_overdue, list_items, write_item
 from factory.safe_id import is_safe_id
 from factory.textnorm import for_terminal, one_line
 
@@ -120,6 +120,9 @@ def render_queue(root: Path) -> str:
     if approved:
         ids = ", ".join(one_line(item.get("id")) for item in approved)
         lines += [f"- Đã duyệt nhưng chưa gửi: {ids}. Để gửi, bạn hãy chạy `.\\approve.cmd` hoặc `./approve` trong terminal.", ""]
+    damaged = damaged_note(root)
+    if damaged:
+        lines += [f"- {one_line(damaged)}", ""]
     if not items:
         return "\n".join([*lines, "- Hiện không có bản nháp nào đang chờ.", ""])
     lines += [render_review(review_item(root, str(item.get("id")))) for item in items]

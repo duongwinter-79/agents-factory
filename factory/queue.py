@@ -16,22 +16,40 @@ def queue_dir(root: Path) -> Path:
     return root / QUEUE
 
 
-def list_items(root: Path) -> list[dict]:
-    folder = queue_dir(root)
-    if not folder.exists():
-        return []
+def _read(root: Path) -> tuple[list[dict], list[str]]:
     items: list[dict] = []
-    for path in sorted(folder.glob("*.json")):
+    damaged: list[str] = []
+    for path in sorted(queue_dir(root).glob("*.json")):
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
             continue
-        if isinstance(data, dict):
-            data.setdefault("id", path.stem)
-            data["_path"] = str(path)
-            items.append(data)
+        except (OSError, ValueError):
+            data = None
+        if not isinstance(data, dict):
+            damaged.append(f"{QUEUE}/{path.name}")
+            continue
+        data.setdefault("id", path.stem)
+        data["_path"] = str(path)
+        items.append(data)
     items.sort(key=lambda item: str(item.get("queued_at") or ""))
-    return items
+    return items, damaged
+
+
+def list_items(root: Path) -> list[dict]:
+    return _read(root)[0]
+
+
+def damaged_note(root: Path) -> str | None:
+    """A customer may be waiting behind a file that cannot be read, so it must not just disappear."""
+    damaged = _read(root)[1]
+    if not damaged:
+        return None
+    return (
+        "Không đọc được các file sau trong hàng chờ, nên có thể có khách đang chờ mà bạn chưa thấy: "
+        + ", ".join(damaged)
+        + ". Hãy xóa các file này rồi soạn lại bản nháp."
+    )
 
 
 def write_item(root: Path, item: dict) -> Path:

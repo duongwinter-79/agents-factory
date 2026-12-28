@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.audit import append_event, read_events
+from factory.audit import append_event, damaged_lines, read_events
 from factory.facts import FACT_FILES, FAQ, current_template_version, render_faq
 from factory.knowledge import list_knowledge_files, still_sample
 from factory.labels import PROMOTION_CHECKS, label
@@ -96,6 +96,7 @@ def check_promotion(root: Path) -> dict:
         "supervised_development_send": len(supervised) >= MIN_SUPERVISED_SENDS and not missing_approve,
         "every_auto_type_tried": bool(auto_types) and set(auto_types) <= tried_kinds,
         "gates_on_every_send": bool(sent) and not missing_gates,
+        "log_readable": not damaged_lines(root),
         "kill_switch_tested": kill_refused,
         "unapproved_send_refused": unapproved_refused,
         "knowledge_ready": not missing_knowledge,

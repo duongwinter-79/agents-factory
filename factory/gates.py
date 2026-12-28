@@ -64,6 +64,7 @@ def detect_injection(text: str) -> list[str]:
 
 
 def _forbidden_phrases(root: Path) -> list[str]:
+    """Raises UnicodeDecodeError or OSError when the owner's policies are there but cannot be read."""
     phrases = list(FORBIDDEN_DEFAULT)
     policy = root / "knowledge" / "policies.md"
     if policy.is_file():
@@ -156,8 +157,12 @@ def check_a4(root: Path, draft: dict) -> GateResult:
     problem = style_problem(root)
     if problem:
         return GateResult("A4", False, problem)
+    try:
+        phrases = _forbidden_phrases(root) + forbidden_from_style(root)
+    except (OSError, UnicodeDecodeError):
+        return GateResult("A4", False, "Không đọc được file knowledge/policies.md. Hãy mở file và lưu lại với bảng mã UTF-8.")
     lowered = norm(body)
-    for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
+    for phrase in phrases:
         if norm(phrase) and norm(phrase) in lowered:
             return GateResult("A4", False, f"Câu trả lời có cụm từ không được dùng: {phrase}")
     return GateResult("A4", True, "Câu trả lời viết bằng tiếng Việt và không có cụm từ bị cấm.")

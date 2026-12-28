@@ -12,8 +12,10 @@ from pathlib import Path
 
 from factory.approval_queue import approved_items, record_decision, render_review, review_item, waiting_items
 from factory.ledger import already_sent
+from factory.queue import damaged_note
 from factory.send_gate import attempt_send
 from factory.state import load_state
+from factory.textnorm import one_line
 
 
 class OwnerTerminalRequired(PermissionError):
@@ -82,6 +84,9 @@ def send_approved(root: Path, stdout, item_id: str | None = None) -> None:
 def approve_in_terminal(root: Path, item_id: str | None = None, stdin=None, stdout=None) -> int:
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     _require_terminal(stdin, stdout, ".\\approve.cmd hoặc ./approve")
+    damaged = damaged_note(root)
+    if damaged:
+        print(one_line(damaged) + "\n", file=stdout)
     ids = [item_id] if item_id else [str(item.get("id")) for item in waiting_items(root)]
     if not ids:
         print("Hiện không có bản nháp nào đang chờ duyệt.", file=stdout)

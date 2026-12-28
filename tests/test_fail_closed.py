@@ -7,7 +7,7 @@ from pathlib import Path
 
 from factory.app import Factory
 from factory.allowlist import ToolDenied
-from factory.audit import append_event, count_auto_sends
+from factory.audit import append_event, count_auto_sends, read_events
 from factory.clock import today_iso
 from factory.state import load_state
 from tests.helpers import approve, draft, faq, make_root, own_knowledge
@@ -234,6 +234,59 @@ class AutoLaneTests(unittest.TestCase):
         approve(root, item)
         result = Factory(root).send({**item, "channel_window_open": False})
         self.assertFalse(result.allowed)
+
+class DamagedFileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(Path(self._tmp.name), mode="development", kill="off")
+        self.factory = Factory(self.root)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_one_bad_line_in_the_log_costs_one_line(self) -> None:
+        item = draft()
+        approve(self.root, item)
+        self.assertTrue(self.factory.send(item).allowed)
+        with (self.root / "logs" / "audit.jsonl").open("ab") as handle:
+            handle.write(b'{"kind": "send", "id": "\xff"}\n')
+        append_event(self.root, {"kind": "note", "result": "a\u2028b"})
+        self.assertEqual([event["kind"] for event in read_events(self.root)][-2:], ["send", "note"])
+        self.assertFalse(self.factory.send(item).allowed)
+        self.assertIn("1 dòng trong nhật ký", self.factory.report().read_text(encoding="utf-8"))
+        self.assertIn("log_readable", self.factory.promotion_check()["missing"])
+
+    def test_unreadable_policies_stop_the_reply_and_say_why(self) -> None:
+        item = draft()
+        approve(self.root, item)
+        (self.root / "knowledge" / "policies.md").write_bytes("Cấm: rẻ nhất".encode("utf-16"))
+        result = self.factory.send(item)
+        self.assertFalse(result.allowed)
+        self.assertIn("policies.md", result.gates["A4"]["reason"])
+        self.factory.report()
+
+    def test_unreadable_facts_do_not_crash_corrections(self) -> None:
+        self.factory.language_correct(before="Cảm ơn bạn", after="Cảm ơn bạn nhiều")
+        (self.root / "knowledge" / "hours.md").write_bytes("- 08:00".encode("utf-16"))
+        self.assertEqual(self.factory.language_apply("Cảm ơn bạn"), "Cảm ơn bạn")
+        with self.assertRaisesRegex(ValueError, "hours.md"):
+            self.factory.language_correct(before="Một câu", after="Hai câu")
+
+    def test_damaged_queue_file_is_named_to_the_owner(self) -> None:
+        (self.root / "queue").mkdir(exist_ok=True)
+        for name, content in (("a", b"{"), ("b", b"\xff\xfe"), ("c", b"[]")):
+            (self.root / "queue" / f"{name}.json").write_bytes(content)
+        for text in (self.factory.queue_report(), self.factory.report().read_text(encoding="utf-8")):
+            for name in "abc":
+                self.assertIn(f"queue/{name}.json", text)
+
+    def test_damaged_decision_never_sends_by_itself(self) -> None:
+        (self.root / "state" / "mode").write_text("production", encoding="utf-8")
+        item = draft()
+        path = Path(approve(self.root, item)["approval_path"])
+        path.write_bytes(b"{")
+        result = self.factory.send(item)
+        self.assertEqual((result.allowed, result.lane), (False, "owner"))
 
 
 if __name__ == "__main__":

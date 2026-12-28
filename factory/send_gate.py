@@ -138,7 +138,7 @@ def attempt_send(
         auto_sends_today=max(count_auto_sends(root, today), count_auto_slots(root, today)),
         cap_blocked=cap_blocked,
         gates_ok=ok,
-        not_routine="chủ đã từ chối một bản trước đó của tin này" if rejected_before else why_not_routine(root, draft),
+        not_routine="chủ đã từ chối một bản trước đó của tin này, hoặc file ghi quyết định bị lỗi" if rejected_before else why_not_routine(root, draft),
     )
     if state.kill_switch_on:
         return refuse("kill switch đang bật", lane, gate_map)

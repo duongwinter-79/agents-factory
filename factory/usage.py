@@ -20,12 +20,12 @@ def load_usage(root: Path) -> dict:
         return {"runs": []}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return {"runs": []}
     if not isinstance(data, dict):
         return {"runs": []}
-    if not isinstance(data.get("runs"), list):
-        data["runs"] = []
+    runs = data.get("runs")
+    data["runs"] = [run for run in runs if isinstance(run, dict)] if isinstance(runs, list) else []
     return data
 
 

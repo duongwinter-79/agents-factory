@@ -51,6 +51,7 @@ PROMOTION_CHECKS = {
     "supervised_development_send": "Đã gửi giả lập đủ số bản có duyệt",
     "every_auto_type_tried": "Đã thử mọi loại câu trả lời tự động",
     "gates_on_every_send": "Mọi lần gửi đều qua đủ các bước kiểm tra",
+    "log_readable": "Nhật ký không có dòng nào bị hỏng",
     "kill_switch_tested": "Đã thử gửi khi kill switch đang bật và bị từ chối",
     "unapproved_send_refused": "Đã thử gửi khi chưa duyệt và bị từ chối",
     "knowledge_ready": "Có đủ thông tin trong knowledge/",

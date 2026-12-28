@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from factory.clock import isoformat, today_iso
+from factory.files import read_json_lines
 from factory.paths import AUDIT_LOG
 from factory.redact import redact_record
 
@@ -23,25 +24,11 @@ def append_event(root: Path, event: dict) -> dict:
 
 
 def read_events(root: Path) -> list[dict]:
-    path = audit_path(root)
-    if not path.exists():
-        return []
-    events: list[dict] = []
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            item = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(item, dict):
-            events.append(item)
-    return events
+    return read_json_lines(audit_path(root))[0]
+
+
+def damaged_lines(root: Path) -> int:
+    return read_json_lines(audit_path(root))[1]
 
 
 def events_on(root: Path, day: str) -> list[dict]:

@@ -43,7 +43,7 @@ def knowledge_blob(root: Path) -> str:
     for relative in list_knowledge_files(root):
         try:
             parts.append(read_knowledge(root, relative))
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
     return "\n".join(parts)
 

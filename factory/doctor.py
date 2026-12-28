@@ -103,7 +103,7 @@ def _connector_secret_leak(root: Path) -> list[str]:
     for path in folder.glob("*.json"):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
             continue

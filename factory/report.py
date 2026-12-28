@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.ads import load_snapshot
-from factory.audit import count_auto_sends, events_on, read_events
+from factory.audit import count_auto_sends, damaged_lines, events_on, read_events
 from factory.clock import report_day, today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
@@ -12,7 +12,7 @@ from factory.labels import CONNECTIONS, ITEM_STATUS, KINDS, MODES, label
 from factory.ledger import count_auto_slots
 from factory.paths import DRAFTS, REPORTS
 from factory.promote import demote_if_gate_error
-from factory.queue import is_overdue, list_items
+from factory.queue import damaged_note, is_overdue, list_items
 from factory.state import load_state
 from factory.usage import latest_percents, load_usage, suggest_cap, tokens_today
 from factory.usage_notice import write_usage_notice
@@ -54,6 +54,9 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
 
     waiting = [item for item in items if item.get("status") in {None, "waiting_owner", "check_failed"}]
     gate_errors = _gate_errors(all_events, state)
+    unreadable = damaged_lines(root)
+    if unreadable:
+        gate_errors.append(f"Có {unreadable} dòng trong nhật ký logs/audit.jsonl không đọc được, nên báo cáo này có thể thiếu.")
 
     lines = [
         f"# Báo cáo ngày {day}",
@@ -71,6 +74,10 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for item in waiting:
             mark = " (đã chờ quá 4 giờ)" if is_overdue(item) else ""
             lines.append(f"- {item.get('id')}: {label(KINDS, item.get('kind'))}{mark}")
+
+    damaged = damaged_note(root)
+    if damaged:
+        lines.append(f"- {damaged}")
 
     lines += [
         "",

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from factory.audit import append_event
 from factory.clock import isoformat
+from factory.files import read_json_lines
 from factory.knowledge import knowledge_blob
 
 STYLE_PATH = "language/style.json"
@@ -88,25 +89,7 @@ def save_style(root: Path, style: dict, actor: str) -> dict:
 
 
 def load_corrections(root: Path) -> list[dict]:
-    path = corrections_path(root)
-    if not path.is_file():
-        return []
-    items: list[dict] = []
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            item = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(item, dict):
-            items.append(item)
-    return items
+    return read_json_lines(corrections_path(root))[0]
 
 
 def _append_correction(root: Path, record: dict) -> None:
@@ -127,7 +110,10 @@ def _fact_tokens(root: Path) -> set[str]:
         path = root / relative
         if not path.is_file():
             continue
-        text = path.read_text(encoding="utf-8-sig")
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            raise ValueError(f"Không đọc được file {relative}. Hãy mở file và lưu lại với bảng mã UTF-8.") from None
         for match in PRICE_RE.findall(text):
             digits = re.sub(r"\D", "", match)
             if digits:
@@ -299,7 +285,11 @@ def apply_style(root: Path, body: str) -> str:
         after = str(item.get("after") or "")
         if before and after and before in text:
             candidate = text.replace(before, after)
-            if not _facts_changed(root, text, candidate):
+            try:
+                changed = _facts_changed(root, text, candidate)
+            except ValueError:  # The facts cannot be read, so nobody can say the correction leaves them alone.
+                changed = True
+            if not changed:
                 text = candidate
     return text
 
