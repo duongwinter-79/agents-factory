@@ -13,7 +13,7 @@ from unittest import mock
 
 from factory import gmail_mcp
 from factory.app import Factory
-from factory.approval_queue import render_queue
+from factory.approval_queue import record_decision, render_queue, review_item
 from factory.audit import read_events
 from factory.doctor import run_doctor
 from factory.gmail import GmailError, capture, draft_captured, split_quote
@@ -225,6 +225,50 @@ class DraftTests(GmailCase):
     def test_same_mail_is_drafted_once(self) -> None:
         self.draft()
         self.assertIn("đã có bản nháp", self.skipped(message()))
+
+    def test_rejected_mail_can_be_drafted_again_when_the_owner_asks(self) -> None:
+        factory = Factory(self.root)
+        first = self.draft()
+        factory.reject(first["id"])
+        self.assertIn("vẫn ra đúng câu đó", draft_captured(self.root, "t1")["skipped"][0]["reason"])
+        (self.root / "knowledge" / "hours.md").write_text("- Mỗi ngày: 10:00–19:00\n", encoding="utf-8")
+        self.assertEqual(draft_captured(self.root)["drafted"], [], "a no is not undone by reading mail again")
+        self.assertEqual(draft_captured(self.root, "t1")["drafted"][0]["id"], first["id"])
+        self.assertIn("10:00", render_queue(self.root))
+
+    def test_mail_can_be_drafted_again_after_its_queue_file_was_lost(self) -> None:
+        first = self.draft()
+        (self.root / "queue" / f"{first['id']}.json").unlink()
+        self.assertEqual(draft_captured(self.root)["drafted"][0]["id"], first["id"])
+
+    def test_owner_can_replace_the_reply(self) -> None:
+        factory = Factory(self.root)
+        first = self.draft(message(subject="Hợp tác", plaintextBody="Bên mình muốn hợp tác với shop."))
+        done = factory.revise(first["id"], "Chào bạn, mình rất vui được hợp tác. Mình sẽ gọi lại sau.")
+        self.assertEqual((done["status"], done["problems"]), ("waiting_owner", []))
+        self.assertIn("rất vui được hợp tác", render_queue(self.root))
+        (self.root / "state" / "kill_switch").write_text("off", encoding="utf-8")
+        revised = json.loads((self.root / "queue" / f"{first['id']}.json").read_text(encoding="utf-8"))
+        self.assertFalse(factory.send(revised).allowed)
+        approve(self.root, revised)
+        self.assertTrue(factory.send(revised).allowed)
+        with self.assertRaises(ValueError):
+            factory.revise(first["id"], "Câu khác nữa nhé.")
+
+    def test_revised_reply_is_checked_and_loses_the_old_approval(self) -> None:
+        factory = Factory(self.root)
+        first = self.draft()
+        record_decision(self.root, first["id"], approve=True, actor="owner", seen_hash=review_item(self.root, first["id"]).digest)
+        done = factory.revise(first["id"], "Chào bạn, giá chỉ 5.000 đồng thôi.")
+        self.assertEqual(done["status"], "check_failed")
+        self.assertIn("5000 đồng", done["problems"][0])
+        (self.root / "state" / "kill_switch").write_text("off", encoding="utf-8")
+        factory.revise(first["id"], "Chào bạn, mình sẽ gọi lại sau.")
+        revised = json.loads((self.root / "queue" / f"{first['id']}.json").read_text(encoding="utf-8"))
+        self.assertIn("nội dung đã thay đổi", factory.send(revised).reason)
+        for bad in ("", "Chào bạn, mình sẽ gọi lại sau."):
+            with self.assertRaises(ValueError):
+                factory.revise(first["id"], bad)
 
     def test_serious_subject_is_not_treated_as_a_faq(self) -> None:
         draft = self.draft(message(subject="Yêu cầu hoàn tiền"))

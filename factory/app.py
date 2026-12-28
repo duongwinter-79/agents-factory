@@ -26,7 +26,7 @@ from factory.language import (
 )
 from factory.facebook_send import supervised_post, supervised_reply
 from factory.gates import gates_as_dict, run_gates
-from factory.approval_queue import record_decision, render_queue
+from factory.approval_queue import record_decision, render_queue, revise_draft
 from factory.promote import (
     check_promotion,
     demote,
@@ -201,6 +201,9 @@ class Factory:
 
     def reject(self, item_id: str) -> dict:
         return record_decision(self.root, item_id, approve=False, actor="owner")
+
+    def revise(self, item_id: str, body: str) -> dict:
+        return revise_draft(self.root, item_id, body)
 
     def approve_in_terminal(self, item_id: str | None = None) -> int:
         return approve_in_terminal(self.root, item_id)

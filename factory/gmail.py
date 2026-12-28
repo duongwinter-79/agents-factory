@@ -9,6 +9,7 @@ from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
 from factory.allowlist import check_tool
+from factory.approval import was_rejected
 from factory.classify import classify
 from factory.clock import isoformat
 from factory.connectors import load_connectors
@@ -17,8 +18,10 @@ from factory.facts import FAQ, render_faq, sample_problem
 from factory.files import write_whole
 from factory.gates import detect_injection
 from factory.gmail_mcp import THREAD_TOOL, why_blocked
+from factory.hashutil import draft_hash
 from factory.lanes import HARD_KINDS
 from factory.paths import GMAIL_INBOX
+from factory.queue import list_items
 from factory.safe_id import make_safe_id
 
 KEPT_FIELDS = (
@@ -145,7 +148,15 @@ def _kind(subject: str, inbound: str) -> str:
     return about if about in HARD_KINDS and kind not in HARD_KINDS else kind
 
 
-def draft_from_thread(root: Path, record: dict) -> dict:
+def _may_draft(root: Path, draft_id: str, again: bool) -> bool:
+    """Once per mail, unless the owner asked again after a no, or the queue file was lost."""
+    if not draft_file(root, draft_id).exists():
+        return True
+    item = next((one for one in list_items(root) if one.get("id") == draft_id), None)
+    return item is None or (again and item.get("status") == "rejected")
+
+
+def draft_from_thread(root: Path, record: dict, *, again: bool = False) -> dict:
     check_tool("read_gmail_capture")
     mailbox = _address((load_connectors(root).get("gmail") or {}).get("mailbox"))
     if not mailbox:
@@ -162,7 +173,7 @@ def draft_from_thread(root: Path, record: dict) -> dict:
     if {"SPAM", "TRASH"} & set(latest.get("labelIds") or []):
         raise GmailError("Thư này nằm trong mục spam hoặc thùng rác.")
     draft_id = make_safe_id("gm-", latest["id"])
-    if draft_file(root, draft_id).exists():
+    if not _may_draft(root, draft_id, again):
         raise GmailError("Thư này đã có bản nháp.")
     subject = str(latest.get("subject") or "").strip()
     inbound, quoted = split_quote(str(latest.get("plaintextBody") or ""))
@@ -198,6 +209,8 @@ def draft_from_thread(root: Path, record: dict) -> dict:
         "drafted_at": isoformat(),
         "live_publish": False,
     }
+    if was_rejected(root, draft_id, draft_hash(draft))[0]:
+        raise GmailError("Bạn đã từ chối bản nháp của thư này, và soạn lại vẫn ra đúng câu đó. Hãy cho Trợ lý biết câu bạn muốn trả lời.")
     return save_draft(root, draft, event_kind="gmail_draft")
 
 
@@ -209,7 +222,7 @@ def draft_captured(root: Path, thread_id: str | None = None) -> dict:
     result: dict = {"drafted": [], "skipped": []}
     for record in records:
         try:
-            draft = draft_from_thread(root, record)
+            draft = draft_from_thread(root, record, again=thread_id is not None)
         except GmailError as exc:
             result["skipped"].append({"thread_id": record["thread_id"], "reason": str(exc)})
             continue

@@ -8,7 +8,7 @@ from factory.approval import approval_path
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
-from factory.gates import GateResult, gates_passed, run_gates
+from factory.gates import GateResult, gates_as_dict, gates_passed, run_gates
 from factory.gmail import message_is_old
 from factory.hashutil import draft_hash
 from factory.labels import CHANNELS, KINDS, label
@@ -151,6 +151,32 @@ def render_queue(root: Path) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def revise_draft(root: Path, item_id: str, body: str) -> dict:
+    """Put the owner's own words into a draft. The hash changes, so it still has to be approved in the terminal."""
+    review = review_item(root, item_id)
+    if review.draft is None:
+        raise ValueError(f"Việc {item_id} chưa có bản nháp để sửa.")
+    status = review.item.get("status")
+    if status == "sent" or (status != "rejected" and already_sent(root, review.digest)):
+        raise ValueError("Bản này đã được gửi hoặc có thể đã được gửi, nên không sửa được nữa.")
+    text = (body or "").strip()
+    if not text:
+        raise ValueError("Chủ chưa cho biết nội dung câu trả lời.")
+    if text == str(review.draft.get("body") or "").strip():
+        raise ValueError("Câu trả lời mới giống hệt câu cũ.")
+    draft = {key: value for key, value in review.draft.items() if key not in {"owner_decision", "decided_at", "failed_gates"}}
+    draft.update(body=text, template_id=None, claims=[], sources=["inbound"], drafter_id="owner")
+    gates = run_gates(root, draft)
+    passed = gates_passed(gates)
+    draft.update(
+        gates=gates_as_dict(gates), gates_passed=passed, status="waiting_owner" if passed else "check_failed", lane="owner",
+        queued_at=review.item.get("queued_at"),
+    )
+    write_item(root, draft)
+    append_event(root, {"kind": "draft_revised", "id": item_id, "actor": "owner", "result": draft["status"]})
+    return {"id": item_id, "status": draft["status"], "problems": [gate.reason for gate in gates if not gate.passed]}
 
 
 def record_decision(

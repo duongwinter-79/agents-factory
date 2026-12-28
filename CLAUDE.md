@@ -22,7 +22,7 @@ Phần lớn skill chỉ chạy khi chủ tự gõ. Nếu chủ nhờ bằng l�
 |---|---|
 | Cài đặt, khai báo Gmail hoặc Page | `/setup` |
 | Đọc thư, soạn câu trả lời | `/gmail` |
-| Xem hoặc từ chối bản nháp | `/approval-queue` |
+| Xem, sửa hoặc từ chối bản nháp | `/approval-queue` |
 | Chỉnh giọng văn | `/language` |
 | Phân tích quảng cáo | `/ads-csv` |
 | Xem hoặc bật kill switch | `/kill-switch` |

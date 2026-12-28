@@ -115,6 +115,9 @@ def main(argv: list[str] | None = None) -> int:
     approve.add_argument("item_id", nargs="?")
     reject = sub.add_parser("reject", help="Ghi nhận chủ từ chối một bản nháp")
     reject.add_argument("item_id")
+    revise = sub.add_parser("revise", help="Thay câu trả lời của một bản nháp bằng lời của chủ; vẫn phải duyệt lại")
+    revise.add_argument("item_id")
+    revise.add_argument("--body", required=True)
     sample = sub.add_parser("review-sample", help="Ghi nhận chủ đã đọc một tin mẫu; thêm --wrong nếu tin sai để quay về development")
     sample.add_argument("item_id")
     verdict = sample.add_mutually_exclusive_group(required=True)
@@ -307,11 +310,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"- Có {approved} bản đã duyệt nhưng chưa gửi. Để gửi, chạy `.\\approve.cmd` hoặc `./approve` trong terminal.")
         return 0
 
-    if args.cmd in {"approve", "reject"}:
+    if args.cmd in {"approve", "reject", "revise"}:
         try:
             if args.cmd == "approve":
                 return factory.approve_in_terminal(args.item_id)
-            result = factory.reject(args.item_id)
+            if args.cmd == "revise":
+                result = factory.revise(args.item_id, args.body)
+            else:
+                result = factory.reject(args.item_id)
         except (PermissionError, FileNotFoundError, ValueError) as exc:
             print(str(exc))
             return 2

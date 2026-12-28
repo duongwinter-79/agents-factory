@@ -69,7 +69,7 @@ File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi p
 
 - `/setup`: cài đặt và khai báo thông tin ban đầu
 - `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
-- `/gmail`: đọc thư mới, tóm tắt và soạn câu trả lời nháp
+- `/gmail`: đọc thư mới, tóm tắt và soạn câu trả lời nháp. Trợ lý chỉ tự soạn được câu trả lời về giờ mở cửa, giá và địa chỉ. Với thư khác, bản nháp chỉ báo đã nhận được tin, và bạn có thể sửa bằng `/approval-queue`
 - `/language`: học giọng văn tiếng Việt của bạn
 - `/ads-csv`: phân tích file CSV trong `ads/`
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày
