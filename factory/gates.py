@@ -12,7 +12,7 @@ from factory.facts import FAQ, sample_problem
 from factory.knowledge import facts_blob, read_knowledge, source_exists
 from factory.labels import KINDS, label
 from factory.lanes import HARD_KINDS, is_public_post
-from factory.language import forbidden_from_style
+from factory.language import forbidden_from_style, style_problem
 from factory.textnorm import norm
 
 VIETNAMESE_RE = re.compile(
@@ -153,6 +153,9 @@ def check_a4(root: Path, draft: dict) -> GateResult:
         return GateResult("A4", False, "Câu trả lời phải viết bằng tiếng Việt.")
     if not VIETNAMESE_RE.search(body):
         return GateResult("A4", False, "Câu trả lời chưa được viết bằng tiếng Việt.")
+    problem = style_problem(root)
+    if problem:
+        return GateResult("A4", False, problem)
     lowered = norm(body)
     for phrase in _forbidden_phrases(root) + forbidden_from_style(root):
         if norm(phrase) and norm(phrase) in lowered:

@@ -11,6 +11,7 @@ from factory.facts import FAQ, render_faq
 from factory.connectors import load_connectors
 from factory.install import render_missing_runtime, runtime_available, runtime_install_command, setup_command
 from factory.gmail_mcp import server_problem
+from factory.language import style_problem
 from factory.labels import CONNECTIONS, MODES, label
 from factory.state import load_state
 
@@ -147,6 +148,9 @@ def run_doctor(root: Path) -> dict:
         missing.append("Ads Insights chưa kết nối. Hiện tại, Trợ lý phân tích quảng cáo từ file CSV của Ads Manager.")
     if state.config_error:
         missing.append(f"File cấu hình bị lỗi, nên Trợ lý đã ngừng trả lời tự động. Chi tiết: {state.config_error}")
+    damaged_style = style_problem(root)
+    if damaged_style:
+        missing.append(damaged_style)
     for kind in FAQ:
         problem = render_faq(root, kind).problem
         if problem:

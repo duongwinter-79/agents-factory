@@ -43,26 +43,44 @@ def default_style() -> dict:
     }
 
 
-def load_style(root: Path) -> dict:
+STYLE_LISTS = ("approved_phrasing", "forbidden_words", "industry_terms")
+
+
+def _read_style(root: Path) -> tuple[dict, str | None]:
+    """(style, problem). A missing file is not a problem. One that is there but unusable is."""
     path = style_path(root)
     data = default_style()
-    if not path.is_file():
-        return data
+    if not path.exists():
+        return data, None
+    problem = f"File {STYLE_PATH} bị lỗi, nên Trợ lý không biết những từ bạn không cho dùng. Hãy sửa file, hoặc xóa file rồi chạy lại phần cài đặt."
     try:
         parsed = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
-        return data
-    if isinstance(parsed, dict):
-        data.update(parsed)
-    for key in ("approved_phrasing", "forbidden_words", "industry_terms"):
-        if not isinstance(data.get(key), list):
-            data[key] = []
-    return data
+    except (OSError, ValueError):
+        return data, problem
+    if not isinstance(parsed, dict):
+        return data, problem
+    if any(not isinstance(parsed.get(key) or [], list) for key in STYLE_LISTS):
+        return data, problem
+    data.update(parsed)
+    for key in STYLE_LISTS:
+        data[key] = data[key] or []
+    return data, None
+
+
+def load_style(root: Path) -> dict:
+    return _read_style(root)[0]
+
+
+def style_problem(root: Path) -> str | None:
+    return _read_style(root)[1]
 
 
 def save_style(root: Path, style: dict, actor: str) -> dict:
     if actor != "owner":
         raise PermissionError("Chỉ chủ máy mới được sửa file giọng văn.")
+    problem = style_problem(root)
+    if problem:  # Writing now would replace the owner's words with an empty list.
+        raise ValueError(problem)
     path = style_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(style, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -238,6 +256,9 @@ def record_correction(
     corrected = (after or "").strip()
     if not original or not corrected:
         raise ValueError("Cần có cả bản trước khi sửa và bản chủ đã sửa.")
+    problem = style_problem(root)
+    if problem:
+        raise ValueError(problem)
     if original == corrected:
         raise ValueError("Bản đã sửa giống hệt bản cũ.")
     if _facts_changed(root, original, corrected):

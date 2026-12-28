@@ -7,7 +7,7 @@ from pathlib import Path
 from factory.app import Factory
 from factory.language import apply_style, load_style
 from factory.paths import REPO_ROOT
-from tests.helpers import make_root
+from tests.helpers import faq, make_root
 
 
 class LanguageSkillTests(unittest.TestCase):
@@ -99,6 +99,37 @@ class LanguageSkillTests(unittest.TestCase):
         later = Factory(self.root).facebook_draft(paste)
         self.assertEqual(later["body"], corrected)
         self.assertIn("08:00–17:00", later["body"])
+
+    def test_damaged_style_file_blocks_replies_and_is_not_overwritten(self) -> None:
+        path = self.root / "language" / "style.json"
+        factory = Factory(self.root)
+        for content in (b'{"forbidden_words": ["re"', b"[]", b'{"forbidden_words": "re"}', "{}".encode("utf-16")):
+            with self.subTest(content=content):
+                path.write_bytes(content)
+                gate = factory.check(faq(self.root))["A4"]
+                self.assertFalse(gate["passed"])
+                self.assertIn("style.json", gate["reason"])
+                self.assertTrue(any("style.json" in line for line in factory.doctor()["missing"]))
+                for change in (
+                    lambda: factory.language_set(tone="ấm áp"),
+                    lambda: factory.language_add("forbidden_words", "x"),
+                    lambda: factory.language_correct(before="Một câu", after="Hai câu"),
+                    lambda: factory.init_local(interactive=False, tone="ấm áp"),
+                ):
+                    with self.assertRaises(ValueError):
+                        change()
+                self.assertEqual(path.read_bytes(), content)
+        self.assertEqual((self.root / "language" / "corrections.jsonl").read_text(encoding="utf-8"), "")
+        path.unlink()
+        self.assertTrue(factory.check(faq(self.root))["A4"]["passed"])
+
+    def test_correction_is_not_applied_once_it_would_change_a_fact(self) -> None:
+        (self.root / "knowledge" / "prices.md").write_text("- Gói A: 300.000 đồng\n", encoding="utf-8")
+        Factory(self.root).language_correct(before="giá 200.000 đồng", after="giá chỉ 200.000 đồng")
+        (self.root / "language" / "corrections.jsonl").write_text(
+            '{"before": "300.000 đồng", "after": "250.000 đồng"}\n', encoding="utf-8"
+        )
+        self.assertEqual(apply_style(self.root, "Gói A: 300.000 đồng"), "Gói A: 300.000 đồng")
 
 
 if __name__ == "__main__":

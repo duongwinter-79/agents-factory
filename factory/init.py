@@ -8,7 +8,7 @@ from pathlib import Path
 from factory.facts import FACT_FILES
 from factory.knowledge import still_sample
 from factory.labels import MODES, label
-from factory.language import default_style, save_style
+from factory.language import default_style, load_style, save_style
 from factory.paths import REPO_ROOT
 from factory.setup import TOKENISH_RE, confirm_facebook_page, confirm_gmail_mailbox
 
@@ -136,15 +136,7 @@ def ask_answers(
 def apply_answers(root: Path, answers: dict[str, str | None], actor: str = "owner") -> dict:
     if actor != "owner":
         raise PermissionError("Chỉ chủ máy mới được chạy phần cài đặt.")
-    style_path = root / "language" / "style.json"
-    style = default_style()
-    if style_path.is_file():
-        try:
-            parsed = json.loads(style_path.read_text(encoding="utf-8-sig"))
-            if isinstance(parsed, dict):
-                style.update(parsed)
-        except (OSError, json.JSONDecodeError):
-            pass
+    style = load_style(root)
     changed = False
     for key in ("industry", "audience", "tone"):
         value = answers.get(key)
