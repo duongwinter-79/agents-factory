@@ -68,7 +68,7 @@ class FailClosedTests(unittest.TestCase):
         approve(root, item)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)
-        self.assertEqual(result.reason, "kill switch đang bật")
+        self.assertEqual(result.reason, "công tắc dừng gửi đang bật")
 
     def test_missing_state_refuses_send(self) -> None:
         root = self.tmp / "nostate"
@@ -81,7 +81,7 @@ class FailClosedTests(unittest.TestCase):
         approve(root, item)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)
-        self.assertEqual(result.reason, "kill switch đang bật")
+        self.assertEqual(result.reason, "công tắc dừng gửi đang bật")
         self.assertEqual(Factory(root).state().mode, "development")
 
     def test_owner_approval_allows_fake_send_when_kill_switch_off(self) -> None:
@@ -211,7 +211,7 @@ class AutoLaneTests(unittest.TestCase):
         self.assertFalse(result.allowed)
         self.assertEqual(result.lane, "owner")
         # The reason names which limit it was, not the general wording from the lane.
-        self.assertIn("(không đọc được mức sử dụng", result.reason)
+        self.assertIn("(chưa đọc được mức sử dụng", result.reason)
 
     def test_unread_usage_does_not_block_auto_without_cap(self) -> None:
         root = make_root(self.tmp, mode="production", kill="off")
@@ -291,9 +291,9 @@ class DamagedFileTests(unittest.TestCase):
 class ChangedWhileCheckingTests(unittest.TestCase):
     def test_owner_can_stop_a_send_that_is_being_checked(self) -> None:
         for name, mode, change, reason in (
-            ("auto", "production", ("kill_switch", "on"), "kill switch đang bật"),
-            ("owner", "development", ("kill_switch", "on"), "kill switch đang bật"),
-            ("mode", "production", ("mode", "development"), "development"),
+            ("auto", "production", ("kill_switch", "on"), "công tắc dừng gửi đang bật"),
+            ("owner", "development", ("kill_switch", "on"), "công tắc dừng gửi đang bật"),
+            ("mode", "production", ("mode", "development"), "chuyển về thử nghiệm"),
         ):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 root = make_root(Path(tmp), mode=mode, kill="off")

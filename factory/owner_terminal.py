@@ -70,7 +70,7 @@ def send_approved(root: Path, stdout, item_id: str | None = None) -> None:
             held = held or load_state(root).kill_switch_on
     if held:
         print(
-            "Các bản đã duyệt vẫn được giữ lại. Khi muốn gửi, hãy tắt kill switch bằng `.\\kill-switch.cmd --off` "
+            "Các bản đã duyệt vẫn được giữ lại. Khi muốn gửi, hãy cho phép gửi bằng `.\\kill-switch.cmd --off` "
             "hoặc `./kill-switch --off`, rồi chạy lại `.\\approve.cmd` hoặc `./approve`.",
             file=stdout,
         )

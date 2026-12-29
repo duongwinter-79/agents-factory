@@ -31,6 +31,7 @@ from factory.folders import allow_folder, allowed_folders, forbid_folder, usual_
 from factory.install import machine_kind
 from factory.learning import AREAS, FACT_RE, coverage
 from factory.paths import GUIDELINES_FILE, KILL_SWITCH_FILE, WORK
+from factory.labels import said
 from factory.promote import check_promotion, demote, owner_promote
 from factory.setup import load_profile, save_profile
 from factory.state import load_state, write_owner_state
@@ -202,7 +203,7 @@ def _templates(root: Path) -> dict:
     try:
         return {"templates": mail_templates.load(root), "templates_problem": ""}
     except ValueError as exc:
-        return {"templates": [], "templates_problem": str(exc)}
+        return {"templates": [], "templates_problem": said(exc)}
 
 
 def claude(root: Path, _talks: Talks) -> dict:
@@ -246,7 +247,7 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
             try:
                 tasks.start(root, task["id"], talks)
             except ValueError as exc:  # keep what the owner wrote
-                return {"id": task["id"], "warning": f"Đã lưu việc nhưng chưa giao được. {exc}"}
+                return {"id": task["id"], "warning": f"Đã lưu việc nhưng chưa giao được. {said(exc)}"}
         return {"id": task["id"]}
     if len(parts) == 3 and parts[0] == "tasks":
         task_id, what = parts[1], parts[2]
@@ -367,7 +368,7 @@ def _change_page(root: Path, parts: list[str], given: dict) -> dict:
     elif parts == ["wrong"]:
         page_desk.judge_wrong(root, _words(given, "id"))
     elif parts == ["live-off"]:
-        demote(root, actor="owner", reason="chủ chuyển về development")
+        demote(root, actor="owner", reason="chủ chuyển về thử nghiệm")
     elif parts == ["template-save"]:
         mail_templates.save(root, _words(given, "case"), _words(given, "text"), _words(given, "id"), kind="post")
     elif parts == ["template-delete"]:
@@ -401,7 +402,7 @@ def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> 
 def allow_sending(root: Path) -> dict:
     if machine_kind() != "windows":
         raise tasks.TaskError("Trên máy này, bạn hãy tự chạy ./kill-switch --off trong terminal để cho phép gửi.")
-    more = "\n\nBạn đang ở chế độ chính thức (production), nên Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt mà không hỏi lại." if load_state(root).mode == "production" else ""
+    more = "\n\nBạn đang ở chế độ chính thức, nên Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt mà không hỏi lại." if load_state(root).mode == "production" else ""
     if not dialogs.confirm_box("Trợ lý: cho phép gửi", (
         "Cho phép Trợ lý gửi thư và thay đổi dữ liệu trong các dịch vụ đã kết nối?\n\n"
         f"Trước mỗi lần gửi hoặc thay đổi, Trợ lý vẫn dừng lại để hỏi bạn.{more}\n\n"
@@ -570,9 +571,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._json(200, make())
         except ValueError as exc:
-            self._json(400, {"error": str(exc)})
+            self._json(400, {"error": said(exc)})
         except OSError as exc:
-            self._json(500, {"error": f"Máy không cho làm thao tác này: {exc.strerror or exc}"})
+            self._json(500, {"error": said(exc)})
 
 
 class Server(ThreadingHTTPServer):

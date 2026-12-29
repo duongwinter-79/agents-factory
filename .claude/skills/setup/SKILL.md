@@ -31,7 +31,7 @@ Mục đích: đưa chủ từ lúc vừa tải Trợ lý về đến lúc bắt
   - Dịch vụ khác mà chủ nhắc đến, như Slack, Notion hay lịch: chạy `connect tên địa-chỉ` nếu bạn biết chắc địa chỉ MCP chính thức. Nếu không chắc, tìm trong tài liệu chính thức của dịch vụ đó trước.
 - **Kiểm tra kết nối**: khi công cụ của dịch vụ đã xuất hiện, làm một thao tác đọc nhỏ, ví dụ tìm 3 thư mới nhất, và cho chủ xem để chắc rằng đúng tài khoản.
 - **`learn`**: làm theo skill `/learn`. Nên làm sau khi kết nối Gmail, vì thư đã gửi cho biết nhiều về công việc và cách viết của chủ.
-- **`sending`**: giải thích rằng khi kill switch bật, Trợ lý chỉ đọc và soạn nháp. Nếu muốn gửi thật, chủ mở trang **Cài đặt**, bấm **Cho phép gửi** rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, chủ chạy `./kill-switch --off` trong terminal. Bạn không làm thay được.
+- **`sending`**: giải thích rằng khi công tắc dừng gửi bật, Trợ lý chỉ đọc và soạn nháp. Nếu muốn gửi thật, chủ mở trang **Cài đặt**, bấm **Cho phép gửi** rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, chủ chạy `./kill-switch --off` trong terminal. Bạn không làm thay được.
 
 ## Tin nhắn trên Page Facebook
 
@@ -49,4 +49,4 @@ Nêu ba việc cụ thể chủ có thể giao ngay, lấy từ `knowledge/work/
 
 - Không hỏi mật khẩu, mã đăng nhập hay token, kể cả khi chủ muốn đưa.
 - Không đoán địa chỉ mail hay tên tài khoản của chủ.
-- Không tự tắt kill switch.
+- Không tự tắt công tắc dừng gửi.

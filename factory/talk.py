@@ -22,6 +22,7 @@ from factory import attachments
 from factory.account import load_model
 from factory.audit import append_event
 from factory.clock import OWNER_TZ, isoformat
+from factory.labels import VIETNAMESE, said
 from factory.outward import is_action, parse
 from factory.paths import REPO_ROOT
 from factory.state import load_state
@@ -103,7 +104,7 @@ def ask_view(request_id: str, tool: str, given: dict, reason: str) -> dict:
          if isinstance(value, list) and all(isinstance(one, str) for one in value) else json.dumps(value, ensure_ascii=False, indent=1)}
         for key, value in given.items() if value not in (None, "", [], {})
     ]
-    return {"id": request_id, "kind": "approve", "title": title, "where": service_name(parsed[0]) if parsed else "", "reason": reason if parsed else "", "fields": fields}
+    return {"id": request_id, "kind": "approve", "title": title, "where": service_name(parsed[0]) if parsed else "", "reason": reason if parsed and VIETNAMESE.search(reason) else "", "fields": fields}
 
 
 def command(root: Path, session: str, settings: str = SETTINGS_FILE) -> list[str]:
@@ -274,7 +275,7 @@ class Talk:
                 encoding="utf-8", errors="replace", **options,
             )
         except OSError as exc:
-            raise TalkError(f"Không chạy được Claude Code: {exc.strerror or exc}") from exc
+            raise TalkError("Không chạy được Claude Code. Hãy chạy lại .\\setup.cmd để kiểm tra.") from exc
         self.process = process
         threading.Thread(target=self._listen, args=(process,), daemon=True).start()
         threading.Thread(target=self._collect_errors, args=(process,), daemon=True).start()
@@ -390,9 +391,9 @@ class Talk:
         if re.search(r"/login|not logged in|authentication", problem, re.I):
             problem = "Claude Code chưa đăng nhập. Hãy chạy lại lệnh cài đặt để đăng nhập, rồi thử lại."
         elif re.search(r"hit your .*limit|limit reached", problem, re.I):
-            problem = f"Gói Claude của bạn đã hết hạn mức, nên Trợ lý phải dừng. Khi có hạn mức trở lại, bạn chỉ cần bảo nó làm tiếp. Claude báo: {problem}"
+            problem = "Gói Claude của bạn đã hết hạn mức, nên Trợ lý phải dừng. Khi có hạn mức trở lại, bạn chỉ cần bảo nó làm tiếp. Trang Cài đặt cho biết khi nào có lại."
         if problem:
-            self._add("error", text=problem[:1000])
+            self._add("error", text=said(problem, "Claude Code gặp lỗi nên đã dừng. Hãy nhắn lại để thử tiếp.")[:1000])
         self._add("end", ok=ok)
 
 

@@ -6,7 +6,7 @@ Trợ lý là một công cụ chạy ngay trên máy tính của bạn. Bạn c
 
 - **Terminal** là cửa sổ để gõ lệnh. Trên Windows, đó là PowerShell hoặc Command Prompt. Trên máy Mac, đó là ứng dụng Terminal.
 - **Claude Code** là chương trình chạy Claude trên máy của bạn. Sổ việc dùng chương trình này để trò chuyện và làm việc.
-- **Skill** là lệnh gõ ở trang **Trò chuyện** của Sổ việc, bắt đầu bằng dấu `/`, ví dụ `/setup`.
+- **Skill** là một lệnh gõ ở trang **Trò chuyện** của Sổ việc, bắt đầu bằng dấu `/`, ví dụ `/setup`.
 
 Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và các dịch vụ khác, và những quy định của Meta về tin nhắn trên Page Facebook. Các bước kết nối Page nằm riêng trong `docs/facebook-page.md`. Instagram không nằm trong phạm vi hướng dẫn này.
 
@@ -22,7 +22,7 @@ Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và c
 
 - Khi bạn kết nối Gmail hay một dịch vụ khác, đó là tài khoản thật. Thư được gửi đi là thư thật.
 - Trước mỗi lần gửi hoặc thay đổi, Sổ việc hiện toàn bộ nội dung để bạn đồng ý hoặc từ chối.
-- Kill switch là công tắc dừng gửi, và mặc định đang bật. Khi công tắc này bật, Trợ lý chỉ đọc và soạn nháp.
+- Công tắc dừng gửi mặc định đang bật. Khi công tắc này bật, Trợ lý chỉ đọc và soạn nháp.
 - Khi bạn đã kết nối Page Facebook, câu trả lời và bài đăng bạn duyệt là thật, và khách thấy ngay.
 - Meta không có bước đóng gói Trợ lý thành một ứng dụng để cài vào Meta Business, và tài liệu của Meta cũng không nhắc đến cách làm nào như vậy.
 
@@ -168,7 +168,7 @@ Nếu bạn dùng gói Claude của công ty, quản trị viên có thể phả
 2. Khi bạn đồng ý, một hộp xác nhận hiện ra với đúng lá thư sắp gửi: người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi mới bấm **Đồng ý**.
 3. Trợ lý báo kết quả. Báo cáo ngày ghi lại số thao tác đã làm trong từng dịch vụ.
 
-Nếu chưa muốn cho gửi thư, bạn cứ để kill switch bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy bấm **Cho phép gửi** ở trang **Cài đặt**, rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, hãy chạy `./kill-switch --off` trong terminal.
+Nếu chưa muốn cho gửi thư, bạn cứ để công tắc dừng gửi bật. Trợ lý vẫn đọc và soạn thư trong khung chat được. Muốn cho phép gửi, hãy bấm **Cho phép gửi** ở trang **Cài đặt**, rồi trả lời hộp xác nhận của Windows. Trên máy Mac và Linux, hãy chạy `./kill-switch --off` trong terminal.
 
 Nội dung thư mà Trợ lý đọc được gửi đến Claude để xử lý.
 
@@ -294,7 +294,7 @@ Nếu file có dòng tổng (summary row), Trợ lý sẽ không cộng dòng đ
 
 File `samples/ads/meta-ads-manager.csv` chỉ là ví dụ để bạn xem cấu trúc bảng.
 
-Trợ lý chưa đọc được số liệu trực tiếp từ Meta. Nếu sau này có chức năng đó, Trợ lý chỉ cần xin quyền `ads_read`, không cần `ads_management`.
+File CSV chỉ có số liệu tại lúc bạn xuất. Muốn hỏi số liệu mới nhất, hãy kết nối **Quảng cáo Meta** theo mục 2. Cách này chưa được thử với một tài khoản quảng cáo thật.
 
 > **Chưa kiểm chứng:** Trợ lý chưa được thử với file CSV xuất từ tài khoản Ads Manager của bạn.
 
@@ -308,7 +308,7 @@ Trợ lý chưa đọc được số liệu trực tiếp từ Meta. Nếu sau n
 - Chưa tự đăng bài. Bài nào cũng chờ bạn.
 - Chưa có lệnh hay skill nào để làm video.
 
-Dù sau này các chức năng trên hoàn thành, kill switch vẫn chặn được mọi lần gửi. Ở chế độ thử nghiệm, bạn vẫn phải duyệt từng bản nháp trước khi gửi.
+Dù sau này các chức năng trên hoàn thành, công tắc dừng gửi vẫn chặn được mọi lần gửi. Ở chế độ thử nghiệm, bạn vẫn phải duyệt từng bản nháp trước khi gửi.
 
 Tài liệu tham khảo:
 

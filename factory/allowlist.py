@@ -61,5 +61,5 @@ def check_tool(name: str, *, via_send_gate: bool = False) -> None:
         raise ToolDenied(f"Công cụ {name} không nằm trong danh sách được phép.")
     if name in SEND_TOOLS and not via_send_gate:
         raise ToolDenied(
-            f"Công cụ gửi {name} chỉ được dùng thông qua send gate."
+            f"Công cụ gửi {name} chỉ được dùng sau khi qua chốt kiểm soát gửi."
         )

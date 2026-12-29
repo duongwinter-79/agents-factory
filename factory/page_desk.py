@@ -13,7 +13,7 @@ from factory.audit import SENT, read_events
 from factory.clock import isoformat
 from factory.drafting import save_draft
 from factory.gates import detect_injection
-from factory.labels import CHANNELS, KINDS, PROMOTION_CHECKS, label
+from factory.labels import CHANNELS, KINDS, PROMOTION_CHECKS, label, said
 from factory.lanes import is_public_post
 from factory.ledger import sent_content
 from factory.page import PageError
@@ -67,7 +67,7 @@ def show(root: Path) -> dict:
     try:
         templates["templates"] = mail_templates.load(root, "post")
     except ValueError as exc:
-        templates["templates_problem"] = str(exc)
+        templates["templates_problem"] = said(exc)
     if not known:
         return {"connected": False, **templates}
     ready = check_promotion(root)

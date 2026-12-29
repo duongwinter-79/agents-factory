@@ -61,7 +61,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         "",
         "## Chế độ",
         f"- Chế độ: {label(MODES, state.mode)}",
-        f"- Kill switch: {_kill_label(state.kill_switch_on)}",
+        f"- Công tắc dừng gửi: {_kill_label(state.kill_switch_on)}",
         *([f"- File cấu hình bị lỗi, đã ngừng trả lời tự động: {state.config_error}"] if state.config_error else []),
         "",
         "## Đang chờ bạn",
@@ -88,21 +88,21 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     else:
         lines.append("- Chưa có câu trả lời tự động nào.")
     if tokens is None:
-        lines.append("- Số token đã dùng: chưa có số liệu (usage not read)")
+        lines.append("- Số token đã dùng: chưa có số liệu")
     else:
         lines.append(f"- Số token đã dùng: {tokens}")
 
     lines += ["", "## Mức sử dụng Claude Code"]
     if percents.get("five_hour_percent") is None:
-        lines.append("- Trong 5 giờ: chưa có số liệu (usage not read)")
+        lines.append("- Trong 5 giờ: chưa có số liệu")
     else:
         lines.append(f"- Trong 5 giờ: đã dùng {percents['five_hour_percent']}% hạn mức")
     if percents.get("week_percent") is None:
-        lines.append("- Trong tuần: chưa có số liệu (usage not read)")
+        lines.append("- Trong tuần: chưa có số liệu")
     else:
         lines.append(f"- Trong tuần: đã dùng {percents['week_percent']}% hạn mức")
     if state.limits.token_cap is None and state.limits.usage_percent_cap is None:
-        lines.append("- Giới hạn token/usage: chưa đặt (mặc định không giới hạn)")
+        lines.append("- Giới hạn mức sử dụng: chưa đặt (mặc định không giới hạn)")
     else:
         if state.limits.token_cap is not None:
             lines.append(f"- Giới hạn token bạn đã đặt: {state.limits.token_cap}")
@@ -142,16 +142,16 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     lines += ["", "## Quảng cáo"]
     snapshot = load_snapshot(root)
     if not snapshot or snapshot.get("status") != "ok":
-        lines.append("- Chưa có số liệu (not read).")
+        lines.append("- Chưa có số liệu.")
         lines.append("- Để phân tích, hãy lưu file CSV của Ads Manager vào `ads/` rồi gõ `/ads-csv`.")
     else:
         lines.append(f"- File: {snapshot.get('source')}")
         lines.append(
             f"- Thời gian: từ {snapshot.get('date_from') or 'không rõ'} đến {snapshot.get('date_to') or 'không rõ'}"
         )
-        lines.append(f"- Chi tiêu (spend): {snapshot.get('spend')} {snapshot.get('currency')}")
-        lines.append(f"- Lượt hiển thị (impressions): {snapshot.get('impressions')}")
-        lines.append(f"- Lượt nhấp (clicks): {snapshot.get('clicks')}")
+        lines.append(f"- Chi tiêu: {snapshot.get('spend')} {snapshot.get('currency')}")
+        lines.append(f"- Lượt hiển thị: {snapshot.get('impressions')}")
+        lines.append(f"- Lượt nhấp: {snapshot.get('clicks')}")
         ctr = snapshot.get("ctr")
         lines.append("- Tỷ lệ nhấp (CTR): không tính được" if ctr is None else f"- Tỷ lệ nhấp (CTR): {ctr * 100:.2f}%")
         lines.append("- Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.")
@@ -195,7 +195,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     if percents.get("session_limit_hit"):
         lines.append("- Đã chạm giới hạn 5 giờ của Claude Code.")
     if unread or unread_runs:
-        lines.append("- Có lần chạy không ghi được mức sử dụng (usage not read).")
+        lines.append("- Có lần chạy không ghi được mức sử dụng.")
     if refused:
         lines.append(f"- Số lần gửi bị từ chối hôm nay: {len(refused)}")
 
@@ -214,7 +214,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for event in sample:
             lines.append(f"- Mã {event.get('id')}")
         lines.append(f"- Nội dung đầy đủ nằm trong `reports/daily/{day}-sample.json`. "
-            "Nếu thấy tin nào sai, hãy báo cho Trợ lý để quay về development.")
+            "Nếu thấy tin nào sai, hãy báo cho Trợ lý để quay về chế độ thử nghiệm.")
         if len(sample) < 5:
             lines.append(f"- Hôm nay chỉ có {len(sample)} tin mẫu. Mỗi ngày lấy tối đa 5 tin.")
     lines.append("")

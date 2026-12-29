@@ -97,7 +97,7 @@ def limits_note(limits: Limits) -> str | None:
         return None
     return (
         f"Không có file {LIMITS_FILE}, nên Trợ lý đang dùng mức mặc định: {DEFAULT_AUTO_REPLY_CAP} câu trả lời tự động mỗi ngày, "
-        "không giới hạn token/usage. Nếu bạn từng đặt giới hạn, hãy đặt lại."
+        "không giới hạn mức sử dụng. Nếu bạn từng đặt giới hạn, hãy đặt lại."
     )
 
 

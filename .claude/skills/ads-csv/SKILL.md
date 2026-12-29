@@ -1,7 +1,7 @@
 ---
 name: ads-csv
-description: Phân tích file CSV xuất từ Ads Manager mà chủ đã để trong ads/, rồi ghi kết quả tiếng Việt vào reports/ads/. Chỉ đọc số liệu, không thay đổi ngân sách, bid hay chiến dịch, và không dùng token. Chủ chỉ cần gõ /ads-csv.
-when_to_use: Khi chủ muốn phân tích quảng cáo từ file CSV, đưa file Ads Manager, hoặc hỏi về số liệu ads.
+description: Phân tích file CSV xuất từ Ads Manager mà chủ đã để trong ads/, rồi ghi kết quả tiếng Việt vào reports/ads/. Chỉ đọc số liệu, không thay đổi ngân sách, giá thầu hay chiến dịch, và không dùng token. Chủ chỉ cần gõ /ads-csv.
+when_to_use: Khi chủ muốn phân tích quảng cáo từ file CSV, đưa file Ads Manager, hoặc hỏi về số liệu quảng cáo.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[tên-file.csv]"
@@ -46,7 +46,7 @@ File thật của chủ nằm trong `ads/` và không được đưa lên git. F
 ## Những điều không được làm
 
 - Không yêu cầu chủ tự gõ lệnh hay chạy Python.
-- Không thay đổi ngân sách, bid hay trạng thái chiến dịch.
+- Không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.
 - Không xin token quảng cáo và không kết nối Ads Insights.
 - Không bịa số liệu.
 - Không lưu file CSV thật vào `samples/`.

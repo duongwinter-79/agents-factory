@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+from factory.labels import said
 from factory.allowlist import ToolDenied, check_tool
 from factory.audit import append_event
 from factory.clock import today_iso
@@ -184,7 +185,7 @@ def analyze_csv(path: Path) -> dict:
                         "Hãy xuất lại file và bỏ chọn dòng tổng (summary row)."
                     )
     except ValueError as exc:
-        return {"status": "not read", "source": str(path), "reason": str(exc)}
+        return {"status": "not read", "source": str(path), "reason": said(exc)}
 
     empty = [key for key in required if key not in seen]
     if empty:
@@ -231,8 +232,8 @@ def render_ads_commentary(snapshot: dict) -> str:
     if snapshot.get("status") != "ok":
         return (
             "# Phân tích quảng cáo\n\n"
-            f"- File: {snapshot.get('source', 'not read')}\n"
-            "- Kết quả: chưa đọc được (not read)\n"
+            f"- File: {snapshot.get('source', 'không rõ')}\n"
+            "- Kết quả: chưa đọc được\n"
             f"- Lý do: {snapshot.get('reason', 'không rõ')}\n"
             "- Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến dịch.\n"
         )
@@ -241,7 +242,7 @@ def render_ads_commentary(snapshot: dict) -> str:
     ctr_text = "không tính được" if ctr is None else f"{ctr * 100:.2f}%"
     cpc_text = "không tính được" if cpc is None else f"{cpc:.2f}"
     results = snapshot.get("results")
-    results_text = "không có trong file (not read)" if results is None else str(int(results) if results == int(results) else results)
+    results_text = "không có trong file" if results is None else str(int(results) if results == int(results) else results)
     date_from = snapshot.get("date_from") or "không rõ"
     date_to = snapshot.get("date_to") or "không rõ"
     lines = [
@@ -250,9 +251,9 @@ def render_ads_commentary(snapshot: dict) -> str:
         f"- File: `{snapshot.get('source')}`",
         f"- Thời gian: từ {date_from} đến {date_to}",
         "- Nền tảng: Meta (đọc từ file CSV của Ads Manager, chưa kết nối Ads Insights)",
-        f"- Chi tiêu (spend): {snapshot.get('spend')} {snapshot.get('currency')}",
-        f"- Lượt hiển thị (impressions): {int(snapshot['impressions']) if snapshot['impressions'] == int(snapshot['impressions']) else snapshot['impressions']}",
-        f"- Lượt nhấp (clicks): {int(snapshot['clicks']) if snapshot['clicks'] == int(snapshot['clicks']) else snapshot['clicks']}",
+        f"- Chi tiêu: {snapshot.get('spend')} {snapshot.get('currency')}",
+        f"- Lượt hiển thị: {int(snapshot['impressions']) if snapshot['impressions'] == int(snapshot['impressions']) else snapshot['impressions']}",
+        f"- Lượt nhấp: {int(snapshot['clicks']) if snapshot['clicks'] == int(snapshot['clicks']) else snapshot['clicks']}",
         f"- Cột dùng để tính lượt nhấp: `{snapshot.get('clicks_column')}`",
         f"- Tỷ lệ nhấp (CTR): {ctr_text}",
         f"- Chi phí mỗi lượt nhấp (CPC): {cpc_text} {snapshot.get('currency')}",

@@ -55,7 +55,7 @@ def write_daily_sample(root: Path, day: str | None = None) -> Path:
         "date": day,
         "size": SAMPLE_SIZE,
         "items": pick_daily_sample(root, day),
-        "note": "Hãy đọc lại các tin mẫu này. Nếu có một tin sai sự thật hoặc gửi sai người, Trợ lý sẽ quay về development.",
+        "note": "Hãy đọc lại các tin mẫu này. Nếu có một tin sai sự thật hoặc gửi sai người, Trợ lý sẽ quay về chế độ thử nghiệm.",
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return path

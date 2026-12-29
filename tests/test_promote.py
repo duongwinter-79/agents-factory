@@ -57,6 +57,15 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(Factory(root).state().mode, "production")
         self.assertIsNone(result["token_cap"])
 
+    def test_refusals_logged_in_the_old_wording_still_count(self) -> None:
+        root = make_root(self.tmp, mode="development", kill="on")
+        _seed_promotion_evidence(root)
+        log = root / "logs" / "audit.jsonl"
+        text = log.read_text(encoding="utf-8")
+        self.assertIn("công tắc dừng gửi đang bật", text)
+        log.write_text(text.replace("công tắc dừng gửi đang bật", "kill switch đang bật"), encoding="utf-8")
+        self.assertEqual(Factory(root).promotion_check()["missing"], [])
+
     def test_missing_token_cap_does_not_block_promote(self) -> None:
         root = make_root(self.tmp, mode="development", kill="on")
         _seed_promotion_evidence(root)
@@ -184,7 +193,7 @@ class PromotionTests(unittest.TestCase):
         approve(root, item)
         result = Factory(root).send(item)
         self.assertFalse(result.allowed)
-        self.assertEqual(result.reason, "kill switch đang bật")
+        self.assertEqual(result.reason, "công tắc dừng gửi đang bật")
 
 
 if __name__ == "__main__":

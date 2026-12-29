@@ -20,23 +20,23 @@ def render_usage_notice(root: Path, day: str | None = None) -> str:
         "",
     ]
     if tokens is None:
-        lines.append("- Số token hôm nay: chưa có số liệu (usage not read)")
+        lines.append("- Số token hôm nay: chưa có số liệu")
     else:
         lines.append(f"- Số token hôm nay: {tokens}")
     if unread:
-        lines.append("- Có lần chạy không ghi được mức sử dụng (usage not read).")
+        lines.append("- Có lần chạy không ghi được mức sử dụng.")
     if percents.get("five_hour_percent") is None:
-        lines.append("- Trong 5 giờ: chưa có số liệu (usage not read)")
+        lines.append("- Trong 5 giờ: chưa có số liệu")
     else:
         lines.append(f"- Trong 5 giờ: đã dùng {percents['five_hour_percent']}% hạn mức")
     if percents.get("week_percent") is None:
-        lines.append("- Trong tuần: chưa có số liệu (usage not read)")
+        lines.append("- Trong tuần: chưa có số liệu")
     else:
         lines.append(f"- Trong tuần: đã dùng {percents['week_percent']}% hạn mức")
     if percents.get("session_limit_hit"):
         lines.append("- Đã chạm giới hạn 5 giờ của Claude Code. Những việc cần đến mô hình AI phải tạm dừng.")
     if state.limits.token_cap is None and state.limits.usage_percent_cap is None:
-        lines.append("- Giới hạn token/usage: chưa đặt (mặc định không giới hạn)")
+        lines.append("- Giới hạn mức sử dụng: chưa đặt (mặc định không giới hạn)")
     else:
         if state.limits.token_cap is not None:
             lines.append(f"- Giới hạn token bạn đã đặt: {state.limits.token_cap}")

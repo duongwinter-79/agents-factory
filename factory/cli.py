@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from factory.approval_queue import approved_items
 from factory.documents import read_document
 from factory.folders import FolderError, allow_folder, allowed_folders, check_allowed, scan
 from factory.guide import run_guide
-from factory.labels import MODES, label
+from factory.labels import MODES, label, said
 from factory.owner_terminal import OwnerTerminalRequired, confirm
 from factory.paths import REPO_ROOT
 from factory.setup import save_profile, skip
@@ -35,6 +36,29 @@ def _hook_call() -> object:
         return json.loads(sys.stdin.buffer.read())
     except ValueError:
         return None
+
+
+class Parser(argparse.ArgumentParser):
+    """Python writes its own help and mistakes in English. The commands under it use this class too."""
+
+    WORDS = {"usage: ": "Cách dùng: ", "positional arguments:": "Các mục cần điền:", "options:": "Lựa chọn:", "show this help message and exit": "xem hướng dẫn này"}
+
+    def format_help(self) -> str:
+        text = super().format_help()
+        for english, vietnamese in self.WORDS.items():
+            text = text.replace(english, vietnamese)
+        return text
+
+    MISTAKES = (
+        (r"the following arguments are required: (.+)", "Còn thiếu: {}."),
+        (r"argument (.+?): invalid choice: (.+?) \(.*", "Mục {} không nhận giá trị {}."),
+        (r"argument (.+?): expected .*", "Mục {} còn thiếu giá trị."),
+        (r"unrecognized arguments: (.+)", "Không có lựa chọn: {}."),
+    )
+
+    def error(self, message: str) -> None:
+        found = next((words.format(*match.groups()) for pattern, words in self.MISTAKES if (match := re.fullmatch(pattern, message, re.S))), "Lệnh chưa đúng.")
+        self.exit(2, f"{found} Thêm `--help` vào cuối lệnh để xem cách dùng.\n")
 
 
 def _getting_started(factory: Factory, args: argparse.Namespace) -> str:
@@ -104,11 +128,11 @@ def _assistant(root: Path, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     _use_utf8_output()
-    parser = argparse.ArgumentParser(description="Trợ lý AI chạy trên máy của bạn")
+    parser = Parser(description="Trợ lý AI chạy trên máy của bạn")
     parser.add_argument("--root", default=str(REPO_ROOT))
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("status", help="Hiện chế độ và trạng thái kill switch")
+    sub.add_parser("status", help="Hiện chế độ và trạng thái công tắc dừng gửi")
     sub.add_parser("doctor", help="Kiểm tra máy, Claude Code và MCP; không hiện thông tin bí mật")
     sub.add_parser("init", help="Tạo các thư mục cần thiết trên máy")
     setup = sub.add_parser("setup", help="Xem các bước cài đặt và bước tiếp theo")
@@ -177,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     language_correct.add_argument("--after", required=True)
     language_correct.add_argument("--draft-id")
     language_correct.add_argument("--actor", default="owner")
-    kill = sub.add_parser("kill-switch", help="Xem, bật hoặc tắt kill switch; chỉ chủ mới tắt được")
+    kill = sub.add_parser("kill-switch", help="Xem, bật hoặc tắt công tắc dừng gửi; chỉ chủ mới tắt được")
     kill.add_argument("--on", action="store_true")
     kill.add_argument("--off", action="store_true")
     approve = sub.add_parser("approve", help="Chủ xem, duyệt và gửi từng bản nháp, trong terminal của mình")
@@ -187,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     revise = sub.add_parser("revise", help="Thay câu trả lời của một bản nháp bằng lời của chủ; vẫn phải duyệt lại")
     revise.add_argument("item_id")
     revise.add_argument("--body", required=True)
-    sample = sub.add_parser("review-sample", help="Ghi nhận chủ đã đọc một tin mẫu; thêm --wrong nếu tin sai để quay về development")
+    sample = sub.add_parser("review-sample", help="Ghi nhận chủ đã đọc một tin mẫu; thêm --wrong nếu tin sai để quay về chế độ thử nghiệm")
     sample.add_argument("item_id")
     verdict = sample.add_mutually_exclusive_group(required=True)
     verdict.add_argument("--ok", action="store_true")
@@ -200,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     check = sub.add_parser("check", help="Chạy các bước kiểm tra A1–A7")
     check.add_argument("draft")
 
-    send = sub.add_parser("send", help="Gửi một bản nháp qua send gate, cần chủ duyệt")
+    send = sub.add_parser("send", help="Gửi một bản nháp, cần chủ duyệt")
     send.add_argument("draft")
 
     ads = sub.add_parser("ads", help="Phân tích quảng cáo từ một file CSV trên máy")
@@ -215,14 +239,14 @@ def main(argv: list[str] | None = None) -> int:
     fb_draft.add_argument("paste", nargs="?", default="")
     fb_draft.add_argument("--samples", action="store_true")
 
-    fb_reply = sub.add_parser("facebook-reply", help="Gửi câu trả lời trên Page qua send gate, cần chủ duyệt")
+    fb_reply = sub.add_parser("facebook-reply", help="Gửi câu trả lời trên Page, cần chủ duyệt")
     fb_reply.add_argument("draft")
 
-    fb_post = sub.add_parser("facebook-post", help="Đăng bài lên Page qua send gate, cần chủ duyệt")
+    fb_post = sub.add_parser("facebook-post", help="Đăng bài lên Page, cần chủ duyệt")
     fb_post.add_argument("draft")
 
-    sub.add_parser("promote-check", help="Kiểm tra điều kiện để chuyển sang production")
-    sub.add_parser("promote", help="Chủ chuyển sang production khi đủ điều kiện, trong terminal của mình")
+    sub.add_parser("promote-check", help="Kiểm tra điều kiện để chuyển sang chế độ chính thức")
+    sub.add_parser("promote", help="Chủ chuyển sang chế độ chính thức khi đủ điều kiện, trong terminal của mình")
 
     args = parser.parse_args(argv)
     factory = Factory(Path(args.root))
@@ -250,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             print({"task": _task, "post": _post}[args.cmd](factory.root, args))
         except (ValueError, OSError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         return 0
 
@@ -258,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             return _assistant(factory.root, args)
         except (ValueError, OSError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
 
     if args.cmd == "setup" and args.guide and sys.stdin.isatty() and sys.stdout.isatty():
@@ -268,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             print(_getting_started(factory, args))
         except (ValueError, OSError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         return 0
 
@@ -276,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             result = factory.setup_facebook(args.page, actor=args.actor, human_agent_approved=args.human_agent_approved)
         except (PermissionError, ValueError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps({"status": result["status"], "page": result["page"]}, ensure_ascii=False))
         return 0
@@ -302,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
                 tone=args.tone,
             )
         except (PermissionError, ValueError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -311,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             result = factory.language_add(args.field, args.value, actor=args.actor)
         except (PermissionError, ValueError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -325,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
                 draft_id=args.draft_id,
             )
         except (PermissionError, ValueError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -337,18 +361,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.on or args.off:
             try:
                 if args.off and not confirm(
-                    "Khi tắt kill switch, các bản bạn đã duyệt sẽ gửi được bằng lệnh approve. "
-                    "Nếu đang ở production, Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt.",
+                    "Khi tắt công tắc dừng gửi, các bản bạn đã duyệt sẽ gửi được bằng lệnh approve. "
+                    "Nếu đang ở chế độ chính thức, Trợ lý còn tự gửi những câu trả lời tự động bạn đã duyệt.",
                     ".\\kill-switch.cmd --off hoặc ./kill-switch --off",
                 ):
-                    print("Kill switch vẫn giữ nguyên, không có gì thay đổi.")
+                    print("Công tắc dừng gửi vẫn giữ nguyên, không có gì thay đổi.")
                     return 2
             except OwnerTerminalRequired as exc:
-                print(str(exc))
+                print(said(exc))
                 return 2
             factory.owner_set_kill_switch(args.on)
         state = factory.state()
-        print("# Kill switch")
+        print("# Công tắc dừng gửi")
         print(f"- Trạng thái: {'bật' if state.kill_switch_on else 'tắt'}")
         print(f"- Chế độ: {label(MODES, state.mode)}")
         if state.kill_switch_on:
@@ -370,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 result = factory.reject(args.item_id)
         except (PermissionError, FileNotFoundError, ValueError) as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -386,7 +410,7 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             found = {}
         five = found.get("five_hour_percent")
-        print("usage not read" if five is None else f"Đã dùng {five:g}% hạn mức 5 giờ")
+        print("Chưa có số liệu hạn mức" if five is None else f"Đã dùng {five:g}% hạn mức 5 giờ")
         return 0
 
     if args.cmd == "status":
@@ -407,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
                 else factory.report(args.date)
             )
         except ValueError as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(path)
         return 0
@@ -474,14 +498,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "promote":
         try:
             if not confirm(
-                "Ở chế độ production, Trợ lý được tự gửi những câu trả lời tự động bạn đã viết và đã duyệt.",
+                "Ở chế độ chính thức, Trợ lý được tự gửi những câu trả lời tự động bạn đã viết và đã duyệt.",
                 "lệnh promote",
             ):
                 print("Chế độ vẫn giữ nguyên, không có gì thay đổi.")
                 return 2
             result = factory.promote()
         except PermissionError as exc:
-            print(str(exc))
+            print(said(exc))
             return 2
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0

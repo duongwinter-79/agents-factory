@@ -13,6 +13,7 @@ from factory.classify import classify
 from factory.drafting import draft_file, reply_fields, save_draft
 from factory.gates import detect_injection
 from factory.hashutil import digest
+from factory.labels import said
 from factory.meta import MetaError
 from factory.page import Page
 from factory.queue import list_items, write_item
@@ -149,5 +150,4 @@ def watch(root: Path, closing: threading.Event) -> None:
             try:
                 check(root)
             except Exception as exc:  # one bad look must not end the watching
-                known = isinstance(exc, (OSError, ValueError))
-                pages.update(root, tried=now().isoformat(), problem=str(exc) if known else "Trợ lý gặp lỗi khi đọc Page và sẽ thử lại ở lần sau.")
+                pages.update(root, tried=now().isoformat(), problem=said(exc, "Trợ lý gặp lỗi khi đọc Page và sẽ thử lại ở lần sau."))

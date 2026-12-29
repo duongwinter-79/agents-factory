@@ -376,7 +376,7 @@ class OwnerTerminalTests(SafetyCase):
     def test_kill_switch_holds_an_approved_draft_until_a_later_run(self) -> None:
         self.factory.owner_set_kill_switch(True)
         text = self.run_approve(draft_hash(self.item)[:6])
-        self.assertIn("kill switch đang bật", text)
+        self.assertIn("công tắc dừng gửi đang bật", text)
         self.assertIn("--off", text)
         self.assertEqual(self.sent(), [])
         self.assertIn("Đã duyệt nhưng chưa gửi", self.factory.queue_report())

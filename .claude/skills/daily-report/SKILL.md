@@ -1,7 +1,7 @@
 ---
 name: daily-report
 description: Tạo hoặc mở báo cáo ngày bằng tiếng Việt, tổng hợp từ hàng chờ, nhật ký, số liệu quảng cáo và mức sử dụng. Không gửi báo cáo qua mail. Chủ chỉ cần gõ /daily-report.
-when_to_use: Khi chủ hỏi báo cáo ngày, daily report, hôm nay thế nào, hoặc muốn mở file trong reports/daily.
+when_to_use: Khi chủ hỏi báo cáo ngày, hôm nay thế nào, hoặc muốn mở file trong reports/daily.
 user-invocable: true
 argument-hint: "[mẫu]"
 allowed-tools: Bash(.claude/run-factory report) Bash(.claude/run-factory report *) Bash(.claude/run-factory review-sample *) Bash(.claude/run-factory.cmd report) Bash(.claude/run-factory.cmd report *) Bash(.claude/run-factory.cmd review-sample *) Read
@@ -19,12 +19,12 @@ Mục đích: tạo hoặc mở báo cáo ngày bằng tiếng Việt, rồi tó
 
 ## Nội dung cần tóm tắt cho chủ
 
-- Chế độ hiện tại và trạng thái kill switch.
+- Chế độ hiện tại và trạng thái công tắc dừng gửi.
 - Những việc đang chờ chủ, trong đó nêu rõ tin nào đã chờ quá 4 giờ.
 - Số câu trả lời tự động trong ngày, so với hạn mức 30 câu.
 - Mức sử dụng trong 5 giờ và trong tuần, nếu đọc được.
 - Các thao tác thật đã làm trong Gmail và những dịch vụ khác trong ngày.
-- Số liệu quảng cáo từ file CSV, hoặc `not read` nếu chưa có.
+- Số liệu quảng cáo từ file CSV, hoặc ghi là chưa có số liệu.
 - Các lỗi ở bước kiểm tra trước khi gửi, nếu có.
 - 5 tin mẫu chủ cần đọc lại.
 
@@ -38,7 +38,7 @@ Hiện nguyên văn câu hỏi và câu trả lời của từng tin mẫu, rồ
 ## Những điều không được làm
 
 - Không yêu cầu chủ tự gõ lệnh.
-- Không bịa số liệu. Nguồn nào không đọc được thì ghi `not read` hoặc `usage not read`.
+- Không bịa số liệu. Nguồn nào không đọc được thì ghi là chưa có số liệu.
 - Không gửi báo cáo qua mail.
 - Không tự đoán địa chỉ Gmail.
 - Không hiển thị thông tin bí mật.
