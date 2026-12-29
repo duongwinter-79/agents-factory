@@ -22,8 +22,9 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory import account, assistant, attachments, connections, dialogs, learning, reply_edits, tasks
-from factory.audit import append_event, read_events
+from factory import account, assistant, attachments, connections, dialogs, learning, mail_templates, mail_watch, reply_edits, tasks
+from factory.audit import append_event, audit_path, events_on, read_events
+from factory.clock import today_iso
 from factory.files import write_whole
 from factory.folders import allow_folder, allowed_folders, forbid_folder, usual_folders
 from factory.install import machine_kind
@@ -62,7 +63,8 @@ def _build() -> str:
 def overview(root: Path, talks: Talks) -> dict:
     shown = [
         {**task, "situation": tasks.situation(root, task, talks), "result": tasks.result(root, task["id"]),
-         "files": tasks.files(root, task["id"]), "talked": bool(tasks.talk(root, task["id"], talks).items)}
+         "files": tasks.files(root, task["id"]), "talked": bool(tasks.talk(root, task["id"], talks).items),
+         **({"kept": mail_templates.kept(root, task["template"], tasks.result(root, task["id"]))} if task.get("template") else {})}
         for task in tasks.load_all(root)
     ]
     return {
@@ -72,7 +74,31 @@ def overview(root: Path, talks: Talks) -> dict:
         "ideas": _ideas(root),
         "tasks": shown,
         "chat": talks.get("chat").situation(),
+        "today": today(root),
+        "mail": mail_watch.show(root, talks),
     }
+
+
+SENT = frozenset({"send_message", "send_draft", "reply", "reply_all", "forward"})
+_counted: dict[Path, tuple] = {}
+
+
+def today(root: Path) -> dict:
+    """The day's status, counted from the log and never from what the assistant says. Read again only when the log has changed."""
+    path, day = audit_path(root), today_iso()
+    try:
+        mark = (day, path.stat().st_mtime_ns, path.stat().st_size)
+    except OSError:
+        return {"mail": 0, "sent": 0, "refused": 0, "done": 0}
+    if _counted.get(root, (None,))[0] != mark:
+        events = [(one.get("kind"), one.get("result"), one.get("tool")) for one in events_on(root, day)]
+        _counted[root] = (mark, {
+            "mail": sum(kind == "mail_task" for kind, _, _ in events),
+            "sent": sum(kind == "external_action" and tool in SENT for kind, _, tool in events),
+            "refused": sum(kind == "approval" and result == "no" for kind, result, _ in events),
+            "done": sum(kind == "task" and result == "done" for kind, result, _ in events),
+        })
+    return _counted[root][1]
 
 
 def _ideas(root: Path) -> list[str]:
@@ -113,6 +139,14 @@ def activity(root: Path) -> list[dict]:
         elif kind == "reply_changed":
             said = {"added": "Bạn thêm", "removed": "Bạn xóa", "on": "Bạn bật", "off": "Bạn tắt"}.get(str(done), "Bạn sửa")
             text = f"{said} câu trả lời tự động: {one.get('title')}"
+        elif kind == "mail_template_changed":
+            text = {"added": "Bạn thêm mẫu thư: ", "removed": "Bạn xóa mẫu thư: "}.get(str(done), "Bạn sửa mẫu thư: ") + str(one.get("title"))
+        elif kind == "mail_watch":
+            text = "Bạn tắt việc tự kiểm tra thư" if done == "0" else f"Bạn cho Trợ lý tự kiểm tra thư mỗi {done} phút"
+        elif kind == "mail_task":
+            text = f"Trợ lý thấy thư cần bạn: {one.get('title')}"
+        elif kind == "mail_check" and done == "failed":
+            text = "Trợ lý chưa kiểm tra được thư"
         elif kind == "task":
             text = ("Giao việc: " if done == "started" else "Xong việc: ") + str(one.get("title"))
         elif kind == "approval":
@@ -131,8 +165,16 @@ def settings(root: Path, _talks: Talks) -> dict:
     return {
         "name": profile.get("name", ""), "work": profile.get("work", ""), "model": account.load_model(root), "windows": here,
         "folders": [str(one) for one in folders], "usual": [str(one) for one in usual_folders() if one.resolve() not in folders],
+        "watch": {"minutes": mail_watch.load(root)["minutes"], "choices": mail_watch.MINUTES},
         "links": {kind: assistant.has_links(kind) for kind in assistant.PLACES} if here else {},
     }
+
+
+def _templates(root: Path) -> dict:
+    try:
+        return {"templates": mail_templates.load(root), "templates_problem": ""}
+    except ValueError as exc:
+        return {"templates": [], "templates_problem": str(exc)}
 
 
 def claude(root: Path, _talks: Talks) -> dict:
@@ -229,6 +271,12 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         _change_knowledge(root, parts[1:], given, talks)
     elif parts[0] == "replies":
         return _change_reply(root, parts[1:], given)
+    elif parts == ["mail-check"]:
+        mail_watch.ask_now(root, talks)
+    elif parts == ["mail-templates", "save"]:
+        mail_templates.save(root, _words(given, "case"), _words(given, "text"), _words(given, "id"))
+    elif parts == ["mail-templates", "delete"]:
+        mail_templates.remove(root, _words(given, "id"))
     elif parts[0] == "settings":
         _change_setting(root, parts[1:], given, talks)
     else:
@@ -277,6 +325,8 @@ def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> 
     elif parts == ["model"]:
         account.save_model(root, given.get("value"))
         talks.refresh()
+    elif parts == ["mail-watch"]:
+        mail_watch.set_minutes(root, given.get("minutes"))
     elif parts == ["allow-folder"]:
         allow_folder(root, _words(given, "folder"))
     elif parts == ["forbid-folder"]:
@@ -316,7 +366,7 @@ WINDOWS = {"/api/sending-on": allow_sending, "/api/settings/pick-folder": pick_f
 VIEWS = {
     "/api/overview": overview,
     "/api/knowledge": knowledge,
-    "/api/replies": lambda root, _talks: reply_edits.show(root),
+    "/api/replies": lambda root, _talks: {**reply_edits.show(root), **_templates(root)},
     "/api/activity": lambda root, _talks: {"events": activity(root)},
     "/api/connections": services,
     "/api/settings": settings,
@@ -468,6 +518,7 @@ class Server(ThreadingHTTPServer):
         except OSError:
             super().__init__(("127.0.0.1", 0), Handler)
         self.talks.protect(self.server_port)
+        mail_watch.Watch(root, self.talks)
 
     def show(self, tab: object) -> None:
         """Opens the page for the owner. The address carries a ticket that works once, for a short time."""

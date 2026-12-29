@@ -37,13 +37,15 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **S�
 - **Trò chuyện:** hỏi nhanh, bàn bạc, cài đặt hoặc cho Trợ lý biết thêm về công việc của bạn. Bạn thấy câu trả lời ngay khi Trợ lý đang viết, xem được từng bước nó làm, và bấm **Dừng** lúc nào cũng được. Việc cần kết quả để xem lại thì nên giao ở trang **Công việc**.
 - **Cần bạn:** những việc đã có kết quả, có câu hỏi hoặc đang chờ bạn đồng ý sẽ nằm đầu danh sách. Màu đỏ là việc phải có bạn mới chạy tiếp, màu vàng là kết quả hoặc câu hỏi để bạn xem.
 - **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đánh dấu xong**.
+- **Kiểm tra thư:** bấm **Kiểm tra thư ngay** để Trợ lý xem thư mới trong Gmail, hoặc chọn lịch ở trang **Cài đặt** để nó tự xem. Thư nào cần bạn sẽ thành một việc có sẵn thư trả lời. Bạn đọc, sửa nếu cần, rồi bấm **Gửi thư này** và xác nhận.
+- **Hôm nay:** ngay trên danh sách việc, bạn thấy hôm nay có bao nhiêu thư cần bạn, đã gửi bao nhiêu thư, bạn từ chối bao nhiêu lần và xong bao nhiêu việc.
 - **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh và file văn bản, mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
 - **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
 - **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
-- **Trả lời:** viết sẵn, sửa, tắt hoặc xóa câu trả lời tự động cho những câu khách hay hỏi trên Page. Mỗi câu trả lời gắn với một hoặc nhiều cách hỏi, và bạn thử được một tin nhắn để xem Trợ lý chọn câu nào. Trợ lý gửi đúng từng chữ bạn viết, không tự viết câu nào.
+- **Trả lời:** viết sẵn, sửa, tắt hoặc xóa câu trả lời tự động cho những câu khách hay hỏi trên Page. Mỗi câu trả lời gắn với một hoặc nhiều cách hỏi, và bạn thử được một tin nhắn để xem Trợ lý chọn câu nào. Trợ lý gửi đúng từng chữ bạn viết, không tự viết câu nào. Cũng ở trang này, bạn viết **mẫu thư Gmail** cho từng trường hợp cụ thể. Trợ lý dùng nguyên văn mẫu để soạn, và vẫn hỏi bạn trước khi gửi.
 - **Kết nối:** xem những dịch vụ Trợ lý dùng được và kết nối thêm.
 - **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
-- **Cài đặt:** cho phép hoặc dừng gửi, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
+- **Cài đặt:** cho phép hoặc dừng gửi, chọn lịch tự kiểm tra thư, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
 
 Khi Trợ lý muốn gửi thư hoặc thay đổi dữ liệu, một hộp xác nhận hiện ra giữa trang với đủ người nhận, tiêu đề và toàn bộ nội dung. Hãy đọc kỹ rồi bấm **Đồng ý** hoặc **Từ chối**. Khi từ chối, bạn có thể viết điều cần sửa. Nếu chưa muốn quyết định, bạn bấm **Để sau**: Trợ lý vẫn chờ, và bạn mở lại hộp đó bằng nút **Xem và trả lời**. Mỗi lần đồng ý chỉ có tác dụng cho đúng một thao tác. Hộp này hiện khi bạn đang mở đúng công việc hoặc cuộc trò chuyện đó. Ở những trang khác, bạn thấy con số cạnh **Công việc** hoặc **Trò chuyện**.
 
@@ -73,7 +75,7 @@ Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đ�
 
 ## Trợ lý đang làm được gì
 
-- **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Trợ lý đều hỏi lại bạn.
+- **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Trợ lý đều hỏi lại bạn. Nếu bạn bật lịch, nó tự kiểm tra thư mới khi máy và Trợ lý đang mở; lúc đó nó chỉ đọc và soạn sẵn.
 - **Dịch vụ khác:** Google Drive, quảng cáo Meta và những dịch vụ có connector cho Claude. Các dịch vụ này cũng phải hỏi bạn trước khi thay đổi bất cứ điều gì.
 - **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
 - **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.

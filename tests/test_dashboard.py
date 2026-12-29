@@ -37,7 +37,8 @@ class Base(unittest.TestCase):
         self.talks = talk.Talks(self.root)
         self.addCleanup(lambda: self.talks.close())
 
-    def command(self, _root: Path, session: str) -> list[str]:
+    def command(self, _root: Path, session: str, settings: str = "") -> list[str]:
+        self.settings = settings
         self.sessions.append(session)
         return [sys.executable, "-X", "utf8", str(FAKE), *(["--resume", session] if session else [])]
 
@@ -568,7 +569,7 @@ class ServerTests(Base):
     def test_everything_that_changes_what_is_saved_asks_first(self) -> None:
         script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
         # act() goes straight through, so only talking, handing over work and looking may use it.
-        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page"
+        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check"
         direct = re.findall(r"\bact\(([\"'`])(.*?)\1", script)
         self.assertTrue(direct)
         for _quote, path in direct:
@@ -586,7 +587,7 @@ class ServerTests(Base):
         self.assertEqual(set(re.findall(r"\bgo\(([^,)]+)", script)), {f'"{one}"' for one in ("tell", "start", "done", "review", "folder")})
         self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder"})
         for path in ("sending-off", "talk/chat/new", "talk/chat/delete", "knowledge/accept", "knowledge/discard", "knowledge/guidelines", "replies/save", "connect",
-                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "quit"):
+                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "settings/mail-watch", "mail-templates/save", "mail-templates/delete", "quit"):
             self.assertIn(f'"{path}"', script)
 
     def test_only_the_button_says_yes(self) -> None:

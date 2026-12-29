@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from factory import assistant, connections, dashboard, outward, tasks
+from factory import assistant, connections, dashboard, mail_templates, outward, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -65,7 +65,8 @@ def _task(root: Path, args: argparse.Namespace) -> str:
     if args.action == "show":
         return tasks.render(root, args.task_id)
     if args.action == "add":
-        return tasks.add(root, args.title, state="doing")["id"]
+        task_id = tasks.add(root, args.title, state="doing", mail=args.mail, template=args.template)["id"]
+        return task_id + (f"\n\nLời thư chủ đã viết. Chép nguyên văn vào result.md:\n\n{mail_templates.find(root, args.template)['text']}" if args.template else "")
     if args.action == "state":
         return tasks.set_state(root, args.task_id, args.state)["state"]
     found = [one for one in tasks.load_all(root) if one["state"] != "done"]
@@ -131,7 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     task = sub.add_parser("task", help="Công việc trong Sổ việc của chủ").add_subparsers(dest="action", required=True)
     task.add_parser("list", help="liệt kê công việc chưa xong")
     task.add_parser("show", help="đọc yêu cầu và lời nhắn của chủ").add_argument("task_id")
-    task.add_parser("add", help="thêm một việc chủ vừa giao trong cuộc trò chuyện").add_argument("title")
+    task_add = task.add_parser("add", help="thêm một việc chủ vừa giao trong cuộc trò chuyện, hoặc một thư cần chủ")
+    task_add.add_argument("title")
+    task_add.add_argument("--mail", default="", metavar="MÃ", help="mã tin nhắn Gmail; mỗi thư chỉ thêm được một lần")
+    task_add.add_argument("--template", default="", metavar="MÃ", help="mẫu thư của chủ dùng cho thư này")
     task_state = task.add_parser("state", help="đổi trạng thái")
     task_state.add_argument("task_id")
     task_state.add_argument("state", choices=tasks.STORED_STATES)

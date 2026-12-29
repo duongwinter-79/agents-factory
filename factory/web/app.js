@@ -583,7 +583,17 @@ function list() {
       visible.length < all.length ? button(`Xem cả ${all.length} việc`, () => { allDone = true; render(true); }, "plain", null, "mt-1 w-full") : null);
   });
   return h("div", { "data-scroll": "list", className: `h-full overflow-y-auto px-4 py-5 md:border-r md:border-line md:px-5 md:py-6 ${phone === "list" ? "" : "hidden md:block"}` },
-    h("div", { className: "space-y-5" }, greeting(), button("Giao việc mới", () => { chosen = ""; phone = "detail"; render(true); document.getElementById("new").focus(); }, "main", icon("plus", "size-4"), "w-full"), counts(), groups));
+    h("div", { className: "space-y-5" }, greeting(), button("Giao việc mới", () => { chosen = ""; phone = "detail"; render(true); document.getElementById("new").focus(); }, "main", icon("plus", "size-4"), "w-full"), counts(), status(), groups));
+}
+
+/** What happened today and in the last look at Gmail. The numbers come from the log. */
+function status() {
+  const { mail, today } = data, facts = [[today.mail, "thư cần bạn"], [today.sent, "thư đã gửi"], [today.refused, "lần bạn từ chối"], [today.done, "việc xong"]].filter(([count]) => count).map(([count, words]) => `${count} ${words}`);
+  return h("section", { ariaLabel: "Tình hình hôm nay", className: `space-y-2 rounded-xl border p-3 text-sm ${mail.problem && !mail.working ? TONES.need.box : "border-line bg-surface"}` },
+    h("p", {}, h("span", { className: "font-semibold" }, "Hôm nay: "), facts.join(", ") || "chưa có gì mới", "."),
+    mail.minutes || mail.checked || mail.problem || mail.working ? h("p", { className: "text-soft [overflow-wrap:anywhere]" }, mail.working ? "Trợ lý đang kiểm tra thư." : inline(mail.problem || (mail.checked ? `Kiểm tra thư ${ago(mail.checked)}. ${mail.summary}` : "Trợ lý chưa kiểm tra thư lần nào."))) : null,
+    h("div", { className: "flex flex-wrap gap-2" }, button("Kiểm tra thư ngay", () => act("mail-check", {}, "Trợ lý đang kiểm tra thư."), "line", icon("refresh-cw", "size-4")),
+      mail.minutes ? null : button("Tự kiểm tra", () => open("settings"), "plain")));
 }
 
 /* ---- Work: giving a task ---- */
@@ -645,11 +655,13 @@ function detail(task) {
     review: questions.trim() ? "Trợ lý cần bạn trả lời vài câu để làm cho trọn." : task.result ? "Trợ lý làm xong. Bạn xem kết quả, rồi đánh dấu xong hoặc nhắn chỗ cần sửa." : "Trợ lý đã dừng nhưng chưa ghi kết quả. Hãy xem phần trao đổi ở dưới.",
     doing: "Bạn có thể đóng trang này, việc vẫn chạy tiếp.", todo: "Việc này đang chờ bạn giao.", done: `Xong lúc ${moment(task.updated)}.`,
   }[task.situation];
+  const agree = () => (data.sending ? go("tell", { text: "Tôi đồng ý. Hãy gửi đúng thư này trong chuỗi thư gốc." }, "Trợ lý đang chuẩn bị gửi. Bạn xem lại lần cuối trong hộp xác nhận.") : toast("Bạn đang chặn gửi. Hãy bấm Cho phép gửi ở trang Cài đặt trước.", "need"));
+  const mailed = task.mail && task.result && !task.talked && !questions.trim();
   const halt = task.talked ? button("Dừng", () => act(`talk/${task.id}/stop`), "line", icon("square", "size-4")) : null;
   const actions = {
     approve: [halt], ask: [halt],
     stopped: [button("Làm tiếp", () => go("start", {}, "Trợ lý đang làm tiếp."), "main", icon("play", "size-4"))],
-    review: [button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() ? "line" : "main", icon("check", "size-4"))],
+    review: [mailed ? button("Gửi thư này", agree, "main", icon("send", "size-4")) : null, button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() || mailed ? "line" : "main", icon("check", "size-4"))],
     doing: [halt],
     todo: [button("Giao cho Trợ lý", () => go("start", {}, "Đã giao cho Trợ lý."), "main", icon("send", "size-4"))],
     done: [button("Mở lại", () => go("review"), "line", icon("rotate-ccw", "size-4"))],
@@ -666,6 +678,7 @@ function detail(task) {
       h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${tone.box}` }, h("span", { className: tone.text }, icon(state.icon, "size-6")),
         h("div", { className: "min-w-52 flex-1" }, h("p", { className: `font-semibold ${tone.text}` }, state.text), h("p", { className: "text-sm" }, words)), h("div", { className: "flex flex-wrap gap-2" }, actions)),
       live ? h("section", { className: "py-1" }, conversation(task.id)) : null,
+      task.kept && result.trim() ? h("p", {}, task.kept.same ? badge(`Giữ đúng lời trong mẫu thư “${task.kept.case}”`, "done", icon("check", "size-3.5")) : badge(task.kept.case ? `Khác lời trong mẫu thư “${task.kept.case}”` : "Mẫu thư này không còn", "need", icon("circle-alert", "size-3.5"))) : null,
       result.trim() ? card("Kết quả", h("span", { ariaHidden: "true" }, "📝"), written(result), h("button", { type: "button", onclick: copy, className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("copy", "size-4"), "Chép")) : null,
       task.files.length ? card("Tài liệu kèm theo", h("span", { ariaHidden: "true" }, "📎"), h("ul", { className: "flex flex-wrap gap-2" }, task.files.map((one) => h("li", { className: CHIP }, icon("file-text", "size-4"), one))),
         h("button", { type: "button", onclick: () => go("folder"), className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("folder-open", "size-4"), "Mở thư mục")) : null,
@@ -805,6 +818,38 @@ function tryReply() {
     tried ? h("div", { role: "status", className: `rounded-xl border px-4 py-3 text-sm whitespace-pre-line [overflow-wrap:anywhere] ${TONES[tried.id ? "done" : "wait"].box}` }, tried.id ? tried.text : tried.why) : null);
 }
 
+/* Emails for cases the owner names. The words are theirs here too. */
+
+function templateForm(one) {
+  const close = () => { editing = ""; delete drafts["mail-case"]; delete drafts["mail-text"]; render(true); };
+  const save = async () => {
+    const given = (drafts["mail-case"] || "").trim(), text = (drafts["mail-text"] || "").trim();
+    if (!given) return toast("Hãy viết trường hợp nào thì dùng mẫu này.", "need");
+    if (!text) return toast("Hãy viết nội dung thư.", "need");
+    const shown_ = one && (one.case !== given || one.text !== text) ? [change("Khi nào dùng", one.case, given), change("Nội dung thư", one.text, text)] : [quote("Khi nào dùng", given), quote("Nội dung thư", text)];
+    if (await sure({ emoji: "✉️", title: one ? "Lưu mẫu thư này?" : "Thêm mẫu thư này?", yes: one ? "Lưu" : "Thêm", body: [shown_, h("p", {}, "Trợ lý vẫn hỏi bạn trước khi gửi từng thư.")] }, "mail-templates/save", { id: one ? one.id : "", case: given, text }, "Đã lưu.")) { close(); await load("replies"); }
+  };
+  const label = (title, note, input) => h("label", { className: "flex flex-col gap-1.5" }, h("span", { className: "font-medium" }, title), h("span", { className: "text-sm text-soft" }, note), input);
+  return h("div", { className: "space-y-4 rounded-2xl border border-brand-ink bg-surface p-4 md:p-5" },
+    label("Khi nào dùng?", "Tả một trường hợp cụ thể. Thư hỏi thêm ý khác thì Trợ lý không dùng mẫu.", line("mail-case", "", { maxLength: 200, placeholder: "Ví dụ: Khách hỏi giờ mở cửa" }, save)),
+    label("Nội dung thư", "Trợ lý dùng đúng từng chữ bạn viết ở đây.", field("mail-text", { rows: 7, maxLength: 5000, send: save, className: AREA })),
+    h("div", { className: "flex justify-end gap-2" }, button("Thôi", close, "plain"), button("Lưu", save, "main", icon("check", "size-4"))));
+}
+function templateRow(one) {
+  if (editing === "mail " + one.id) return h("li", {}, templateForm(one));
+  const edit = () => { editing = "mail " + one.id; drafts["mail-case"] = one.case; drafts["mail-text"] = one.text; render(true); document.getElementById("mail-text").focus(); };
+  const remove = async () => { if (await sure({ emoji: "🗑️", title: "Xóa mẫu thư này?", yes: "Xóa", danger: true, body: [quote("Khi nào dùng", one.case), quote("Nội dung thư", one.text)] }, "mail-templates/delete", { id: one.id }, "Đã xóa.")) await load("replies"); };
+  return h("li", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    h("div", { className: "flex items-center gap-2" }, h("p", { className: "min-w-0 flex-1 font-medium [overflow-wrap:anywhere]" }, one.case), small("Sửa mẫu thư", icon("pencil", "size-4"), edit), small("Xóa mẫu thư", icon("trash-2", "size-4"), remove)),
+    h("p", { className: "whitespace-pre-line border-l-2 border-line pl-4 text-soft [overflow-wrap:anywhere]" }, one.text));
+}
+function templates(page) {
+  const add = () => { editing = "mail new"; drafts["mail-case"] = drafts["mail-text"] = ""; render(true); document.getElementById("mail-case").focus(); };
+  return section("Mẫu thư Gmail", "Khi một thư đến đúng trường hợp bạn tả, Trợ lý dùng nguyên văn mẫu của bạn. Thư nào cũng chờ bạn đồng ý rồi mới gửi.",
+    page.templates_problem ? h("p", { className: "text-sm text-need" }, page.templates_problem) : editing === "mail new" ? templateForm(null) : button("Thêm mẫu thư", add, "line", icon("plus", "size-4")),
+    page.templates.length ? h("ul", { className: "space-y-3" }, page.templates.map(templateRow)) : null);
+}
+
 /* What the plan allows. */
 
 function meter(title, given) {
@@ -816,6 +861,8 @@ function meter(title, given) {
     h("div", { className: "h-2 overflow-hidden rounded-full bg-wait-soft", role: "img", ariaLabel: `${title}: đã dùng ${percent}%` }, bar),
     until ? h("p", { className: "mt-2 text-sm text-soft" }, `Có hạn mức mới lúc ${until.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}, ${until.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "numeric" }).toLowerCase()}.`) : null);
 }
+
+const every = (minutes) => (!minutes ? "Không tự kiểm tra" : minutes < 60 ? `Mỗi ${minutes} phút` : `Mỗi ${minutes / 60} giờ`);
 
 function models() {
   const page = pages.claude, saved = pages.settings.model;
@@ -847,13 +894,13 @@ const PAGES = {
   },
   replies() {
     const page = pages.replies, add = () => { editing = "reply new"; drafts.questions = drafts.reply = ""; render(true); document.getElementById("questions").focus(); };
-    if (page.problem) return plain("Trả lời tự động", null, h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), page.problem));
+    if (page.problem) return plain("Trả lời tự động", null, h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), page.problem), templates(page));
     return plain("Trả lời tự động", "Bạn viết sẵn câu trả lời cho những câu khách hay hỏi. Trợ lý không tự viết và không sửa lời của bạn.",
       h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.ask.box}` }, h("span", { className: "text-ask" }, icon("circle-alert")), h("span", {}, "Page Facebook chưa kết nối, nên hiện chưa có câu nào đến tay khách. ",
         page.production ? "Mỗi câu mới hoặc vừa sửa đều chờ bạn duyệt lần đầu." : "Trợ lý còn ở chế độ thử nghiệm, nên mọi câu trả lời đều chờ bạn duyệt.")),
       editing === "reply new" ? replyForm(null) : button("Thêm câu trả lời", add, "main", icon("plus", "size-4")),
       page.replies.length ? h("ul", { className: "space-y-3" }, page.replies.map(replyRow)) : editing ? null : h("div", { className: "rounded-2xl border border-dashed border-edge px-6 py-14 text-center" }, h("p", { className: "text-3xl", ariaHidden: "true" }, "💬"), h("p", { className: "mt-3 font-semibold" }, "Chưa có câu trả lời nào"), h("p", { className: "text-soft" }, "Mọi tin nhắn của khách đều chờ bạn.")),
-      page.replies.length ? tryReply() : null);
+      page.replies.length ? tryReply() : null, templates(page));
   },
   connections() {
     const { asked, services, others } = pages.connections;
@@ -897,6 +944,10 @@ const PAGES = {
       section("Gửi và thay đổi thật", null, h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${TONES[data.sending ? "ask" : "done"].box}` }, h("span", { className: TONES[data.sending ? "ask" : "done"].text }, data.sending ? icon("send", "size-6") : icon("shield-check", "size-6")),
         h("div", { className: "min-w-52 flex-1" }, h("p", { className: "font-semibold" }, data.sending ? "Trợ lý được phép gửi" : "Trợ lý chỉ đọc và soạn"), h("p", { className: "text-sm" }, data.sending ? "Trước mỗi lần gửi hoặc thay đổi, nó hỏi bạn." : "Nó chưa gửi hay thay đổi được gì trong các dịch vụ của bạn.")),
         button(data.sending ? "Dừng gửi" : "Cho phép gửi", sending, data.sending ? "danger" : "main"))),
+      section("Tự kiểm tra thư Gmail", "Trợ lý xem thư mới, soạn sẵn thư trả lời rồi đưa vào trang Công việc. Lúc này nó chỉ đọc, và không gửi gì khi bạn chưa đồng ý. Mỗi lần kiểm tra dùng một phần hạn mức Claude, và chỉ chạy khi máy và Trợ lý đang mở.",
+        h("div", { role: "radiogroup", ariaLabel: "Tự kiểm tra thư", className: "flex flex-wrap gap-2" }, page.watch.choices.map((one) => { const on = one === page.watch.minutes, words = every(one); return h("button", { type: "button", role: "radio", id: "watch-" + one, "aria-checked": String(on), disabled: busy,
+          onclick: () => on || sure({ emoji: "✉️", title: one ? `Tự kiểm tra thư ${words.toLowerCase()}?` : "Thôi tự kiểm tra thư?", yes: one ? "Tự kiểm tra" : "Thôi tự kiểm tra", body: [change("Tự kiểm tra thư", every(page.watch.minutes), words), one ? h("p", {}, "Nội dung thư được đọc sẽ gửi đến Claude để xử lý. Trợ lý bắt đầu kiểm tra ngay sau khi bạn đồng ý.") : null] }, "settings/mail-watch", { minutes: one }, "Đã lưu."),
+          className: `min-h-9 rounded-full border px-3.5 text-sm font-medium transition-colors ${on ? "border-brand-ink bg-brand-soft text-brand-ink" : "border-line text-soft hover:border-edge hover:text-text"}` }, words); }))),
       section("Mức sử dụng gói Claude", "Tính chung mọi nơi bạn dùng Claude, không chỉ Trợ lý.", !claude ? waitingFor("Đang hỏi Claude Code, mất vài giây.") : Object.keys(claude.usage).length ? box(meter("5 giờ gần đây", claude.usage.five_hour), meter("7 ngày", claude.usage.seven_day))
         : h("p", { className: "text-sm text-soft" }, claude.version && !claude.signed_in ? "Bạn chưa đăng nhập Claude. Hãy chạy lại .\\setup.cmd để đăng nhập." : "Claude Code chưa cho biết mức sử dụng.")),
       section("Mô hình Claude", "Mô hình mạnh hơn thường làm tốt việc khó, nhưng dùng hết hạn mức nhanh hơn. Lựa chọn này áp dụng cho cả trò chuyện và công việc.", models()),
@@ -915,7 +966,7 @@ const PAGES = {
   },
   activity() {
     const { events } = pages.activity, days = Map.groupBy ? Map.groupBy(events, (one) => (one.at || "").slice(0, 10)) : new Map([["", events]]);
-    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")] : one.kind === "reply_changed" ? ["wait", icon("message-square-reply", "size-4")]
+    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")] : one.kind === "reply_changed" ? ["wait", icon("message-square-reply", "size-4")] : one.kind.startsWith("mail_") ? [one.result === "failed" ? "need" : "wait", icon("mail", "size-4")]
       : one.result === "done" ? ["done", icon("check", "size-4")] : ["work", icon("send", "size-4")]);
     return plain("Nhật ký", "Các việc đã giao và những thay đổi thật trong dịch vụ của bạn.", events.length ? [...days].map(([date, all]) => h("section", {},
       h("h2", { className: "mb-2 text-sm font-semibold text-soft" }, date === later(0) ? "Hôm nay" : date === later(-1) ? "Hôm qua" : day(date)),

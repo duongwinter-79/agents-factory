@@ -15,6 +15,29 @@ Hook xét theo tên công cụ, không xét theo tên dịch vụ, nên vẫn c�
 
 Rủi ro vẫn còn: hook chỉ có tác dụng khi bạn mở Claude Code trong đúng thư mục này. Hook tin vào tên công cụ, nên một dịch vụ đặt tên sai lệch có thể lọt qua; bạn chỉ nên kết nối những dịch vụ mình tin tưởng. Cuối cùng, thư hoặc tài liệu có ý đồ xấu vẫn có thể dụ Claude đề nghị một việc bạn không muốn. Câu hỏi xác nhận là chốt chặn cuối cùng, nên hãy đọc kỹ trước khi đồng ý.
 
+## Khi Trợ lý tự kiểm tra thư theo lịch
+
+Phần này tắt sẵn. Bạn bật ở trang **Cài đặt**, hoặc bấm **Kiểm tra thư ngay** ở trang **Công việc** khi muốn kiểm tra một lần.
+
+Lúc kiểm tra, có thể bạn không ngồi trước máy để trả lời câu hỏi xác nhận. Vì vậy, chương trình không hỏi bạn mà tự từ chối thay bạn:
+
+- Chương trình chỉ cho dùng các công cụ đọc của Gmail. Yêu cầu gửi thư, tạo nháp, gắn nhãn, mở trang web hay chạy lệnh lạ đều bị từ chối, kể cả khi bạn đã cho phép gửi. Ngoại lệ duy nhất là những lệnh trên máy mà chính bạn đã cho phép sẵn trong thiết lập Claude Code.
+- Trợ lý cũng không được đổi **Hiểu biết**, thông tin về bạn, thư mục tài liệu hay kết nối trong lúc này.
+- Kết quả là một việc trong Sổ việc, kèm thư trả lời soạn sẵn. Khi bạn bấm **Gửi thư này**, hộp xác nhận vẫn hiện người nhận và toàn bộ nội dung, và thư chỉ được gửi khi bạn bấm **Đồng ý**.
+- Mỗi thư chỉ được thêm vào Sổ việc một lần. Nếu lần kiểm tra bị lỗi hoặc chưa ghi hết, trang báo cho bạn biết và lần sau Trợ lý xem lại những thư đó.
+- Trợ lý hoãn kiểm tra khi bạn đã dùng từ 80% hạn mức Claude, để dành phần còn lại cho việc bạn giao.
+
+**Mẫu thư Gmail** chỉ do bạn viết, ở trang **Trả lời**. Trợ lý không có lệnh nào để thêm hay sửa mẫu. Khi một thư đến đúng trường hợp bạn tả, chương trình đưa nguyên văn mẫu cho Trợ lý, rồi so lại bản soạn với mẫu. Trang ghi rõ bản soạn có giữ đúng lời của bạn hay không.
+
+Rủi ro vẫn còn:
+
+- Claude là bên quyết định thư nào cần bạn và thư nào đúng trường hợp có mẫu, nên có thể chọn sai hoặc bỏ sót. Bạn vẫn nên tự xem hộp thư.
+- Chương trình so mẫu với bản soạn trong Sổ việc, không so với nội dung cuối cùng gửi sang Gmail. Nội dung cuối cùng nằm trong hộp xác nhận, nên hãy đọc ở đó.
+- Nội dung những thư được đọc sẽ gửi đến Claude để xử lý.
+- Một lá thư có ý đồ xấu có thể khiến bản soạn hoặc phần tóm tắt bị sai lệch, dù nó không gửi được gì.
+
+Hiện chưa có thư nào được gửi tự động.
+
 ## Khi bạn dùng Sổ việc
 
 Sổ việc là một trang chạy ngay trên máy bạn, không nằm trên Internet:

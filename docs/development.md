@@ -25,6 +25,7 @@ Trước khi sửa send gate, phần duyệt, kill switch, hook hoặc quyền t
 | Trang Sổ việc | `factory/dashboard.py` là máy chủ, `factory/web/app.js` là giao diện, `factory/dialogs.py` mở hộp thoại của Windows |
 | Trò chuyện với Claude Code | `factory/talk.py`, `factory/account.py`, `factory/attachments.py` |
 | Công việc chủ giao | `factory/tasks.py` |
+| Tự kiểm tra thư và mẫu thư của chủ | `factory/mail_watch.py`, `factory/mail_templates.py` |
 | Hiểu biết về chủ | `factory/learning.py`, `factory/folders.py`, `factory/documents.py`, `factory/language.py` |
 | Thao tác trong dịch vụ thật | `factory/outward.py` là hook hỏi chủ, `factory/connections.py` lo việc kết nối |
 | Trả lời khách trên Page (đang giả lập) | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py`, `factory/facebook.py` |
@@ -54,6 +55,7 @@ printf '@python "%%FAKE_CLAUDE%%" %%*\r\n' > "$THU/bin/claude.cmd"
 printf '#!/bin/sh\nexec python3 "$FAKE_CLAUDE" "$@"\n' > "$THU/bin/claude" && chmod +x "$THU/bin/claude"
 export PATH="$THU/bin:$PATH" FAKE_CLAUDE="$PWD/tests/fake_claude.py"
 export BROWSER="python3 -c \"print(__import__('sys').argv[1])\" %s"
+command -v claude | grep -q "$THU" || { echo "Chưa dùng Claude giả, đừng chạy tiếp"; return 2>/dev/null || exit 1; }
 python3 -m factory --root "$THU/data" init
 python3 -m factory --root "$THU/data" assistant
 sleep 1; tail -1 "$THU/data/logs/dashboard.log"; echo "$THU"
@@ -62,6 +64,8 @@ sleep 1; tail -1 "$THU/data/logs/dashboard.log"; echo "$THU"
 - Địa chỉ in ra chỉ dùng được một lần, trong vòng một phút. Muốn có địa chỉ mới, hãy chạy lại lệnh `assistant` rồi xem dòng cuối của `dashboard.log`.
 - Claude giả làm theo chữ viết hoa trong tin nhắn. Chẳng hạn, `GỬI` khiến nó xin gửi một lá thư, còn `HỎI` khiến nó hỏi lại bạn. Các từ còn lại nằm trong `tests/fake_claude.py`.
 - Thư mục mới luôn chặn gửi. Muốn thử nút **Đồng ý**, hãy ghi `off` vào `state/kill_switch` của thư mục tạm.
+- Tin nhắn bắt đầu bằng `KIỂM TRA THƯ` là lần kiểm tra thư, với hai lá thư giả. Nút **Kiểm tra thư ngay** gửi đúng tin này.
+- Luôn kiểm tra rằng Claude giả được tìm thấy trước khi mở trang. Nếu không, trang dùng Claude thật và đọc Gmail thật của chủ. Trong Git Bash, đường dẫn thêm vào `PATH` phải có dạng `/c/…`, không phải `C:/…`.
 - Thử xong, hãy chạy `python3 -m factory --root <thư mục tạm>/data assistant --stop`.
 
 Một số nút vẫn tác động lên cả máy, dù bạn đang ở thư mục tạm. Hãy mở hộp xác nhận để xem rồi bấm **Thôi**, trừ khi chủ đã đồng ý cho thử thật:
