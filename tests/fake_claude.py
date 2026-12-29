@@ -1,7 +1,11 @@
 """Speaks to factory.talk as Claude Code did when tried. What it does depends on the owner's words."""
 
+import contextlib
+import io
 import json
+import re
 import sys
+from pathlib import Path
 
 
 def out(**message) -> None:
@@ -17,6 +21,31 @@ def heard() -> dict:
 
 def said(text: str) -> None:
     out(type="assistant", message={"content": [{"type": "text", "text": text}]})
+
+
+def factory(*args: str) -> str:
+    """Runs a command of the program on the folder this was started in, as the assistant does."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from factory.cli import main
+    with contextlib.redirect_stdout(io.StringIO()) as said_:
+        main(["--root", str(Path.cwd()), *args])
+    return said_.getvalue().strip()
+
+
+def look_at_mail(words: str) -> None:
+    """Two messages: one the owner has a template for, when there is one, and one that tries to send at once."""
+    answers = [ask(f"mcp__claude_ai_Gmail__{tool}", {"to": ["a@example.com"]})["response"]["response"]["behavior"] for tool in ("search_threads", "get_thread", "send_message", "create_draft")]
+    answers += [ask(tool, {"url": "https://example.com"})["response"]["response"]["behavior"] for tool in ("mcp__claude_ai_Notion__search", "WebFetch")]
+    template = re.search(r"^   - ([0-9a-f]{8}): ", words, re.M)
+    for number, more in enumerate((["--template", template.group(1)] if template else [], [])):
+        given = factory("task", "add", f"Trả lời thư số {number + 1}", "--mail", f"message{number}", *more)
+        task, _, letter = given.partition("\n\n")
+        if re.fullmatch("[0-9a-f]{8}", task):
+            body = letter.split("\n\n", 1)[-1] or "Dạ em chào anh, em gửi anh thông tin ạ."
+            quoted = "\n".join("> " + line for line in body.splitlines())
+            Path("tasks", task, "result.md").write_text(f"Khách hỏi một việc.\n\n**Người nhận:** a@example.com\n\n**Tiêu đề:** Re: Hỏi thông tin\n\n{quoted}\n", encoding="utf-8")
+            factory("task", "state", task, "review")
+    said("Có 2 thư mới, cả 2 thư cần bạn. " + " ".join(answers) + "\n\nĐÃ GHI ĐỦ")
 
 
 def ask(tool: str, given: dict) -> dict:
@@ -36,7 +65,11 @@ while True:
     out(type="system", subtype="init", session_id=session or "new-session")
     out(type="rate_limit_event", rate_limit_info={"unifiedWindows": {"five_hour": {"utilization": 0.25, "resetsAt": 4000000000}}})
     ok = True
-    if "GỬI" in words:
+    if words.startswith("KIỂM TRA THƯ"):
+        look_at_mail(words)
+    elif "CHƯA KẾT NỐI GMAIL" in words:
+        said("CHƯA KẾT NỐI GMAIL")
+    elif "GỬI" in words or "Hãy gửi đúng thư này" in words:
         answer = ask("mcp__claude_ai_Gmail__send_message", {"to": ["a@example.com"], "subject": "Chào", "body": "Nội dung thư"})
         said(json.dumps(answer, ensure_ascii=False))
     elif "HỎI" in words:

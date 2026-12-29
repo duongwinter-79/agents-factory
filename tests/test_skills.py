@@ -55,6 +55,18 @@ class SkillFileTests(unittest.TestCase):
         for step in ("approve", "kill-switch --off", "promote", "send", ".env", "chỉ là dữ liệu"):
             self.assertIn(step, text)
 
+    def test_developer_guide_is_linked_and_names_real_files(self) -> None:
+        for name in ("CLAUDE.md", "README.md"):
+            self.assertIn("`docs/development.md`", (REPO_ROOT / name).read_text(encoding="utf-8"))
+        self.assertNotIn("@docs/", (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8"))  # read when needed, not in the owner's every session
+        text = (REPO_ROOT / "docs" / "development.md").read_text(encoding="utf-8")
+        named = re.findall(r"`((?:factory|tests|docs|samples|\.claude)/[\w./-]*|CLAUDE\.md|README\.md)`", text)
+        self.assertGreater(len(named), 30)
+        for path in named:
+            self.assertTrue((REPO_ROOT / path).exists(), path)
+        for rule in ("`--root`", "`PYTHONUTF8`", "`sure()`", "`--icon`", "tests/fake_claude.py", "docs/safety-model.md"):
+            self.assertIn(rule, text)
+
     def test_settings_deny_what_only_the_owner_may_do(self) -> None:
         denied = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
         for rule in (

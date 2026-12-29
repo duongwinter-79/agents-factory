@@ -13,7 +13,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-from factory import attachments
+from factory import attachments, mail_templates, mail_watch
 from factory.audit import append_event
 from factory.clock import isoformat
 from factory.files import write_whole
@@ -74,21 +74,27 @@ def _text(value: object) -> str:
     return text
 
 
-def add(root: Path, request: object, due: str = "", state: str = "todo", files: object = None) -> dict:
+def add(root: Path, request: object, due: str = "", state: str = "todo", files: object = None, mail: str = "", template: str = "") -> dict:
     text, given = _text(request), attachments.find(root, files)
     if due:
         try:
             date.fromisoformat(due)
         except ValueError as exc:
             raise TaskError("Ngày hạn không đúng.") from exc
+    if template:
+        mail_templates.find(root, template)
+    if mail:
+        mail_watch.claim(root, mail)
     first = text.splitlines()[0].strip()
     sentence = re.match(r"(.{12,90}?)[.!?](?:\s|$)", first)
     first = sentence.group(1) if sentence else first
     task = {
         "id": secrets.token_hex(4), "title": first if len(first) <= 90 else first[:88].rsplit(" ", 1)[0] + "…", "request": text,
-        "due": due, "state": state, "messages": [], "created": isoformat(),
+        "due": due, "state": state, "messages": [], "created": isoformat(), **({"mail": mail} if mail else {}), **({"template": template} if template else {}),
     }
     _save(root, task)
+    if mail:
+        append_event(root, {"kind": "mail_task", "result": "added", "task": task["id"], "title": task["title"]})
     if given:
         task["files"] = _take(root, task["id"], given)
         _save(root, task)
@@ -136,7 +142,7 @@ def situation(root: Path, task: dict, talks: Talks) -> str:
     if found.items:
         return found.situation()
     # Work the assistant took on in the chat has no conversation of its own.
-    return "doing" if talks.get("chat").working else "review" if result(root, task["id"]) else "stopped"
+    return "doing" if talks.get("chat").working or talks.working(mail_watch.KEY) else "review" if result(root, task["id"]) else "stopped"
 
 
 def start(root: Path, task_id: str, talks: Talks) -> dict:
@@ -175,6 +181,8 @@ def render(root: Path, task_id: str) -> str:
     """What the assistant reads before working on a task."""
     task = load(root, task_id)
     lines = [f"Công việc {task_id}, chủ giao lúc {task['created']}" + (f", hạn {task['due']}" if task["due"] else ""), "", task["request"] + attachments.explain(task.get("files") or [])]
+    if task.get("mail"):
+        lines += ["", f"Việc này đến từ thư có mã tin nhắn {task['mail']} trong Gmail của chủ. Đọc lại chuỗi thư đó và {TASKS}/{task_id}/{RESULT} trước khi làm. Khi trả lời, trả lời trong đúng chuỗi thư đó."]
     for one in task["messages"]:
         lines += ["", f"Chủ nhắn thêm lúc {one['at']}:", one["text"] + attachments.explain(one.get("files") or [])]
     lines += ["", f"Ghi kết quả vào {TASKS}/{task_id}/{RESULT}."]

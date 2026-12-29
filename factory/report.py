@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from factory.ads import load_snapshot
-from factory.audit import count_auto_sends, damaged_lines, events_on, read_events
+from factory.audit import PRACTICE, count_auto_sends, damaged_lines, events_on, read_events, was_sent
 from factory.clock import report_day, today_iso
 from factory.connectors import load_connectors
 from factory.daily_sample import pick_daily_sample, write_daily_sample
@@ -32,16 +32,14 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     auto_sent = [
         event
         for event in events
-        if event.get("kind") == "send"
+        if was_sent(event)
         and event.get("lane") == "auto"
-        and event.get("result") == "sent_fake"
     ]
     owner_sent = [
         event
         for event in events
-        if event.get("kind") == "send"
+        if was_sent(event)
         and event.get("lane") == "owner"
-        and event.get("result") == "sent_fake"
     ]
     refused = [event for event in events if event.get("kind") == "send_refused"]
     tokens, unread = tokens_today(root, day)
@@ -169,9 +167,8 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
     post_sent = [
         event
         for event in events
-        if event.get("kind") == "send"
+        if was_sent(event)
         and event.get("source") == "facebook_post"
-        and event.get("result") == "sent_fake"
     ]
     post_errors = [
         event
@@ -186,7 +183,7 @@ def render_daily_report(root: Path, day: str | None = None) -> str:
         for item in post_items:
             lines.append(f"- Trong hàng chờ {item.get('id')}: {label(ITEM_STATUS, item.get('status', 'waiting_owner'))}")
         for event in post_sent:
-            lines.append(f"- Đã đăng giả lập {event.get('id')}")
+            lines.append(f"- Đã đăng{' giả lập' if event.get('result') == PRACTICE else ''} {event.get('id')}")
         for event in post_errors:
             lines.append(f"- Không đăng được {event.get('id')}: {event.get('reason')}")
 
@@ -248,7 +245,7 @@ def _gate_errors(events: list[dict], state) -> list[str]:
     errors: list[str] = []
     auto_count_by_day: dict[str, int] = {}
     for event in events:
-        if event.get("kind") != "send" or event.get("result") != "sent_fake":
+        if not was_sent(event):
             continue
         gates = event.get("gates") or {}
         if not gates or not all(

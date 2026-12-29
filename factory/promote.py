@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.audit import append_event, damaged_lines, read_events
+from factory.audit import SENT, append_event, damaged_lines, read_events, was_sent
 from factory.facts import FACT_FILES
 from factory.knowledge import still_sample
 from factory.labels import PROMOTION_CHECKS, label
+from factory.page import saved as connected_page
 from factory.replies import OWN_REPLY
 from factory.replies import load as load_replies
 from factory.state import load_state, write_owner_state
@@ -14,12 +15,10 @@ from factory.state import load_state, write_owner_state
 MIN_SUPERVISED_SENDS = 5
 
 
-def _sent(events: list[dict]) -> list[dict]:
-    return [
-        event
-        for event in events
-        if event.get("kind") == "send" and event.get("result") == "sent_fake"
-    ]
+def _sent(root: Path, events: list[dict]) -> list[dict]:
+    """With a Page connected, practice proves nothing: only what customers really received counts."""
+    real = bool(connected_page(root))
+    return [event for event in events if was_sent(event) and (event.get("result") == SENT or not real)]
 
 
 def _gates_ok(event: dict) -> bool:
@@ -44,14 +43,14 @@ def seen_by_owner(root: Path, version: str) -> bool:
     """True once the owner approved a reply in exactly this wording and it was sent, since the last wrong reply."""
     return any(
         event.get("template_version") == version and event.get("lane") == "owner" and event.get("owner_decision") == "approve"
-        for event in _sent(_since_last_failure(read_events(root)))
+        for event in _sent(root, _since_last_failure(read_events(root)))
     )
 
 
 def check_promotion(root: Path) -> dict:
     state = load_state(root)
     events = _since_last_failure(read_events(root))
-    sent = _sent(events)
+    sent = _sent(root, events)
     development_owner_sends = [
         event
         for event in sent
@@ -112,7 +111,7 @@ def render_promotion_report(result: dict) -> str:
     for name, passed in (result.get("checks") or {}).items():
         lines.append(f"- {label(PROMOTION_CHECKS, name)}: {'đạt' if passed else 'chưa đạt'}")
     lines.append(
-        f"- Số bản khác nhau đã duyệt và gửi giả lập: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
+        f"- Số bản khác nhau đã duyệt và gửi: {result.get('supervised_sends', 0)}/{MIN_SUPERVISED_SENDS}"
     )
     if result.get("sample_knowledge"):
         lines.append("- Các file vẫn là dữ liệu mẫu, bạn cần thay bằng thông tin thật: " + ", ".join(result["sample_knowledge"]))
@@ -189,7 +188,7 @@ def demote_if_gate_error(root: Path) -> bool:
         for index, event in enumerate(events)
         if event.get("kind") == "mode_change" and event.get("mode") == "production"
     ]
-    for event in _sent(events[promoted[-1] + 1 if promoted else 0 :]):
+    for event in _sent(root, events[promoted[-1] + 1 if promoted else 0 :]):
         if not _gates_ok(event):
             demote(root, actor="gate_error", reason="phát hiện một lần gửi thiếu bước kiểm tra")
             return True

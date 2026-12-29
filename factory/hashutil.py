@@ -8,7 +8,7 @@ NOT_CONTENT = frozenset(
     {
         "_path", "angry", "channel_window_open", "checker_id", "checker_notes", "checker_pass",
         "decided_at", "draft_path", "drafted_at", "drafter_id", "failed_gates", "gates",
-        "gates_passed", "lane", "live_publish", "owner_decision", "queued_at", "source_file", "status",
+        "gates_passed", "lane", "live_publish", "owner_decision", "queued_at", "send_problem", "source_file", "status",
     }
 )
 

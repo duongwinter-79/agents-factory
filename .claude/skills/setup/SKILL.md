@@ -35,10 +35,11 @@ Mục đích: đưa chủ từ lúc vừa tải Trợ lý về đến lúc bắt
 
 ## Tin nhắn trên Page Facebook
 
-Trợ lý chưa đọc và chưa trả lời trực tiếp được tin nhắn của Page. Hãy nói thẳng như vậy nếu chủ hỏi. Những gì Meta yêu cầu nằm trong `docs/external-service-setup.md`.
+Chủ kết nối Page ở trang **Facebook** của Sổ việc, theo từng bước trong `docs/facebook-page.md`. Hãy đọc file đó rồi dẫn chủ đi từng bước. Bạn không kết nối thay được.
 
-- Nếu chủ muốn khai báo Page, hỏi tên Page rồi chạy `.claude/run-factory setup-facebook --page "<tên Page>"`. Không xin Page access token.
-- Mặc định, câu trả lời trên Messenger phải gửi trong 24 giờ. Chỉ khi chủ nói rõ Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, hãy thêm `--human-agent-approved` vào lệnh trên. Khi đó, câu trả lời chủ tự duyệt được gửi đến hết 7 ngày. Không tự đoán là đã được duyệt.
+- Khóa truy cập và App Secret chỉ được dán vào trang **Facebook**. Nếu chủ định gửi cho bạn trong khung chat, hãy ngăn lại.
+- Nói trước với chủ rằng Meta có thể yêu cầu xét duyệt ứng dụng trước khi trả lời được khách.
+- Mặc định, câu trả lời trên Messenger phải gửi trong 24 giờ. Chỉ khi chủ nói rõ Meta đã duyệt quyền Human Agent cho ứng dụng của chủ, hãy chạy `.claude/run-factory setup-facebook --page "<tên Page>" --human-agent-approved` với đúng tên Page đang kết nối. Khi đó, câu trả lời chủ tự duyệt được gửi đến hết 7 ngày. Không tự đoán là đã được duyệt.
 
 ## Khi đã xong
 

@@ -48,6 +48,18 @@ def claim_inbound(root: Path, draft: dict) -> bool:
     return _create(_inbound_record(root, draft), {"id": draft.get("id")})
 
 
+def release(root: Path, draft: dict, draft_digest: str) -> None:
+    """Only after Facebook said it did nothing: the owner may try this draft again."""
+    draft_record(root, draft_digest).unlink(missing_ok=True)
+    record = _inbound_record(root, draft)
+    try:
+        mine = json.loads(record.read_text(encoding="utf-8")).get("id") == draft.get("id")
+    except (OSError, ValueError, AttributeError):
+        return
+    if mine:
+        record.unlink(missing_ok=True)
+
+
 def count_auto_slots(root: Path, day: str) -> int:
     return len(list((root / SENT_DIR).glob(f"auto-{day}-*.json")))
 

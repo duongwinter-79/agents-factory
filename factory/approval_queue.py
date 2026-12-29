@@ -152,8 +152,11 @@ def render_queue(root: Path) -> str:
     return "\n".join(lines)
 
 
-def revise_draft(root: Path, item_id: str, body: str) -> dict:
-    """Put the owner's own words into a draft. The hash changes, so it still has to be approved in the terminal."""
+def revise_draft(root: Path, item_id: str, body: str, *, own_words: bool = False) -> dict:
+    """Put new words into a draft. The hash changes, so it still has to be approved.
+
+    ``own_words`` is for Sổ việc only, where the owner typed them. Words that come through the assistant are checked like any other.
+    """
     review = review_item(root, item_id)
     if review.draft is None:
         raise ValueError(f"Việc {item_id} chưa có bản nháp để sửa.")
@@ -163,10 +166,10 @@ def revise_draft(root: Path, item_id: str, body: str) -> dict:
     text = (body or "").strip()
     if not text:
         raise ValueError("Chủ chưa cho biết nội dung câu trả lời.")
-    if text == str(review.draft.get("body") or "").strip():
+    if text == str(review.draft.get("body") or "").strip() and not own_words:
         raise ValueError("Câu trả lời mới giống hệt câu cũ.")
     draft = {key: value for key, value in review.draft.items() if key not in {"owner_decision", "decided_at", "failed_gates"}}
-    draft.update(body=text, template_id=None, claims=[], sources=["inbound"], drafter_id="owner")
+    draft.update(body=text, template_id=None, claims=[], sources=["inbound"], drafter_id="owner", own_words=own_words or None)
     gates = run_gates(root, draft)
     passed = gates_passed(gates)
     draft.update(

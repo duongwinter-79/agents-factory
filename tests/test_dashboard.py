@@ -37,7 +37,8 @@ class Base(unittest.TestCase):
         self.talks = talk.Talks(self.root)
         self.addCleanup(lambda: self.talks.close())
 
-    def command(self, _root: Path, session: str) -> list[str]:
+    def command(self, _root: Path, session: str, settings: str = "") -> list[str]:
+        self.settings = settings
         self.sessions.append(session)
         return [sys.executable, "-X", "utf8", str(FAKE), *(["--resume", session] if session else [])]
 
@@ -568,15 +569,26 @@ class ServerTests(Base):
     def test_everything_that_changes_what_is_saved_asks_first(self) -> None:
         script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
         # act() goes straight through, so only talking, handing over work and looking may use it.
-        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page"
-        direct = re.findall(r"\bact\(([\"`])(.*?)\1", script)
+        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check|page/check"
+        direct = re.findall(r"\bact\(([\"'`])(.*?)\1", script)
         self.assertTrue(direct)
         for _quote, path in direct:
-            self.assertRegex(path, rf"^({free})$", "dùng sure() để hỏi chủ trước")
-        self.assertEqual(set(re.findall(r'\bgo\("(\w+)"', script)), {"tell", "start", "done", "review", "folder"})
-        self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder"})
+            self.assertRegex(path, rf"^({free})$", "dùng sure() để hỏi chủ trước, xem docs/development.md")
+        self.assertIn("return (await ask(words)) ? act(path, body, said) : null;", script)
+        # A path in a variable is allowed only where act(), sure() and outside() are written, so no save can hide behind one.
+        self.assertEqual(re.findall(r"\bact\(([^\"'`)][^,)]*)", script), ["path"] * 3)
+        # Nor may a save go around act(). Besides act(), call() loads pages and handles files attached to a message.
+        self.assertEqual(
+            sorted(re.findall(r"\bcall\(([^,)]*)", script)),
+            sorted(["path", "path", '"files?" + new URLSearchParams({ name: file.name }', '"files/remove"', "`talk?${new URLSearchParams({ key", "key", '"overview"']),
+        )
+        self.assertEqual(re.findall(r"\bfetch\(([^,]*)", script), ['"/api/enter"', '"/api/" + path'])
+        self.assertNotRegex(script, r"XMLHttpRequest|sendBeacon|WebSocket")
+        self.assertEqual(set(re.findall(r"\bgo\(([^,)]+)", script)), {f'"{one}"' for one in ("tell", "start", "done", "review", "folder")})
+        self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder", "page/live-on"})
         for path in ("sending-off", "talk/chat/new", "talk/chat/delete", "knowledge/accept", "knowledge/discard", "knowledge/guidelines", "replies/save", "connect",
-                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "quit"):
+                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "settings/mail-watch", "mail-templates/save", "mail-templates/delete", "quit", "page/connect", "page/disconnect",
+                     "page/watch", "page/answer", "page/dismiss", "page/publish", "page/wrong", "page/live-off", "page/template-save", "page/template-delete"):
             self.assertIn(f'"{path}"', script)
 
     def test_only_the_button_says_yes(self) -> None:

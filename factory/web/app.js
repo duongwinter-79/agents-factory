@@ -13,6 +13,7 @@ const TABS = [
   { key: "work", title: "Công việc", icon: "inbox" },
   { key: "chat", title: "Trò chuyện", icon: "message-circle" },
   { key: "knowledge", title: "Hiểu biết", icon: "book-open" },
+  { key: "page", title: "Facebook", icon: "megaphone" },
   { key: "replies", title: "Trả lời", icon: "message-square-reply" },
   { key: "connections", title: "Kết nối", icon: "plug" },
   { key: "activity", title: "Nhật ký", icon: "history" },
@@ -149,7 +150,7 @@ async function act(path, body = {}, said = "") {
     busy = false;
     if (path.startsWith("talk/chat/") && waiting) waiting.abort(); // another conversation may be on screen now
     await refresh(true);
-    if (["knowledge", "settings"].includes(tab) && path !== "quit") await load(tab);
+    if (["knowledge", "settings", "page"].includes(tab) && path !== "quit") await load(tab);
   }
 }
 
@@ -305,8 +306,8 @@ const now = (task) => NOW[task.situation === "review" && split(task).questions.t
 
 function side() {
   const needs = data.tasks.filter((one) => NEEDS.includes(one.situation)).length;
-  const calls = ["approve", "ask"].includes(data.chat) ? 1 : 0, marks = { work: needs, chat: calls };
-  document.title = needs + calls ? `(${needs + calls}) Sổ việc` : "Sổ việc";
+  const calls = ["approve", "ask"].includes(data.chat) ? 1 : 0, marks = { work: needs, chat: calls, page: data.page.waiting }, all = needs + calls + data.page.waiting;
+  document.title = all ? `(${all}) Sổ việc` : "Sổ việc";
   const item = "relative flex flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[11px] font-medium transition-colors md:w-full md:flex-none md:rounded-xl md:px-2 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-sm";
   document.getElementById("side").replaceChildren(
     h("div", { className: "hidden items-center gap-3 px-5 pt-6 pb-7 md:flex md:justify-center xl:justify-start" },
@@ -321,12 +322,13 @@ function side() {
       h("button", { type: "button", onclick: sending, className: "flex w-full flex-col items-center gap-1 rounded-xl bg-side-hover p-2.5 text-center text-[11px] transition-colors hover:bg-side-on xl:flex-row xl:gap-3 xl:p-3 xl:text-left xl:text-xs" },
         h("span", { className: data.sending ? "text-[#f0c06d]" : "text-[#88d3a2]" }, data.sending ? icon("send") : icon("shield-check")),
         h("span", {}, h("span", { className: "block font-semibold text-white xl:text-sm" }, data.sending ? "Được phép gửi" : "Chỉ đọc và soạn"),
-          h("span", { className: "hidden xl:block" }, data.sending ? "Luôn hỏi bạn trước khi gửi" : "Chưa gửi được gì")))));
+          h("span", { className: "hidden xl:block" }, !data.sending ? "Chưa gửi được gì" : data.page.live ? "Tự trả lời câu bạn viết sẵn" : "Luôn hỏi bạn trước khi gửi")))));
 }
 
 async function sending() {
   if (!data.sending) {
     if (!await ask({ emoji: "🔓", title: "Cho phép Trợ lý gửi?", yes: "Cho phép gửi", body: [h("p", {}, "Trợ lý sẽ gửi thư và thay đổi được dữ liệu trong các dịch vụ bạn đã kết nối. Trước mỗi lần, nó vẫn cho bạn xem toàn bộ nội dung và chờ bạn đồng ý."),
+      data.page.live ? h("p", {}, "Riêng trên Page Facebook, Trợ lý sẽ tự gửi những câu trả lời bạn đã viết và đã duyệt.") : null,
       h("p", {}, "Windows sẽ hiện thêm một hộp để bạn xác nhận lần nữa.")] })) return;
     await outside("sending-on", "Hãy trả lời hộp xác nhận vừa hiện trên màn hình.");
   } else await sure({ emoji: "✋", title: "Dừng mọi thao tác gửi?", yes: "Dừng gửi", danger: true, body: [
@@ -583,7 +585,18 @@ function list() {
       visible.length < all.length ? button(`Xem cả ${all.length} việc`, () => { allDone = true; render(true); }, "plain", null, "mt-1 w-full") : null);
   });
   return h("div", { "data-scroll": "list", className: `h-full overflow-y-auto px-4 py-5 md:border-r md:border-line md:px-5 md:py-6 ${phone === "list" ? "" : "hidden md:block"}` },
-    h("div", { className: "space-y-5" }, greeting(), button("Giao việc mới", () => { chosen = ""; phone = "detail"; render(true); document.getElementById("new").focus(); }, "main", icon("plus", "size-4"), "w-full"), counts(), groups));
+    h("div", { className: "space-y-5" }, greeting(), button("Giao việc mới", () => { chosen = ""; phone = "detail"; render(true); document.getElementById("new").focus(); }, "main", icon("plus", "size-4"), "w-full"), counts(), status(), groups));
+}
+
+/** What happened today and in the last look at Gmail. The numbers come from the log. */
+function status() {
+  const { mail, page, today } = data, facts = [[page.waiting, "tin Facebook chờ bạn"], [today.answered, "tin Facebook bạn đã trả lời"], [today.auto, "tin Facebook Trợ lý tự trả lời"], [today.posts, "bài đã đăng"], [today.mail, "thư cần bạn"], [today.sent, "thư đã gửi"], [today.refused, "lần bạn từ chối"], [today.done, "việc xong"]].filter(([count]) => count).map(([count, words]) => `${count} ${words}`);
+  return h("section", { ariaLabel: "Tình hình hôm nay", className: `space-y-2 rounded-xl border p-3 text-sm ${mail.problem && !mail.working ? TONES.need.box : "border-line bg-surface"}` },
+    h("p", {}, h("span", { className: "font-semibold" }, "Hôm nay: "), facts.join(", ") || "chưa có gì mới", "."),
+    mail.minutes || mail.checked || mail.problem || mail.working ? h("p", { className: "text-soft [overflow-wrap:anywhere]" }, mail.working ? "Trợ lý đang kiểm tra thư." : inline(mail.problem || (mail.checked ? `Kiểm tra thư ${ago(mail.checked)}. ${mail.summary}` : "Trợ lý chưa kiểm tra thư lần nào."))) : null,
+    page.connected ? h("p", { className: `[overflow-wrap:anywhere] ${page.problem ? "text-need" : "text-soft"}` }, page.problem || (page.checked ? `Đọc tin Facebook ${ago(page.checked)}.` : "Trợ lý chưa đọc tin Facebook lần nào.")) : null,
+    h("div", { className: "flex flex-wrap gap-2" }, button("Kiểm tra thư ngay", () => act("mail-check", {}, "Trợ lý đang kiểm tra thư."), "line", icon("refresh-cw", "size-4")),
+      mail.minutes ? null : button("Tự kiểm tra", () => open("settings"), "plain")));
 }
 
 /* ---- Work: giving a task ---- */
@@ -645,11 +658,13 @@ function detail(task) {
     review: questions.trim() ? "Trợ lý cần bạn trả lời vài câu để làm cho trọn." : task.result ? "Trợ lý làm xong. Bạn xem kết quả, rồi đánh dấu xong hoặc nhắn chỗ cần sửa." : "Trợ lý đã dừng nhưng chưa ghi kết quả. Hãy xem phần trao đổi ở dưới.",
     doing: "Bạn có thể đóng trang này, việc vẫn chạy tiếp.", todo: "Việc này đang chờ bạn giao.", done: `Xong lúc ${moment(task.updated)}.`,
   }[task.situation];
+  const agree = () => (data.sending ? go("tell", { text: "Tôi đồng ý. Hãy gửi đúng thư này trong chuỗi thư gốc." }, "Trợ lý đang chuẩn bị gửi. Bạn xem lại lần cuối trong hộp xác nhận.") : toast("Bạn đang chặn gửi. Hãy bấm Cho phép gửi ở trang Cài đặt trước.", "need"));
+  const mailed = task.mail && task.result && !task.talked && !questions.trim();
   const halt = task.talked ? button("Dừng", () => act(`talk/${task.id}/stop`), "line", icon("square", "size-4")) : null;
   const actions = {
     approve: [halt], ask: [halt],
     stopped: [button("Làm tiếp", () => go("start", {}, "Trợ lý đang làm tiếp."), "main", icon("play", "size-4"))],
-    review: [button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() ? "line" : "main", icon("check", "size-4"))],
+    review: [mailed ? button("Gửi thư này", agree, "main", icon("send", "size-4")) : null, button("Đánh dấu xong", () => go("done", {}, "Đã đánh dấu xong."), questions.trim() || mailed ? "line" : "main", icon("check", "size-4"))],
     doing: [halt],
     todo: [button("Giao cho Trợ lý", () => go("start", {}, "Đã giao cho Trợ lý."), "main", icon("send", "size-4"))],
     done: [button("Mở lại", () => go("review"), "line", icon("rotate-ccw", "size-4"))],
@@ -666,6 +681,7 @@ function detail(task) {
       h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${tone.box}` }, h("span", { className: tone.text }, icon(state.icon, "size-6")),
         h("div", { className: "min-w-52 flex-1" }, h("p", { className: `font-semibold ${tone.text}` }, state.text), h("p", { className: "text-sm" }, words)), h("div", { className: "flex flex-wrap gap-2" }, actions)),
       live ? h("section", { className: "py-1" }, conversation(task.id)) : null,
+      task.kept && result.trim() ? h("p", {}, task.kept.same ? badge(`Giữ đúng lời trong mẫu thư “${task.kept.case}”`, "done", icon("check", "size-3.5")) : badge(task.kept.case ? `Khác lời trong mẫu thư “${task.kept.case}”` : "Mẫu thư này không còn", "need", icon("circle-alert", "size-3.5"))) : null,
       result.trim() ? card("Kết quả", h("span", { ariaHidden: "true" }, "📝"), written(result), h("button", { type: "button", onclick: copy, className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("copy", "size-4"), "Chép")) : null,
       task.files.length ? card("Tài liệu kèm theo", h("span", { ariaHidden: "true" }, "📎"), h("ul", { className: "flex flex-wrap gap-2" }, task.files.map((one) => h("li", { className: CHIP }, icon("file-text", "size-4"), one))),
         h("button", { type: "button", onclick: () => go("folder"), className: "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-soft transition-colors hover:bg-wait-soft hover:text-text" }, icon("folder-open", "size-4"), "Mở thư mục")) : null,
@@ -805,6 +821,144 @@ function tryReply() {
     tried ? h("div", { role: "status", className: `rounded-xl border px-4 py-3 text-sm whitespace-pre-line [overflow-wrap:anywhere] ${TONES[tried.id ? "done" : "wait"].box}` }, tried.id ? tried.text : tried.why) : null);
 }
 
+/* Emails and posts for cases the owner names. The words are theirs here too. */
+
+const TEMPLATES = {
+  mail: { tab: "replies", emoji: "✉️", name: "mẫu thư", text: "Nội dung thư", example: "Ví dụ: Khách hỏi giờ mở cửa", after: "Trợ lý vẫn hỏi bạn trước khi gửi từng thư.", when: "Tả một trường hợp cụ thể. Thư hỏi thêm ý khác thì Trợ lý không dùng mẫu.", save: "mail-templates/save", remove: "mail-templates/delete",
+    title: "Mẫu thư Gmail", note: "Khi một thư đến đúng trường hợp bạn tả, Trợ lý dùng nguyên văn mẫu của bạn. Thư nào cũng chờ bạn đồng ý rồi mới gửi." },
+  post: { tab: "page", emoji: "📣", name: "mẫu bài đăng", text: "Nội dung bài", example: "Ví dụ: Thông báo nghỉ lễ", after: "Bài nào cũng chờ bạn đồng ý rồi mới đăng.", when: "Tả một trường hợp cụ thể, để bạn và Trợ lý chọn đúng mẫu.", save: "page/template-save", remove: "page/template-delete",
+    title: "Mẫu bài đăng", note: "Khi bạn giao việc đăng bài đúng trường hợp bạn tả, Trợ lý dùng nguyên văn mẫu của bạn." },
+};
+function templateForm(kind, one) {
+  const its = TEMPLATES[kind], case_ = kind + "-case", text_ = kind + "-words";
+  const close = () => { editing = ""; delete drafts[case_]; delete drafts[text_]; render(true); };
+  const save = async () => {
+    const given = (drafts[case_] || "").trim(), text = (drafts[text_] || "").trim();
+    if (!given) return toast("Hãy viết trường hợp nào thì dùng mẫu này.", "need");
+    if (!text) return toast("Hãy viết nội dung của mẫu.", "need");
+    const shown_ = one && (one.case !== given || one.text !== text) ? [change("Khi nào dùng", one.case, given), change(its.text, one.text, text)] : [quote("Khi nào dùng", given), quote(its.text, text)];
+    if (await sure({ emoji: its.emoji, title: one ? `Lưu ${its.name} này?` : `Thêm ${its.name} này?`, yes: one ? "Lưu" : "Thêm", body: [shown_, h("p", {}, its.after)] }, its.save, { id: one ? one.id : "", case: given, text }, "Đã lưu.")) { close(); await load(its.tab); }
+  };
+  return h("div", { className: "space-y-4 rounded-2xl border border-brand-ink bg-surface p-4 md:p-5" },
+    LABEL("Khi nào dùng?", its.when, line(case_, "", { maxLength: 200, placeholder: its.example }, save)),
+    LABEL(its.text, "Trợ lý dùng đúng từng chữ bạn viết ở đây.", field(text_, { rows: 7, maxLength: 5000, send: save, className: AREA })),
+    h("div", { className: "flex justify-end gap-2" }, button("Thôi", close, "plain"), button("Lưu", save, "main", icon("check", "size-4"))));
+}
+function templateRow(kind, one) {
+  const its = TEMPLATES[kind];
+  if (editing === `${kind} ${one.id}`) return h("li", {}, templateForm(kind, one));
+  const edit = () => { editing = `${kind} ${one.id}`; drafts[kind + "-case"] = one.case; drafts[kind + "-words"] = one.text; render(true); document.getElementById(kind + "-words").focus(); };
+  const remove = async () => { if (await sure({ emoji: "🗑️", title: `Xóa ${its.name} này?`, yes: "Xóa", danger: true, body: [quote("Khi nào dùng", one.case), quote(its.text, one.text)] }, its.remove, { id: one.id }, "Đã xóa.")) await load(its.tab); };
+  const use = () => { drafts["post-text"] = one.text; render(true); document.getElementById("post-text").focus(); };
+  return h("li", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    h("div", { className: "flex items-center gap-2" }, h("p", { className: "min-w-0 flex-1 font-medium [overflow-wrap:anywhere]" }, one.case), kind === "post" && data.page.connected ? button("Dùng mẫu", use) : null, small(`Sửa ${its.name}`, icon("pencil", "size-4"), edit), small(`Xóa ${its.name}`, icon("trash-2", "size-4"), remove)),
+    h("p", { className: "whitespace-pre-line border-l-2 border-line pl-4 text-soft [overflow-wrap:anywhere]" }, one.text));
+}
+function templates(page, kind) {
+  const its = TEMPLATES[kind], add = () => { editing = kind + " new"; drafts[kind + "-case"] = drafts[kind + "-words"] = ""; render(true); document.getElementById(kind + "-case").focus(); };
+  return section(its.title, its.note,
+    page.templates_problem ? h("p", { className: "text-sm text-need" }, page.templates_problem) : editing === kind + " new" ? templateForm(kind, null) : button(`Thêm ${its.name}`, add, "line", icon("plus", "size-4")),
+    page.templates.length ? h("ul", { className: "space-y-3" }, page.templates.map((one) => templateRow(kind, one))) : null);
+}
+
+/* The Facebook Page: what customers wrote, what the owner answers, and when the assistant may answer alone. */
+
+let choices = null; // the Pages one key opens, while the owner picks one
+const LABEL = (title, note, input) => h("label", { className: "flex flex-col gap-1.5" }, h("span", { className: "font-medium" }, title), note ? h("span", { className: "text-sm text-soft" }, note) : null, input);
+const note_ = (tone, ...words) => h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES[tone].box}` }, h("span", { className: TONES[tone].text }, icon("circle-alert")), h("div", { className: "min-w-0 flex-1 space-y-1 whitespace-pre-line [overflow-wrap:anywhere]" }, words));
+
+function connectPage() {
+  const secret = (key, name) => h("input", { ...{ type: "password", id: key, value: drafts[key] || "", autocomplete: "off", spellcheck: false, ariaLabel: name, className: LINE }, oninput: (event) => { drafts[key] = event.target.value; } });
+  const forget = () => { for (const one of ["fb-key", "fb-app", "fb-secret"]) delete drafts[one]; choices = null; };
+  const go_ = async (page) => {
+    const given = { key: (drafts["fb-key"] || "").trim(), app: (drafts["fb-app"] || "").trim(), secret: (drafts["fb-secret"] || "").trim(), page: page ? page.id : "" };
+    if (!given.key) return toast("Hãy dán khóa truy cập trước.", "need");
+    const found = await sure({ emoji: "🔌", title: page ? `Kết nối Page ${page.name}?` : "Kết nối Page Facebook?", yes: "Kết nối", body: [
+      h("p", {}, "Sổ việc sẽ đọc tin nhắn và bình luận khách gửi từ lúc này trở đi. Chưa có câu trả lời nào được gửi khi bạn chưa đồng ý."),
+      h("p", {}, "Khóa của Page được mã hóa và chỉ lưu trên máy này. App Secret không được lưu lại.")] }, "page/connect", given);
+    if (found && found.pages) choices = found.pages;
+    else if (found) { forget(); await load("page"); }
+    render(true);
+  };
+  return h("div", { className: "space-y-4 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    h("p", { className: "text-sm text-soft" }, "Người cài đặt làm phần này một lần. Các bước lấy khóa nằm trong file docs/facebook-page.md."),
+    LABEL("Khóa truy cập (access token)", "Khóa lấy trong ứng dụng của bạn trên trang developers.facebook.com.", secret("fb-key", "Khóa truy cập")),
+    h("div", { className: "grid gap-3 sm:grid-cols-2" }, LABEL("App ID", null, line("fb-app", "", { autocomplete: "off" }, () => go_())), LABEL("App Secret", null, secret("fb-secret", "App Secret"))),
+    h("p", { className: "text-sm text-soft" }, "Có App ID và App Secret thì khóa dùng được lâu dài. Nếu để trống, khóa có thể hết hạn sau vài giờ."),
+    choices ? h("div", { className: "space-y-2" }, h("p", { className: "font-medium" }, "Tài khoản này có nhiều Page. Bạn muốn dùng Page nào?"), h("div", { className: "flex flex-wrap gap-2" }, choices.map((one) => button(one.name, () => go_(one)))))
+      : h("div", { className: "flex justify-end" }, button("Kết nối", () => go_(), "main", icon("plug", "size-4"))));
+}
+
+function waitingItem(one) {
+  const key = "fb " + one.id;
+  if (drafts[key] === undefined) drafts[key] = one.body;
+  const send = async () => {
+    const text = (drafts[key] || "").trim();
+    if (!text) return toast("Hãy viết nội dung trước.", "need");
+    const words = one.post ? { emoji: "📣", title: "Đăng bài này lên Page?", yes: "Đăng ngay", body: [quote("Bài đăng", text), one.link ? quote("Đường link", one.link) : null, h("p", {}, "Mọi người sẽ thấy bài này ngay.")] }
+      : { emoji: "💬", title: `Gửi cho ${one.person}?`, yes: "Gửi ngay", body: [quote(one.channel, one.text), quote("Bạn trả lời", text)] };
+    if (await sure(words, "page/answer", { id: one.id, seen: one.seen, text }, one.post ? "Đã đăng." : "Đã gửi.")) delete drafts[key];
+    render(true);
+  };
+  const skip = () => sure({ emoji: "🗂️", title: one.post ? "Không đăng bài này?" : "Tin này không cần trả lời?", yes: one.post ? "Không đăng" : "Không cần trả lời", danger: one.post, body: quote(one.post ? "Bài đăng" : one.channel, one.post ? drafts[key] : one.text) }, "page/dismiss", { id: one.id }, "Đã bỏ khỏi danh sách chờ.");
+  return h("li", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    h("div", { className: "flex flex-wrap items-center gap-2" }, h("p", { className: "min-w-0 font-semibold [overflow-wrap:anywhere]" }, one.post ? "Bài đăng chờ bạn xem" : one.person), badge(one.post ? "Bài đăng" : one.channel, "wait"), one.late ? badge("Chờ đã lâu", "need") : null,
+      h("time", { className: "ml-auto text-sm text-soft" }, one.at ? ago(one.at) : "")),
+    one.about ? h("p", { className: "text-sm text-soft [overflow-wrap:anywhere]" }, `Dưới bài: ${one.about}`) : null,
+    h("p", { className: "whitespace-pre-line border-l-2 border-line pl-4 [overflow-wrap:anywhere]" }, one.text),
+    one.notes.map((text) => h("p", { className: "text-sm text-need [overflow-wrap:anywhere]" }, text)),
+    field(key, { rows: one.post ? 6 : 3, maxLength: one.post ? 10000 : 2000, ariaLabel: one.post ? "Nội dung bài đăng" : `Trả lời ${one.person}`, placeholder: "Viết câu trả lời của bạn", send, className: AREA }),
+    h("div", { className: "flex flex-wrap justify-end gap-2" }, button(one.post ? "Không đăng" : "Không cần trả lời", skip, "plain"), button(one.post ? "Đăng" : "Gửi", send, "main", icon("send", "size-4"))));
+}
+
+function newPost() {
+  const send = async () => {
+    const text = (drafts["post-text"] || "").trim(), link = (drafts["post-link"] || "").trim();
+    if (!text) return toast("Hãy viết nội dung bài trước.", "need");
+    if (await sure({ emoji: "📣", title: "Đăng bài này lên Page?", yes: "Đăng ngay", body: [quote("Bài đăng", text), link ? quote("Đường link", link) : null, h("p", {}, "Mọi người sẽ thấy bài này ngay.")] }, "page/publish", { text, link }, "Đã đăng.")) { drafts["post-text"] = drafts["post-link"] = ""; render(true); }
+  };
+  return section("Đăng bài", "Bạn tự viết, hoặc giao việc “viết bài đăng…” để Trợ lý soạn sẵn. Bài nào cũng chờ bạn đồng ý rồi mới đăng.", h("div", { className: "space-y-3 rounded-2xl border border-line bg-surface p-4 md:p-5" },
+    field("post-text", { rows: 4, maxLength: 10000, ariaLabel: "Nội dung bài đăng mới", placeholder: "Nội dung bài đăng", send, className: AREA }), line("post-link", "", { placeholder: "Đường link kèm theo, nếu có", ariaLabel: "Đường link kèm theo" }, send),
+    h("div", { className: "flex justify-end" }, button("Đăng", send, "main", icon("send", "size-4")))));
+}
+
+function goingLive(page) {
+  const off = () => sure({ emoji: "✋", title: "Thôi tự trả lời khách?", yes: "Thôi tự trả lời", danger: true, body: h("p", {}, "Mọi tin nhắn và bình luận sẽ lại chờ bạn. Muốn bật lại, bạn cần duyệt thêm vài câu trả lời trước.") }, "page/live-off", {}, "Trợ lý không tự trả lời nữa.");
+  const on = async () => {
+    if (await ask({ emoji: "🚀", title: "Cho Trợ lý tự trả lời khách?", yes: "Cho phép", body: [h("p", {}, `Khi khách hỏi đúng câu bạn đã viết sẵn và duyệt lần đầu, Trợ lý gửi ngay câu đó, tối đa ${page.cap} câu mỗi ngày. Tin khác và mọi bài đăng vẫn chờ bạn.`), h("p", {}, "Windows sẽ hiện thêm một hộp để bạn xác nhận lần nữa.")] })) await outside("page/live-on", "Hãy trả lời hộp xác nhận vừa hiện trên màn hình.");
+  };
+  if (page.live) return section("Tự trả lời", null, h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${TONES.done.box}` }, h("span", { className: TONES.done.text }, icon("send", "size-6")),
+    h("div", { className: "min-w-52 flex-1" }, h("p", { className: "font-semibold" }, "Trợ lý đang tự trả lời"), h("p", { className: "text-sm" }, data.sending ? `Chỉ dùng câu bạn đã viết và đã duyệt, tối đa ${page.cap} câu mỗi ngày.` : "Nhưng bạn đang chặn gửi, nên chưa có gì được gửi đi.")), button("Thôi tự trả lời", off, "danger")));
+  return section("Tự trả lời", "Khi các mục dưới đây đã đủ, bạn có thể cho Trợ lý tự gửi những câu bạn đã viết sẵn ở trang Trả lời.", progress(page.supervised, page.needed, "câu trả lời bạn đã duyệt và gửi cho khách"),
+    h("ul", { className: "space-y-2 text-sm" }, page.checks.map((one) => h("li", { className: "flex items-start gap-2" }, h("span", { className: one.ok ? "text-done" : "text-soft" }, one.ok ? icon("circle-check", "size-5") : icon("square", "size-5")), h("span", {}, one.text, one.ok ? "" : " (chưa có)")))),
+    page.ready ? button("Cho phép tự trả lời", on, "main", icon("play", "size-4")) : null);
+}
+
+function sentBefore(one) {
+  const wrong = () => sure({ emoji: "⚠️", title: "Câu này trả lời sai?", yes: "Câu này sai", danger: true, body: [quote("Khách hỏi", one.text), quote("Trợ lý đã trả lời", one.body), h("p", {}, "Trợ lý sẽ ngừng tự trả lời cho đến khi bạn bật lại. Câu đã gửi vẫn còn trên Facebook, nên bạn hãy tự nhắn lại cho khách.")] }, "page/wrong", { id: one.id }, "Đã ghi nhận. Trợ lý không tự trả lời nữa.");
+  return h("li", { className: "space-y-1.5 p-4 md:px-5" }, h("div", { className: "flex flex-wrap items-center gap-2 text-sm text-soft" }, h("span", { className: "font-medium text-text [overflow-wrap:anywhere]" }, one.person), one.channel, one.auto ? badge("Tự trả lời", "work") : null, h("time", { className: "ml-auto" }, moment(one.at))),
+    one.text ? h("p", { className: "text-sm text-soft whitespace-pre-line [overflow-wrap:anywhere]" }, one.text) : null, h("p", { className: "whitespace-pre-line [overflow-wrap:anywhere]" }, one.body),
+    one.auto && !one.judged ? h("div", { className: "flex justify-end" }, button("Câu này sai", wrong, "plain")) : null);
+}
+
+function facebook() {
+  const page = pages.page, now_ = data.page;
+  if (!page.connected) return plain("Facebook", "Kết nối một Page để đọc tin nhắn, bình luận và đăng bài ngay trong Sổ việc.", connectPage(), templates(page, "post"));
+  const disconnect = () => sure({ emoji: "🔌", title: `Ngắt kết nối Page ${page.name}?`, yes: "Ngắt kết nối", danger: true, body: h("p", {}, "Khóa của Page trên máy này sẽ bị xóa. Trợ lý không đọc, trả lời hay đăng gì trên Page nữa. Muốn dùng lại, bạn cần kết nối từ đầu.") }, "page/disconnect", {}, "Đã ngắt kết nối.");
+  return plain(page.name, now_.working ? "Đang đọc tin mới trên Page." : now_.checked ? `Đọc tin mới ${ago(now_.checked)}.` : "Chưa đọc tin nào.",
+    now_.problem ? note_("need", now_.problem) : null, page.damaged ? note_("need", page.damaged) : null,
+    page.uncertain.length ? note_("need", `Chưa rõ Facebook đã nhận nội dung gửi cho ${page.uncertain.join(", ")} hay chưa. Hãy mở Page để kiểm tra. Trợ lý không tự gửi lại.`) : null,
+    data.sending ? null : note_("ask", h("p", {}, "Bạn đang chặn gửi, nên chưa trả lời hay đăng bài được."), button("Cho phép gửi", sending)),
+    h("div", { className: "flex flex-wrap gap-2" }, button("Đọc tin mới ngay", () => act("page/check", {}, "Đang đọc tin mới."), "line", icon("refresh-cw", "size-4"))),
+    section("Chờ bạn trả lời", null, page.waiting.length ? h("ul", { className: "space-y-3" }, page.waiting.map(waitingItem)) : h("p", { className: "text-soft" }, "Không có tin nào đang chờ.")),
+    newPost(), templates(page, "post"), goingLive(page),
+    page.recent.length ? section("Đã gửi gần đây", null, h("ul", { className: "divide-y divide-line rounded-2xl border border-line bg-surface" }, page.recent.map(sentBefore))) : null,
+    section("Kết nối", "Trợ lý chỉ đọc tin mới khi máy và Trợ lý đang mở. Việc này không dùng hạn mức Claude.",
+      choose("page-watch", "Tự đọc tin mới", page.choices, page.minutes, (one, words) => sure({ emoji: "💬", title: one ? `Đọc tin mới ${words.toLowerCase()}?` : "Thôi tự đọc tin mới?", yes: "Lưu", body: change("Đọc tin mới trên Page", every(page.minutes), words) }, "page/watch", { minutes: one }, "Đã lưu.")),
+      page.missing.length ? note_("ask", h("p", {}, "Khóa này còn thiếu quyền:"), page.missing.map((one) => h("p", {}, one))) : null,
+      button("Ngắt kết nối", disconnect, "line", icon("plug", "size-4"))));
+}
+
 /* What the plan allows. */
 
 function meter(title, given) {
@@ -816,6 +970,13 @@ function meter(title, given) {
     h("div", { className: "h-2 overflow-hidden rounded-full bg-wait-soft", role: "img", ariaLabel: `${title}: đã dùng ${percent}%` }, bar),
     until ? h("p", { className: "mt-2 text-sm text-soft" }, `Có hạn mức mới lúc ${until.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}, ${until.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "numeric" }).toLowerCase()}.`) : null);
 }
+
+/** A row of choices, one of them in use. */
+function choose(key, title, all, used, pick) {
+  return h("div", { role: "radiogroup", ariaLabel: title, className: "flex flex-wrap gap-2" }, all.map((one) => { const on = one === used, words = every(one); return h("button", { type: "button", role: "radio", id: `${key}-${one}`, "aria-checked": String(on), disabled: busy, onclick: () => on || pick(one, words),
+    className: `min-h-9 rounded-full border px-3.5 text-sm font-medium transition-colors ${on ? "border-brand-ink bg-brand-soft text-brand-ink" : "border-line text-soft hover:border-edge hover:text-text"}` }, words); }));
+}
+const every = (minutes) => (!minutes ? "Không tự kiểm tra" : minutes < 60 ? `Mỗi ${minutes} phút` : `Mỗi ${minutes / 60} giờ`);
 
 function models() {
   const page = pages.claude, saved = pages.settings.model;
@@ -847,14 +1008,14 @@ const PAGES = {
   },
   replies() {
     const page = pages.replies, add = () => { editing = "reply new"; drafts.questions = drafts.reply = ""; render(true); document.getElementById("questions").focus(); };
-    if (page.problem) return plain("Trả lời tự động", null, h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), page.problem));
+    if (page.problem) return plain("Trả lời tự động", null, h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.need.box}` }, h("span", { className: "text-need" }, icon("circle-alert")), page.problem), templates(page, "mail"));
     return plain("Trả lời tự động", "Bạn viết sẵn câu trả lời cho những câu khách hay hỏi. Trợ lý không tự viết và không sửa lời của bạn.",
-      h("div", { className: `flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${TONES.ask.box}` }, h("span", { className: "text-ask" }, icon("circle-alert")), h("span", {}, "Page Facebook chưa kết nối, nên hiện chưa có câu nào đến tay khách. ",
-        page.production ? "Mỗi câu mới hoặc vừa sửa đều chờ bạn duyệt lần đầu." : "Trợ lý còn ở chế độ thử nghiệm, nên mọi câu trả lời đều chờ bạn duyệt.")),
+      data.page.live ? null : note_("ask", data.page.connected ? "Mọi câu trả lời còn chờ bạn duyệt. Khi đã đủ điều kiện, bạn bật tự trả lời ở trang Facebook." : "Page Facebook chưa kết nối, nên hiện chưa có câu nào đến tay khách. Bạn kết nối ở trang Facebook."),
       editing === "reply new" ? replyForm(null) : button("Thêm câu trả lời", add, "main", icon("plus", "size-4")),
       page.replies.length ? h("ul", { className: "space-y-3" }, page.replies.map(replyRow)) : editing ? null : h("div", { className: "rounded-2xl border border-dashed border-edge px-6 py-14 text-center" }, h("p", { className: "text-3xl", ariaHidden: "true" }, "💬"), h("p", { className: "mt-3 font-semibold" }, "Chưa có câu trả lời nào"), h("p", { className: "text-soft" }, "Mọi tin nhắn của khách đều chờ bạn.")),
-      page.replies.length ? tryReply() : null);
+      page.replies.length ? tryReply() : null, templates(page, "mail"));
   },
+  page: facebook,
   connections() {
     const { asked, services, others } = pages.connections;
     const link = (title, body, more) => sure({ emoji: "🔌", title: `Kết nối ${title}?`, yes: "Kết nối", body: [more, h("p", {}, "Trang đăng nhập sẽ mở trong trình duyệt. Kết nối xong, Trợ lý dùng dịch vụ này bằng tài khoản của bạn, và vẫn hỏi trước khi gửi hoặc thay đổi.")] }, "connect", body);
@@ -897,6 +1058,8 @@ const PAGES = {
       section("Gửi và thay đổi thật", null, h("div", { className: `flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-5 py-4 ${TONES[data.sending ? "ask" : "done"].box}` }, h("span", { className: TONES[data.sending ? "ask" : "done"].text }, data.sending ? icon("send", "size-6") : icon("shield-check", "size-6")),
         h("div", { className: "min-w-52 flex-1" }, h("p", { className: "font-semibold" }, data.sending ? "Trợ lý được phép gửi" : "Trợ lý chỉ đọc và soạn"), h("p", { className: "text-sm" }, data.sending ? "Trước mỗi lần gửi hoặc thay đổi, nó hỏi bạn." : "Nó chưa gửi hay thay đổi được gì trong các dịch vụ của bạn.")),
         button(data.sending ? "Dừng gửi" : "Cho phép gửi", sending, data.sending ? "danger" : "main"))),
+      section("Tự kiểm tra thư Gmail", "Trợ lý xem thư mới, soạn sẵn thư trả lời rồi đưa vào trang Công việc. Lúc này nó chỉ đọc, và không gửi gì khi bạn chưa đồng ý. Mỗi lần kiểm tra dùng một phần hạn mức Claude, và chỉ chạy khi máy và Trợ lý đang mở.",
+        choose("watch", "Tự kiểm tra thư", page.watch.choices, page.watch.minutes, (one, words) => sure({ emoji: "✉️", title: one ? `Tự kiểm tra thư ${words.toLowerCase()}?` : "Thôi tự kiểm tra thư?", yes: one ? "Tự kiểm tra" : "Thôi tự kiểm tra", body: [change("Tự kiểm tra thư", every(page.watch.minutes), words), one ? h("p", {}, "Nội dung thư được đọc sẽ gửi đến Claude để xử lý. Trợ lý bắt đầu kiểm tra ngay sau khi bạn đồng ý.") : null] }, "settings/mail-watch", { minutes: one }, "Đã lưu."))),
       section("Mức sử dụng gói Claude", "Tính chung mọi nơi bạn dùng Claude, không chỉ Trợ lý.", !claude ? waitingFor("Đang hỏi Claude Code, mất vài giây.") : Object.keys(claude.usage).length ? box(meter("5 giờ gần đây", claude.usage.five_hour), meter("7 ngày", claude.usage.seven_day))
         : h("p", { className: "text-sm text-soft" }, claude.version && !claude.signed_in ? "Bạn chưa đăng nhập Claude. Hãy chạy lại .\\setup.cmd để đăng nhập." : "Claude Code chưa cho biết mức sử dụng.")),
       section("Mô hình Claude", "Mô hình mạnh hơn thường làm tốt việc khó, nhưng dùng hết hạn mức nhanh hơn. Lựa chọn này áp dụng cho cả trò chuyện và công việc.", models()),
@@ -915,7 +1078,7 @@ const PAGES = {
   },
   activity() {
     const { events } = pages.activity, days = Map.groupBy ? Map.groupBy(events, (one) => (one.at || "").slice(0, 10)) : new Map([["", events]]);
-    const look = (one) => (one.real ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")] : one.kind === "reply_changed" ? ["wait", icon("message-square-reply", "size-4")]
+    const look = (one) => (one.real && one.kind !== "send" ? ["need", icon("mail", "size-4")] : one.kind === "approval" ? [one.result === "yes" ? "done" : "wait", one.result === "yes" ? icon("check", "size-4") : icon("x", "size-4")] : one.kind === "kill_switch" ? ["ask", icon("shield-check", "size-4")] : one.kind.startsWith("knowledge") ? ["wait", icon("book-open", "size-4")] : one.kind === "reply_changed" ? ["wait", icon("message-square-reply", "size-4")] : one.kind.startsWith("page_") || one.kind === "post_template_changed" ? [one.result === "failed" ? "need" : "wait", icon("megaphone", "size-4")] : one.kind === "send" ? ["done", icon("send", "size-4")] : one.kind === "send_failed" ? ["need", icon("circle-alert", "size-4")] : one.kind === "mode_change" ? ["ask", icon("play", "size-4")] : one.kind.startsWith("mail_") ? [one.result === "failed" ? "need" : "wait", icon("mail", "size-4")]
       : one.result === "done" ? ["done", icon("check", "size-4")] : ["work", icon("send", "size-4")]);
     return plain("Nhật ký", "Các việc đã giao và những thay đổi thật trong dịch vụ của bạn.", events.length ? [...days].map(([date, all]) => h("section", {},
       h("h2", { className: "mb-2 text-sm font-semibold text-soft" }, date === later(0) ? "Hôm nay" : date === later(-1) ? "Hôm qua" : day(date)),
@@ -966,7 +1129,7 @@ function render(force) {
 
 async function open(key) {
   if (key === tab) { phone = "list"; past = false; }
-  if (key !== tab) { editing = ""; tried = null; }
+  if (key !== tab) { editing = ""; tried = null; choices = null; for (const one of ["fb-key", "fb-app", "fb-secret"]) delete drafts[one]; }
   tab = key;
   if (["work", "chat"].includes(key)) return render(true);
   delete pages[key];
@@ -983,8 +1146,10 @@ async function load(key) {
 
 async function refresh(force) {
   try {
+    const before = data && JSON.stringify(data.page);
     data = await call("overview");
     problem("");
+    if (tab === "page" && !force && !composing && before !== JSON.stringify(data.page)) await load("page"); // a message came in, or one went out
     // Open what needs the owner first, once, and otherwise leave the choice to them.
     if (chosen === null) chosen = (NEEDS.flatMap((kind) => data.tasks.filter((one) => one.situation === kind))[0] || {}).id || "";
     render(force);

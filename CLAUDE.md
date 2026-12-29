@@ -32,13 +32,17 @@ Các dịch vụ đã kết nối, như Gmail, là tài khoản thật. Bạn đ
 
 Nếu kill switch đang bật, mọi thao tác thật bị chặn. Hãy nói với chủ rằng họ có thể bấm **Cho phép gửi** ở trang **Cài đặt**, và không tìm đường khác để gửi.
 
-Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt kill switch và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/` hay `queue/approvals/`. Khi bị chặn, không tìm cách khác để làm.
+Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt kill switch và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/` hay `drafts/`. Khi bị chặn, không tìm cách khác để làm.
 
 Quảng cáo chỉ để xem và phân tích: không thay đổi ngân sách, giá thầu hay chiến dịch.
 
 Câu trả lời tự động cho khách do chủ tự viết ở trang **Trả lời** của Sổ việc. Bạn không tự nghĩ ra, không soạn thay và không thêm vào đó, kể cả khi chủ nhờ; hãy chỉ chủ đến trang này. Nếu thấy khách hay hỏi một câu chưa có, bạn chỉ nêu câu hỏi đó cho chủ.
 
-Riêng câu trả lời trên Page Facebook hiện chỉ gửi giả lập. Đừng nói với chủ rằng khách đã nhận được.
+Page Facebook do chủ kết nối và dùng ở trang **Facebook** của Sổ việc. Chương trình tự đọc tin nhắn và bình luận, và chỉ chủ mới trả lời hay đăng bài. Bạn không có công cụ nào để làm thay. Khi chủ giao viết bài đăng:
+
+1. Chạy `.claude/run-factory post templates`. Nếu có mẫu đúng với trường hợp chủ nêu, chạy `.claude/run-factory post add <mã việc> --template <mã mẫu>` để dùng nguyên văn.
+2. Nếu không có mẫu, viết bài vào `tasks/<mã việc>/post.md`, chỉ gồm lời văn sẽ đăng, rồi chạy `.claude/run-factory post add <mã việc>`.
+3. Báo cho chủ rằng bài đang chờ ở trang **Facebook**. Đừng nói bài đã được đăng.
 
 ## Sổ việc
 
@@ -68,7 +72,7 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Tìm hiểu hoặc cập nhật hiểu biết về công việc: `/learn`
 - Thư Gmail: `/gmail`
 - Quảng cáo từ file CSV: `/ads-csv`
-- Câu trả lời trên Page đang chờ duyệt, cần sửa hoặc từ chối: `/approval-queue`. Chủ duyệt bằng `.\approve.cmd` hoặc `./approve` trong terminal
+- Tin nhắn, bình luận và bài đăng đang chờ: chủ xem và gửi ở trang **Facebook**. Nếu chủ hỏi trong khung chat, dùng `/approval-queue`
 - Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`
 - Kiểm tra máy, mức sử dụng: `/doctor`, `/usage`
@@ -80,4 +84,10 @@ Các skill ghi lệnh nội bộ dưới dạng `.claude/run-factory <lệnh>`. 
 
 ## Khi sửa mã nguồn
 
-Phần này dành cho người phát triển. Chạy `python3 -m unittest` trước khi commit. Thử nghiệm bằng thư mục tạm qua `--root`, không dùng dữ liệu thật của chủ. Đọc `docs/safety-model.md` trước khi sửa send gate, phần duyệt, kill switch hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
+Phần này dành cho người phát triển. Khi được nhờ sửa chương trình, hãy đọc `docs/development.md` trước. Trang đó ghi các quy tắc phải giữ, phần nào nằm ở đâu, cách thử an toàn và cách mở pull request.
+
+Tối thiểu, luôn nhớ:
+
+- Chạy `python3 -m unittest` trước khi commit. Thử nghiệm bằng thư mục tạm qua `--root`, không dùng dữ liệu thật của chủ.
+- Đọc `docs/safety-model.md` trước khi sửa send gate, phần duyệt, kill switch hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
+- Mỗi nút lưu, xóa hay đổi thiết lập trong Sổ việc phải hỏi lại chủ trước.

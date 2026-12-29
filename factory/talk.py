@@ -28,11 +28,14 @@ from factory.state import load_state
 from factory.usage import record_windows, windows_from_event
 
 SETTINGS_FILE = "state/claude-settings.json"
+MAIL_SETTINGS_FILE = "state/claude-mail-settings.json"
+# While nobody is there, Claude may not change what the assistant knows or open web pages, whatever a message says.
+NOT_ALONE = ("profile", "setup", "init", "learn", "allow-folder", "connect", "post")
 CHATS = "state/chats"
 CHAT_RE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{4}")
 MAX_CHATS = 200
 RECALLED = 30_000  # characters of an old conversation given back to a Claude Code that forgot it
-IDLE_SECONDS = {"chat": 900, "task": 120}
+IDLE_SECONDS = {"chat": 900, "task": 120, "mail": 120}
 STOP_SECONDS = 10
 MAX_TEXT = 20_000
 # Tools that only organise Claude's own work.
@@ -103,7 +106,7 @@ def ask_view(request_id: str, tool: str, given: dict, reason: str) -> dict:
     return {"id": request_id, "kind": "approve", "title": title, "where": service_name(parsed[0]) if parsed else "", "reason": reason if parsed else "", "fields": fields}
 
 
-def command(root: Path, session: str) -> list[str]:
+def command(root: Path, session: str, settings: str = SETTINGS_FILE) -> list[str]:
     """Nothing the owner writes is ever part of this command; it all goes through standard input."""
     model = load_model(root)
     program = shutil.which("claude")
@@ -111,7 +114,7 @@ def command(root: Path, session: str) -> list[str]:
         raise TalkError("Máy chưa có Claude Code. Hãy chạy lại lệnh cài đặt.")
     return [
         program, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-        "--permission-prompt-tool", "stdio", "--settings", str(root / SETTINGS_FILE), *(["--model", model] if model else []), *(["--resume", session] if session else []),
+        "--permission-prompt-tool", "stdio", "--settings", str(root / settings), *(["--model", model] if model else []), *(["--resume", session] if session else []),
     ]
 
 
@@ -267,7 +270,7 @@ class Talk:
         options = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
         try:
             process = subprocess.Popen(
-                command(self.root, self.session), cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                command(self.root, self.session, *([MAIL_SETTINGS_FILE] if self.kind == "mail" else [])), cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 encoding="utf-8", errors="replace", **options,
             )
         except OSError as exc:
@@ -350,6 +353,12 @@ class Talk:
             self._write({"type": "control_response", "response": {"subtype": "error", "request_id": request_id, "error": "Not supported here."}})
             return
         tool, given = str(request.get("tool_name")), request.get("input") or {}
+        if self.kind == "mail":  # nobody is there to answer: reading mail goes on, everything else is refused
+            parsed = parse({"tool_name": tool})
+            reads = bool(parsed) and "gmail" in parsed[0].lower() and not is_action(*parsed)
+            reply = {"behavior": "allow", "updatedInput": given} if reads else {"behavior": "deny", "message": "Lần kiểm tra theo lịch chỉ được đọc thư. Hãy ghi lại cho chủ thay vì tự làm."}
+            self._write({"type": "control_response", "response": {"subtype": "success", "request_id": request_id, "response": reply}})
+            return
         self.asks[request_id] = {"tool": tool, "input": given, "view": ask_view(request_id, tool, given, str(request.get("decision_reason") or ""))}
         self._touch()
 
@@ -388,7 +397,7 @@ class Talk:
 
 
 class Talks:
-    """Every conversation of one running dashboard. The key is a task's id, or "chat"."""
+    """Every conversation of one running dashboard. The key is a task's id, "chat", or "mail" for the scheduled look at Gmail."""
 
     def __init__(self, root: Path) -> None:
         self.root, self.open, self.lock = root, {}, threading.Lock()
@@ -416,15 +425,25 @@ class Talks:
         shared, asked, denied = ([re.sub(r"^(Edit|Read)\(/", lambda found: f"{found[1]}({here}/", one) for one in project[kind]] for kind in ("allow", "ask", "deny"))
         rules += denied
         shared += [f"Skill({one.parent.name})" for one in sorted((REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md"))]
-        path = self.root / SETTINGS_FILE
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"language": "vietnamese", "permissions": {"allow": shared, "ask": asked, "deny": rules}}, indent=1) + "\n", encoding="utf-8")
+        alone = ["WebFetch", "WebSearch", *(f"{shell}(*run-factory* {one}*)" for shell in ("Bash", "PowerShell") for one in NOT_ALONE)]
+        (self.root / SETTINGS_FILE).parent.mkdir(parents=True, exist_ok=True)
+        for name, denied_ in ((SETTINGS_FILE, rules), (MAIL_SETTINGS_FILE, rules + alone)):
+            (self.root / name).write_text(json.dumps({"language": "vietnamese", "permissions": {"allow": shared, "ask": asked, "deny": denied_}}, indent=1) + "\n", encoding="utf-8")
 
     def get(self, key: str, log: Path | None = None) -> Talk:
         with self.lock:
             if key not in self.open:
                 self.open[key] = Talk(self.root, log or self.chat_log, "task" if log else "chat")
             return self.open[key]
+
+    def begin(self, key: str, log: Path) -> Talk:
+        """A conversation of the program's own, new each time and never answered by the owner."""
+        self.forget(key)
+        log.unlink(missing_ok=True)
+        talk = Talk(self.root, log, "mail")
+        with self.lock:
+            self.open[key] = talk
+        return talk
 
     def new_chat(self) -> None:
         old = self.get("chat")
@@ -478,6 +497,11 @@ class Talks:
             talk = self.open.pop(key, None)
         if talk:
             talk.close()
+
+    def working(self, key: str) -> bool:
+        with self.lock:
+            talk = self.open.get(key)
+        return bool(talk and talk.working)
 
     def busy(self) -> bool:
         with self.lock:

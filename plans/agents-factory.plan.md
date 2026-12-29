@@ -253,7 +253,9 @@ Các mạng khác chỉ được thêm khi Facebook đã có đủ các khâu đ
 
 Chủ đã chọn dùng connector Gmail có sẵn trong tài khoản Claude, vì Trợ lý cần gửi và sắp xếp được thư thật. Cách cũ, tức là tự tạo Client ID và chỉ có quyền đọc, đã được bỏ.
 
-Trợ lý đọc thư, soạn câu trả lời và cho chủ xem trước. Hook `guard` buộc Claude Code hỏi chủ trước mỗi lần gửi hoặc thay đổi, và chặn hết khi kill switch bật. Gmail không có lane auto: chủ xác nhận từng thư.
+Trợ lý đọc thư, soạn câu trả lời và cho chủ xem trước. Hook `guard` buộc Claude Code hỏi chủ trước mỗi lần gửi hoặc thay đổi, và chặn hết khi kill switch bật. Hiện nay Gmail chưa có lane auto: chủ xác nhận từng thư.
+
+Khi chủ bật, Trợ lý tự kiểm tra thư theo lịch, soạn sẵn thư trả lời và đưa vào Sổ việc. Trong lúc đó, nó chỉ được đọc. Chủ viết mẫu thư cho những trường hợp cụ thể, và Trợ lý dùng nguyên văn mẫu. Sau này, chỉ thư dùng đúng mẫu của chủ mới có thể được gửi tự động (quyết định 18).
 
 Khi chủ hỏi “X nói gì?”, Trợ lý chỉ trả lời dựa trên các thư đã đọc, kèm ngày gửi. Trợ lý không chuyển tiếp dữ liệu cá nhân cho người mới nếu chủ chưa cho phép.
 
@@ -275,7 +277,7 @@ Trợ lý không thay đổi ngân sách, giá thầu hay trạng thái chiến 
 
 ### 5.5 Đăng bài
 
-Mạng đầu tiên là Facebook. Trợ lý soạn một bản gốc tiếng Việt, và khi có thêm mạng khác thì điều chỉnh thành từng phiên bản riêng. Bài viết phải qua checker. Ở development, bài chỉ được đăng sau khi chủ duyệt. Ở production, bài đăng công khai vẫn mặc định chờ chủ (mục 7), trừ khi chủ mở lane auto cho một loại bài theo mẫu đã duyệt.
+Mạng đầu tiên là Facebook. Trợ lý soạn một bản gốc tiếng Việt, và khi có thêm mạng khác thì điều chỉnh thành từng phiên bản riêng. Bài viết phải qua checker. Ở development, bài chỉ được đăng sau khi chủ duyệt. Ở production, bài đăng công khai vẫn mặc định chờ chủ (mục 7), trừ khi chủ mở lane auto cho một loại bài và tự viết mẫu cho loại bài đó (quyết định 18).
 
 Mọi thông tin về giá hoặc kết quả phải khớp với `knowledge/` hoặc báo cáo quảng cáo.
 
@@ -520,6 +522,12 @@ Tất cả các mục đã chốt.
 15. **`create_draft` trực tiếp trên Gmail.** Luôn hỏi chủ trước, ở cả hai chế độ.
 16. **Dữ liệu cá nhân trên máy.** Bản đầy đủ nằm trong `queue/`. Nhật ký chỉ ghi phần đã che.
 17. **Ai được sửa `knowledge/`.** Chỉ chủ được sửa giá. Agent chỉ được đề xuất thay đổi.
+18. **Những gì được gửi tự động (chốt ngày 29/12/2026).** Mục tiêu là Trợ lý làm được ngày càng nhiều việc mà không cần hỏi, rồi báo lại cho chủ. Quy tắc này áp dụng cho câu trả lời trên Facebook, thư Gmail và bài đăng công khai:
+    - Chỉ nội dung do chủ tự viết, cho một trường hợp chủ đã nêu, mới có thể được gửi tự động. Trợ lý không tự viết mẫu và không gợi ý lời mẫu.
+    - Có mẫu không có nghĩa là được gửi tự động. Chủ bật riêng từng trường hợp, sau khi đã tự duyệt trường hợp đó.
+    - Mọi nội dung khác, gồm cả những gì Trợ lý tự soạn, luôn chờ chủ.
+    - Thứ tự làm: Gmail, tin nhắn và bình luận trên Facebook, bài đăng Facebook. Đã xong kiểm tra thư Gmail theo lịch, mẫu thư, đọc và trả lời tin nhắn, bình luận trên Page, đăng bài và mẫu bài đăng. Hiện chỉ câu trả lời trên Page được gửi tự động khi chủ cho phép; mỗi thư và mỗi bài đăng vẫn chờ chủ đồng ý. Phần Facebook chưa được thử với Page thật.
+    - Quảng cáo vẫn theo quyết định 10, tức là chỉ phân tích, cho đến khi chủ quyết định khác.
 
 ### Còn để ngỏ
 

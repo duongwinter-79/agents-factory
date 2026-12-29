@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from factory.audit import events_on
+from factory.audit import events_on, was_sent
 from factory.clock import report_day, today_iso
 from factory.ledger import sent_content
 from factory.paths import REPORTS
@@ -15,9 +15,8 @@ def auto_sends_for_day(root: Path, day: str) -> list[dict]:
     return [
         event
         for event in events_on(root, day)
-        if event.get("kind") == "send"
+        if was_sent(event)
         and event.get("lane") == "auto"
-        and event.get("result") == "sent_fake"
     ]
 
 

@@ -14,6 +14,7 @@ from factory.files import write_whole
 from factory.folders import allowed_folders
 from factory.install import setup_command
 from factory.learning import coverage
+from factory.page import saved as connected_page
 from factory.paths import LEARNING, PROFILE_FILE, SKIPPED_FILE, WORK
 from factory.state import load_state
 
@@ -152,16 +153,20 @@ def confirm_facebook_page(
         raise ValueError("Chủ chưa cho biết tên Page Facebook.")
     if TOKENISH_RE.search(value):
         raise ValueError("Đừng nhập token của Page vào đây. Chủ sẽ tự cấp quyền trên máy.")
+    page_now = connected_page(root)
+    if page_now and page_now["name"] != value:
+        raise ValueError(f"Trợ lý đang kết nối với Page {page_now['name']}. Hãy đổi Page ở trang Facebook của Sổ việc.")
+    connected = bool(page_now)
     if human_agent_approved is None:
         known = _read(root / "connectors" / "facebook.json", {})
         human_agent_approved = known.get("page") == value and known.get("human_agent_approved") is True
     data = {
-        "status": "named_paste",
+        "status": "connected" if connected else "named_paste",
         "network": "facebook",
         "ingest": "paste_or_csv",
         "page": value,
         "human_agent_approved": human_agent_approved,
-        "note": "Chủ đã khai báo Page, nhưng chưa kết nối. File này không lưu token.",
+        "note": "File này không lưu token." if connected else "Chủ đã khai báo Page, nhưng chưa kết nối. File này không lưu token.",
     }
     _write(root / "connectors" / "facebook.json", data)
     return data

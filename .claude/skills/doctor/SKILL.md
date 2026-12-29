@@ -35,7 +35,7 @@ macOS hoặc Linux:
   - Linux: `sudo apt-get install -y python3`
 - Chế độ hiện tại và trạng thái kill switch.
 - Những bước cài đặt chưa xong, gồm cả các dịch vụ chưa kết nối. Đề nghị chủ gõ `/setup` để làm tiếp.
-- Tin nhắn trên Page Facebook chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được.
+- Page Facebook đã kết nối chưa, và có lỗi gì khi đọc tin không. Nếu chưa kết nối, chỉ chủ đến trang **Facebook** của Sổ việc.
 
 Nếu máy chưa có Claude Code, hãy đề nghị chủ cài đặt rồi đăng nhập bằng tài khoản Pro.
 
