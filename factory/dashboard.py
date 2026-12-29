@@ -22,7 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory import account, assistant, attachments, connections, dialogs, learning, mail_templates, mail_watch, reply_edits, tasks
+from factory import account, assistant, attachments, connections, dialogs, learning, mail_templates, mail_watch, page, page_desk, page_inbox, reply_edits, tasks
+from factory.audit import SENT as SENT_FOR_REAL
 from factory.audit import append_event, audit_path, events_on, read_events
 from factory.clock import today_iso
 from factory.files import write_whole
@@ -30,6 +31,7 @@ from factory.folders import allow_folder, allowed_folders, forbid_folder, usual_
 from factory.install import machine_kind
 from factory.learning import AREAS, FACT_RE, coverage
 from factory.paths import GUIDELINES_FILE, KILL_SWITCH_FILE, WORK
+from factory.promote import check_promotion, demote, owner_promote
 from factory.setup import load_profile, save_profile
 from factory.state import load_state, write_owner_state
 from factory.talk import ACTIONS, Talk, Talks
@@ -76,6 +78,7 @@ def overview(root: Path, talks: Talks) -> dict:
         "chat": talks.get("chat").situation(),
         "today": today(root),
         "mail": mail_watch.show(root, talks),
+        "page": page_desk.overview(root),
     }
 
 
@@ -89,7 +92,7 @@ def today(root: Path) -> dict:
     try:
         mark = (day, path.stat().st_mtime_ns, path.stat().st_size)
     except OSError:
-        return {"mail": 0, "sent": 0, "refused": 0, "done": 0}
+        return {"mail": 0, "sent": 0, "refused": 0, "done": 0, "auto": 0, "answered": 0, "posts": 0}
     if _counted.get(root, (None,))[0] != mark:
         events = [(one.get("kind"), one.get("result"), one.get("tool")) for one in events_on(root, day)]
         _counted[root] = (mark, {
@@ -97,8 +100,16 @@ def today(root: Path) -> dict:
             "sent": sum(kind == "external_action" and tool in SENT for kind, _, tool in events),
             "refused": sum(kind == "approval" and result == "no" for kind, result, _ in events),
             "done": sum(kind == "task" and result == "done" for kind, result, _ in events),
+            **_page_counts(events_on(root, day)),
         })
     return _counted[root][1]
+
+
+def _page_counts(events: list[dict]) -> dict:
+    sent = [one for one in events if one.get("kind") == "send" and one.get("result") == SENT_FOR_REAL]
+    posts = sum(one.get("source") == "facebook_post" for one in sent)
+    auto = sum(one.get("lane") == "auto" for one in sent)
+    return {"posts": posts, "auto": auto, "answered": len(sent) - posts - auto}
 
 
 def _ideas(root: Path) -> list[str]:
@@ -139,8 +150,25 @@ def activity(root: Path) -> list[dict]:
         elif kind == "reply_changed":
             said = {"added": "Bạn thêm", "removed": "Bạn xóa", "on": "Bạn bật", "off": "Bạn tắt"}.get(str(done), "Bạn sửa")
             text = f"{said} câu trả lời tự động: {one.get('title')}"
-        elif kind == "mail_template_changed":
-            text = {"added": "Bạn thêm mẫu thư: ", "removed": "Bạn xóa mẫu thư: "}.get(str(done), "Bạn sửa mẫu thư: ") + str(one.get("title"))
+        elif kind in {"mail_template_changed", "post_template_changed"}:
+            text = {"added": "Bạn thêm", "removed": "Bạn xóa"}.get(str(done), "Bạn sửa") + (" mẫu thư: " if kind.startswith("mail") else " mẫu bài đăng: ") + str(one.get("title"))
+        elif kind == "send" and done == SENT_FOR_REAL:
+            what = {"facebook_post": "Đăng một bài lên Page", "facebook_comment": "Trả lời một bình luận trên Page"}.get(str(one.get("source")), "Trả lời một khách trên Messenger")
+            text = what + (", tự động bằng lời của bạn" if one.get("lane") == "auto" else ", sau khi bạn đồng ý")
+        elif kind == "send_failed":
+            text = f"Chưa gửi được lên Facebook: {one.get('reason')}"
+        elif kind == "page_message":
+            text = "Có tin nhắn hoặc bình luận mới trên Page"
+        elif kind == "page_post":
+            text = "Có bài đăng chờ bạn xem"
+        elif kind == "page_connected":
+            text = ("Bạn ngắt kết nối Page " if done == "removed" else "Bạn kết nối Page ") + str(one.get("title"))
+        elif kind == "page_watch":
+            text = "Bạn tắt việc tự kiểm tra Page" if done == "0" else f"Bạn cho Trợ lý kiểm tra Page mỗi {done} phút"
+        elif kind == "page_check":
+            text = "Trợ lý chưa đọc được hết tin trên Page"
+        elif kind == "mode_change":
+            text = "Bạn cho Trợ lý tự trả lời khách bằng lời của bạn" if one.get("mode") == "production" else "Trợ lý thôi tự trả lời khách, mọi câu trả lời lại chờ bạn"
         elif kind == "mail_watch":
             text = "Bạn tắt việc tự kiểm tra thư" if done == "0" else f"Bạn cho Trợ lý tự kiểm tra thư mỗi {done} phút"
         elif kind == "mail_task":
@@ -153,7 +181,7 @@ def activity(root: Path) -> list[dict]:
             text = ("Bạn đồng ý: " if done == "yes" else "Bạn từ chối: ") + str(one.get("title"))
         else:
             continue
-        shown.append({"at": one.get("at"), "text": text, "real": kind == "external_action", "kind": kind, "result": done})
+        shown.append({"at": one.get("at"), "text": text, "real": kind == "external_action" or kind == "send", "kind": kind, "result": done})
         if len(shown) == 100:
             break
     return shown
@@ -273,6 +301,8 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         return _change_reply(root, parts[1:], given)
     elif parts == ["mail-check"]:
         mail_watch.ask_now(root, talks)
+    elif parts[0] == "page":
+        return _change_page(root, parts[1:], given)
     elif parts == ["mail-templates", "save"]:
         mail_templates.save(root, _words(given, "case"), _words(given, "text"), _words(given, "id"))
     elif parts == ["mail-templates", "delete"]:
@@ -319,6 +349,34 @@ def _change_reply(root: Path, parts: list[str], given: dict) -> dict:
     return {}
 
 
+def _change_page(root: Path, parts: list[str], given: dict) -> dict:
+    if parts == ["check"]:
+        page_inbox.ask_now(root)
+    elif parts == ["connect"]:
+        return page.connect(root, _words(given, "key"), _words(given, "app"), _words(given, "secret"), _words(given, "page"))
+    elif parts == ["disconnect"]:
+        page.disconnect(root)
+    elif parts == ["watch"]:
+        page.set_minutes(root, given.get("minutes"))
+    elif parts == ["answer"]:
+        page_desk.answer(root, _words(given, "id"), _words(given, "seen"), _words(given, "text"))
+    elif parts == ["dismiss"]:
+        page_desk.dismiss(root, _words(given, "id"))
+    elif parts == ["publish"]:
+        page_desk.publish(root, _words(given, "text"), _words(given, "link"))
+    elif parts == ["wrong"]:
+        page_desk.judge_wrong(root, _words(given, "id"))
+    elif parts == ["live-off"]:
+        demote(root, actor="owner", reason="chủ chuyển về development")
+    elif parts == ["template-save"]:
+        mail_templates.save(root, _words(given, "case"), _words(given, "text"), _words(given, "id"), kind="post")
+    elif parts == ["template-delete"]:
+        mail_templates.remove(root, _words(given, "id"), kind="post")
+    else:
+        raise tasks.TaskError("Không có thao tác này.")
+    return {}
+
+
 def _change_setting(root: Path, parts: list[str], given: dict, talks: Talks) -> None:
     if parts == ["profile"]:
         save_profile(root, name=_words(given, "name"), work=_words(given, "work"))
@@ -355,18 +413,32 @@ def allow_sending(root: Path) -> dict:
     return {"message": "Đã cho phép gửi. Trợ lý vẫn hỏi bạn trước mỗi lần."}
 
 
+def go_live(root: Path) -> dict:
+    if not check_promotion(root)["ready"]:
+        raise tasks.TaskError("Chưa đủ điều kiện. Hãy xem các mục còn thiếu ở trang Facebook.")
+    if not dialogs.confirm_box("Trợ lý: tự trả lời khách", (
+        f"Cho phép Trợ lý tự trả lời khách trên Page {page.saved(root).get('name', '')}?\n\n"
+        "Trợ lý chỉ tự gửi những câu trả lời chính bạn đã viết và đã duyệt. Tin khác vẫn chờ bạn.\n\n"
+        "Bấm Yes (Có) để cho phép. Nếu bạn không vừa bấm nút này trong Sổ việc, hãy bấm No (Không)."
+    )):
+        return {"warning": "Chưa thay đổi gì. Mọi câu trả lời vẫn chờ bạn."}
+    owner_promote(root)
+    return {"message": "Từ giờ, Trợ lý tự trả lời những câu khớp với lời bạn đã viết."}
+
+
 def pick_folder(_root: Path) -> dict:
     """Only which folder: the page asks the owner before the assistant may read it."""
     return {"folder": dialogs.pick_folder("Chọn thư mục tài liệu cho Trợ lý xem")}
 
 
-WINDOWS = {"/api/sending-on": allow_sending, "/api/settings/pick-folder": pick_folder}
+WINDOWS = {"/api/sending-on": allow_sending, "/api/page/live-on": go_live, "/api/settings/pick-folder": pick_folder}
 
 
 VIEWS = {
     "/api/overview": overview,
     "/api/knowledge": knowledge,
     "/api/replies": lambda root, _talks: {**reply_edits.show(root), **_templates(root)},
+    "/api/page": lambda root, _talks: page_desk.show(root),
     "/api/activity": lambda root, _talks: {"events": activity(root)},
     "/api/connections": services,
     "/api/settings": settings,
@@ -519,12 +591,16 @@ class Server(ThreadingHTTPServer):
             super().__init__(("127.0.0.1", 0), Handler)
         self.talks.protect(self.server_port)
         mail_watch.Watch(root, self.talks)
+        threading.Thread(target=page_inbox.watch, args=(root, self.talks.closing), daemon=True).start()
 
     def show(self, tab: object) -> None:
-        """Opens the page for the owner. The address carries a ticket that works once, for a short time."""
+        webbrowser.open(self.address(tab))
+
+    def address(self, tab: object = "work") -> str:
+        """Where the owner's page is. The address carries a ticket that works once, for a short time."""
         ticket, now = secrets.token_urlsafe(24), time.monotonic()
         self.tickets = {one: until for one, until in self.tickets.items() if until > now} | {ticket: now + TICKET_SECONDS}
-        webbrowser.open(f"http://127.0.0.1:{self.server_port}/#{ticket}.{tab if tab in TABS else 'work'}")
+        return f"http://127.0.0.1:{self.server_port}/#{ticket}.{tab if tab in TABS else 'work'}"
 
     def enter(self, ticket: str) -> str:
         return self.key if self.tickets.pop(ticket, 0) > time.monotonic() else ""

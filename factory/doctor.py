@@ -12,6 +12,7 @@ from factory.install import runtime_available, runtime_install_command
 from factory.labels import MODES, label
 from factory.language import style_problem
 from factory.messenger import human_agent_approved
+from factory.page import saved as saved_page
 from factory.replies import load as load_replies
 from factory.replies import outdated_problem
 from factory.setup import MARKS, Step, steps
@@ -57,7 +58,14 @@ def run_doctor(root: Path, found: list[Step] | None = None) -> dict:
         "human_agent_approved": human_agent_approved(root),
         "steps": steps(root) if found is None else found,
         "problems": problems,
+        "page": saved_page(root),
     }
+
+
+def _page_line(page: dict) -> str:
+    if not page:
+        return "- [chưa kết nối] Tin nhắn trên Page Facebook: Trợ lý chưa đọc và chưa trả lời trực tiếp được. Bạn kết nối ở trang Facebook của Sổ việc."
+    return f"- [{'cần xem' if page.get('problem') else 'xong'}] Page Facebook {page['name']}: {page.get('problem') or 'đã kết nối.'}"
 
 
 def render_doctor(report: dict) -> str:
@@ -72,7 +80,7 @@ def render_doctor(report: dict) -> str:
         "## Các bước cài đặt",
     ]
     lines += [f"- [{MARKS[one.state]}] {one.title}: {one.detail}" for one in report["steps"]]
-    lines += ["- [chưa hỗ trợ] Tin nhắn trên Page Facebook: Trợ lý chưa đọc và chưa trả lời trực tiếp được."]
+    lines += [_page_line(report["page"])]
     if report["human_agent_approved"]:
         lines += ["- Thời hạn trả lời trên Messenger: 7 ngày với câu trả lời bạn tự duyệt, 24 giờ với câu trả lời tự động."]
     lines += ["", "## Vấn đề cần xử lý"]

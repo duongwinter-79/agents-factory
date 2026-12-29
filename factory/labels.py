@@ -16,7 +16,10 @@ ITEM_STATUS = {
     "check_failed": "chưa qua bước kiểm tra",
     "approved": "đã duyệt",
     "rejected": "đã từ chối",
-    "sent": "đã gửi giả lập",
+    "sent": "đã gửi",
+    "superseded": "khách đã nhắn thêm",
+    "answered": "đã trả lời trên Page",
+    "uncertain": "chưa rõ đã gửi được chưa",
 }
 
 CHANNELS = {
@@ -46,11 +49,11 @@ KINDS = {
 }
 
 PROMOTION_CHECKS = {
-    "supervised_development_send": "Đã gửi giả lập đủ số bản có duyệt",
+    "supervised_development_send": "Đã gửi đủ số câu trả lời có bạn duyệt",
     "gates_on_every_send": "Mọi lần gửi đều qua đủ các bước kiểm tra",
     "log_readable": "Nhật ký không có dòng nào bị hỏng",
-    "kill_switch_tested": "Đã thử gửi khi kill switch đang bật và bị từ chối",
-    "unapproved_send_refused": "Đã thử gửi khi chưa duyệt và bị từ chối",
+    "kill_switch_tested": "Lúc bạn chặn gửi, câu trả lời viết sẵn đã được giữ lại đúng cách",
+    "unapproved_send_refused": "Lúc bạn chưa duyệt, câu trả lời viết sẵn đã được giữ lại đúng cách",
     "knowledge_is_yours": "Đã thay hết dữ liệu mẫu bằng thông tin thật",
     "config_valid": "File cấu hình không có lỗi",
     "own_reply_ready": "Có câu trả lời tự động bạn đã viết và đang bật",

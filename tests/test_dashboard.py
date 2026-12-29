@@ -569,7 +569,7 @@ class ServerTests(Base):
     def test_everything_that_changes_what_is_saved_asks_first(self) -> None:
         script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
         # act() goes straight through, so only talking, handing over work and looking may use it.
-        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check"
+        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check|page/check"
         direct = re.findall(r"\bact\(([\"'`])(.*?)\1", script)
         self.assertTrue(direct)
         for _quote, path in direct:
@@ -585,9 +585,10 @@ class ServerTests(Base):
         self.assertEqual(re.findall(r"\bfetch\(([^,]*)", script), ['"/api/enter"', '"/api/" + path'])
         self.assertNotRegex(script, r"XMLHttpRequest|sendBeacon|WebSocket")
         self.assertEqual(set(re.findall(r"\bgo\(([^,)]+)", script)), {f'"{one}"' for one in ("tell", "start", "done", "review", "folder")})
-        self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder"})
+        self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder", "page/live-on"})
         for path in ("sending-off", "talk/chat/new", "talk/chat/delete", "knowledge/accept", "knowledge/discard", "knowledge/guidelines", "replies/save", "connect",
-                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "settings/mail-watch", "mail-templates/save", "mail-templates/delete", "quit"):
+                     "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "settings/mail-watch", "mail-templates/save", "mail-templates/delete", "quit", "page/connect", "page/disconnect",
+                     "page/watch", "page/answer", "page/dismiss", "page/publish", "page/wrong", "page/live-off", "page/template-save", "page/template-delete"):
             self.assertIn(f'"{path}"', script)
 
     def test_only_the_button_says_yes(self) -> None:

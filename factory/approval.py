@@ -36,6 +36,8 @@ def was_rejected(root: Path, item_id: str, draft_digest: str) -> tuple[bool, boo
 def retire_approval(root: Path, item_id: str, draft_digest: str) -> None:
     """Tidy up after a claim. The claim, not this move, is what stops a second send."""
     path = approval_path(root, item_id)
+    if not path.exists():
+        return
     used = path.parent / "used"
     used.mkdir(parents=True, exist_ok=True)
     replace_file(path, used / f"{item_id}-{draft_digest[:12]}.json")

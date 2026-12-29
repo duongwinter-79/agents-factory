@@ -8,7 +8,7 @@ Trợ lý là một công cụ chạy ngay trên máy tính của bạn. Bạn c
 - **Claude Code** là chương trình chạy Claude trên máy của bạn. Sổ việc dùng chương trình này để trò chuyện và làm việc.
 - **Skill** là lệnh gõ ở trang **Trò chuyện** của Sổ việc, bắt đầu bằng dấu `/`, ví dụ `/setup`.
 
-Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và các dịch vụ khác, và những gì Meta yêu cầu để Trợ lý đọc được tin nhắn trên Page Facebook. Instagram không nằm trong phạm vi hướng dẫn này.
+Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và các dịch vụ khác, và những quy định của Meta về tin nhắn trên Page Facebook. Các bước kết nối Page nằm riêng trong `docs/facebook-page.md`. Instagram không nằm trong phạm vi hướng dẫn này.
 
 ## Những điều cần biết trước
 
@@ -23,7 +23,7 @@ Tài liệu này hướng dẫn cách cài đặt, cách kết nối Gmail và c
 - Khi bạn kết nối Gmail hay một dịch vụ khác, đó là tài khoản thật. Thư được gửi đi là thư thật.
 - Trước mỗi lần gửi hoặc thay đổi, Sổ việc hiện toàn bộ nội dung để bạn đồng ý hoặc từ chối.
 - Kill switch là công tắc dừng gửi, và mặc định đang bật. Khi công tắc này bật, Trợ lý chỉ đọc và soạn nháp.
-- Riêng câu trả lời trên Page Facebook mới chỉ gửi giả lập: Trợ lý ghi lại là đã gửi, nhưng không có gì thực sự được gửi đi.
+- Khi bạn đã kết nối Page Facebook, câu trả lời và bài đăng bạn duyệt là thật, và khách thấy ngay.
 - Meta không có bước đóng gói Trợ lý thành một ứng dụng để cài vào Meta Business, và tài liệu của Meta cũng không nhắc đến cách làm nào như vậy.
 
 Một số bước sẽ mở trình duyệt, vì bạn phải tự đăng nhập hoặc vì thao tác đó chỉ làm được trên trang của Google hay Meta. Bạn không cần lên mạng tìm bộ cài Trợ lý.
@@ -185,6 +185,8 @@ Tài liệu tham khảo: https://code.claude.com/docs/en/mcp
 
 ## 3. Kết nối Facebook để nhận tin nhắn của khách
 
+Để kết nối Page, hãy làm theo `docs/facebook-page.md`. Phần dưới đây giải thích các quy định của Meta đứng sau những bước đó.
+
 Page là trang Facebook của doanh nghiệp bạn, còn Messenger là nơi khách nhắn tin cho Page.
 
 Meta chỉ cho phép Page trả lời những người đã nhắn tin trước. Thời hạn được tính từ tin nhắn cuối của khách, và tính lại mỗi khi khách nhắn thêm:
@@ -206,9 +208,7 @@ Theo tài liệu của Meta, một ứng dụng có thể đọc tin nhắn củ
 1. **Kiểm tra định kỳ (poll).** Máy của bạn chủ động hỏi Meta xem có tin mới không, thông qua Conversations API. Cách này chạy được trên máy tính cá nhân và không cần địa chỉ web công khai.
 2. **Webhook.** Meta tự gửi tin nhắn đến một địa chỉ web công khai của bạn. Địa chỉ đó phải dùng HTTPS, có chứng chỉ hợp lệ (không chấp nhận chứng chỉ tự tạo) và phản hồi Meta trong vòng 5 giây. Máy tính cá nhân muốn có địa chỉ như vậy thì phải dùng thêm một dịch vụ đường hầm (tunnel). Nếu máy tắt và Meta gửi lỗi liên tục trong 1 giờ, Meta sẽ ngắt webhook và bạn phải đăng ký lại.
 
-Dự án này chọn cách thứ nhất: kiểm tra tin mới mỗi 15 phút khi máy đang bật. Khi máy tắt, Trợ lý không đọc được tin, nhưng sẽ đọc tiếp khi bạn bật máy lại.
-
-Hiện tại chưa cách nào hoàn thành, nên Trợ lý chưa đọc được tin nhắn thật của khách.
+Trợ lý dùng cách thứ nhất: đọc tin mới mỗi 15 phút khi máy đang bật, hoặc nhanh hơn nếu bạn chọn vậy. Khi máy tắt, Trợ lý không đọc được tin, nhưng sẽ đọc tiếp khi bạn bật máy lại.
 
 Meta cũng không có trang nào để bạn tải Trợ lý lên rồi cài vào Meta Business. Sau khi tạo ứng dụng Messenger, bạn sẽ làm việc với các trang sau:
 
@@ -218,18 +218,7 @@ Meta cũng không có trang nào để bạn tải Trợ lý lên rồi cài và
 
 Conversation routing chỉ có tác dụng khi Page đã kết nối với một ứng dụng nhắn tin qua Messenger API. Nó không thay thế được bước tạo ứng dụng.
 
-### 3.2 Các bước cần làm trên trang của Meta
-
-1. Mở trang tạo ứng dụng dành cho nhà phát triển: https://developers.facebook.com/apps/creation/
-2. Đặt tên cho ứng dụng và điền email.
-3. Chọn mục đích sử dụng **Engage with customers on Messenger**. Hãy chọn cẩn thận, vì mục đích đã chọn thì không gỡ bỏ được.
-4. Trong App Dashboard, mở mục đích sử dụng vừa chọn và kiểm tra các quyền. Ứng dụng cần có `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `business_management` và `public_profile`. Nếu chưa thấy `pages_read_engagement`, hãy tự thêm, vì việc kiểm tra tin định kỳ cần quyền này.
-5. Ở mục **Generate access tokens**, bấm **Connect**. Đăng nhập bằng tài khoản Facebook quản lý Page, chọn đúng Page rồi tiếp tục. Người cấp quyền phải là người được phép xử lý tin nhắn của Page.
-6. Nếu màn hình hiện token, hãy lưu lại trên máy của bạn. Đừng dán token vào khung chat hay đưa lên git.
-
-Bạn có thể bỏ qua **Configure webhooks** và **Add Subscriptions**, vì hai mục này chỉ dành cho webhook. Nếu sau này chuyển sang webhook, tài liệu của Meta còn yêu cầu bạn công bố ứng dụng.
-
-> **Chưa kiểm chứng:** việc tạo ứng dụng Meta và gắn Page chưa được thử với tài khoản của bạn.
+### 3.2 Xét duyệt của Meta
 
 #### Có cần App Review không?
 
@@ -238,26 +227,21 @@ App Review là quy trình Meta xét duyệt ứng dụng. Tài liệu của Meta
 - Trang tổng quan của Messenger Platform nói rằng bạn không cần App Review nếu chỉ nhận và gửi tin cho Page của chính mình.
 - Trang Conversations API lại nói rằng ứng dụng cần Advanced Access mới đọc được tin nhắn của những người không có vai trò trong ứng dụng, mà khách hàng thật chính là những người như vậy. Trang tổng quan nói rằng muốn có Advanced Access thì phải qua App Review.
 
-Vì vậy, bạn chưa nên nộp App Review ngay, nhưng cũng đừng chắc chắn rằng sẽ không cần. Khi Trợ lý có chức năng đọc tin, hãy thử trước: nhờ một người không có vai trò trong ứng dụng nhắn tin cho Page, rồi xem Trợ lý có đọc được không. Nếu không đọc được, lúc đó hãy xin Advanced Access.
+Vì vậy, bạn chưa nên nộp App Review ngay, nhưng cũng đừng chắc chắn rằng sẽ không cần. Hãy thử trước: nhờ một người không có vai trò trong ứng dụng nhắn tin cho Page, rồi xem Trợ lý có đọc được không. Nếu không đọc được, lúc đó hãy xin Advanced Access.
 
 > **Chưa kiểm chứng:** chưa rõ ứng dụng ở mức Standard Access có đọc được tin nhắn của khách thật hay không.
 
-Nếu sau này phải nộp ứng dụng để xét duyệt, hãy chọn loại trả lời có người tham gia hoặc trả lời thủ công. Ứng dụng thuộc loại tự động hoàn toàn phải trả lời mọi tin nhắn trong vòng 30 giây, trong khi Trợ lý chỉ kiểm tra tin mới mỗi 15 phút.
+Nếu sau này phải nộp ứng dụng để xét duyệt, hãy chọn loại trả lời có người tham gia hoặc trả lời thủ công. Ứng dụng thuộc loại tự động hoàn toàn phải trả lời mọi tin nhắn trong vòng 30 giây, và Trợ lý không làm như vậy.
 
 ### 3.3 Quy trình trả lời khách sau khi kết nối
 
-Quy trình dưới đây dựa trên tài liệu của Meta. Trợ lý chưa chạy được quy trình này.
+1. Khách nhắn tin cho Page hoặc bình luận dưới một bài.
+2. Trợ lý hỏi Meta xem có tin mới không, theo lịch bạn chọn.
+3. Nếu tin khớp với một câu bạn đã viết ở trang **Trả lời**, câu đó được điền sẵn. Nếu không, ô trả lời để trống cho bạn viết.
+4. Bạn đọc, sửa nếu cần rồi bấm **Gửi** ở trang **Facebook**.
+5. Trợ lý đọc lại cuộc trò chuyện một lần nữa, rồi gửi đúng câu bạn đã xem.
 
-1. Khách nhắn tin cho Page.
-2. Trợ lý hỏi Meta xem có tin mới không, mỗi 15 phút một lần khi máy đang bật.
-3. Trợ lý đọc nội dung tin nhắn.
-4. Trợ lý soạn câu trả lời nháp.
-5. Ở chế độ thử nghiệm, bạn duyệt đúng bản nháp đó.
-6. Trợ lý dùng token của Page để gửi câu trả lời qua Send API, miễn là vẫn còn trong thời hạn trả lời.
-
-Nếu kill switch đang bật, Trợ lý sẽ không gửi gì.
-
-Hiện tại, Trợ lý chưa đọc được tin từ Meta, chưa lưu token của Page và chưa dùng Send API. Mọi lần gửi vẫn chỉ là giả lập.
+Khi bạn đã cho phép tự trả lời, những tin khớp hoàn toàn với câu bạn viết sẵn được trả lời ngay. Nếu bạn đang chặn gửi, Trợ lý không gửi gì.
 
 ---
 
@@ -318,9 +302,10 @@ Trợ lý chưa đọc được số liệu trực tiếp từ Meta. Nếu sau n
 
 ## 6. Những việc Trợ lý chưa làm được
 
-- Chưa kiểm tra và đọc được tin nhắn thật của khách trên Page Facebook. Meta chưa cung cấp MCP chính thức cho việc này, nên cần có ứng dụng Meta và token của Page.
-- Chưa có chỗ lưu token của Page.
-- Chưa dùng Send API. Việc gửi lên Facebook vẫn chỉ là giả lập.
+- Phần kết nối Page Facebook chưa được thử với một Page thật.
+- Chưa gửi được ảnh hay tệp trong tin nhắn và bài đăng trên Page.
+- Chưa trả lời được bình luận dưới những bài quảng cáo không hiện trên Page.
+- Chưa tự đăng bài. Bài nào cũng chờ bạn.
 - Chưa có lệnh hay skill nào để làm video.
 
 Dù sau này các chức năng trên hoàn thành, kill switch vẫn chặn được mọi lần gửi. Ở chế độ thử nghiệm, bạn vẫn phải duyệt từng bản nháp trước khi gửi.

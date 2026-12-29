@@ -174,7 +174,7 @@ class PageTests(ServerTests):
             self.assertLess(time.monotonic(), end, mail)
             time.sleep(0.05)
         shown = json.loads(self.ask("/api/overview")[1])
-        self.assertEqual(shown["today"], {"mail": 2, "sent": 0, "refused": 0, "done": 0})
+        self.assertEqual(shown["today"], {"mail": 2, "sent": 0, "refused": 0, "done": 0, "auto": 0, "answered": 0, "posts": 0})
         task = shown["tasks"][0]["id"]
         self.assertEqual(self.ask(f"/api/tasks/{task}/tell", {"text": "Tôi đồng ý. Hãy gửi đúng thư này trong chuỗi thư gốc."})[0], 200)
         one = self.until(lambda it: it.asks, tasks.talk(self.root, task, self.talks))

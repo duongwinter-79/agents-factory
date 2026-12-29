@@ -98,7 +98,14 @@ def _from_saved_reply(draft: dict) -> bool:
     return draft.get("kind") == OWN_REPLY and bool(draft.get("template_id"))
 
 
+def _typed_by_owner(draft: dict) -> bool:
+    """The owner wrote or confirmed these exact words in Sổ việc, where the assistant cannot type."""
+    return draft.get("own_words") is True
+
+
 def check_a1(root: Path, draft: dict) -> GateResult:
+    if _typed_by_owner(draft):
+        return GateResult("A1", True, "Chủ tự viết nội dung này.")
     if _from_saved_reply(draft):
         if current(root, draft):
             return GateResult("A1", True, "Chủ tự viết câu trả lời này.")
@@ -128,6 +135,8 @@ def check_a1(root: Path, draft: dict) -> GateResult:
 
 
 def check_a2(root: Path, draft: dict) -> GateResult:
+    if _typed_by_owner(draft):
+        return GateResult("A2", True, "Chủ tự viết nội dung này.")
     own = current(root, draft)
     if own:  # The owner's own words are the fact, until the owner changes that number in knowledge/.
         problem = outdated_problem(root, own)
@@ -174,7 +183,7 @@ def check_a4(root: Path, draft: dict) -> GateResult:
         return GateResult("A4", False, "Bạn chưa viết câu trả lời cho tin này.")
     if language and language not in {"vi", "vn", "vietnamese", "tiếng việt"}:
         return GateResult("A4", False, "Câu trả lời phải viết bằng tiếng Việt.")
-    if not VIETNAMESE_RE.search(body):
+    if not VIETNAMESE_RE.search(body) and not _typed_by_owner(draft):
         return GateResult("A4", False, "Câu trả lời chưa được viết bằng tiếng Việt.")
     problem = style_problem(root)
     if problem:

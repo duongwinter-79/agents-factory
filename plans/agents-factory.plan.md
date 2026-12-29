@@ -526,7 +526,7 @@ Tất cả các mục đã chốt.
     - Chỉ nội dung do chủ tự viết, cho một trường hợp chủ đã nêu, mới có thể được gửi tự động. Trợ lý không tự viết mẫu và không gợi ý lời mẫu.
     - Có mẫu không có nghĩa là được gửi tự động. Chủ bật riêng từng trường hợp, sau khi đã tự duyệt trường hợp đó.
     - Mọi nội dung khác, gồm cả những gì Trợ lý tự soạn, luôn chờ chủ.
-    - Thứ tự làm: Gmail, tin nhắn và bình luận trên Facebook, bài đăng Facebook. Hiện mới xong bước đầu của Gmail: kiểm tra thư theo lịch và mẫu thư. Mỗi thư vẫn phải được chủ đồng ý.
+    - Thứ tự làm: Gmail, tin nhắn và bình luận trên Facebook, bài đăng Facebook. Đã xong kiểm tra thư Gmail theo lịch, mẫu thư, đọc và trả lời tin nhắn, bình luận trên Page, đăng bài và mẫu bài đăng. Hiện chỉ câu trả lời trên Page được gửi tự động khi chủ cho phép; mỗi thư và mỗi bài đăng vẫn chờ chủ đồng ý. Phần Facebook chưa được thử với Page thật.
     - Quảng cáo vẫn theo quyết định 10, tức là chỉ phân tích, cho đến khi chủ quyết định khác.
 
 ### Còn để ngỏ

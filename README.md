@@ -43,6 +43,7 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **S�
 - **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
 - **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
 - **Trả lời:** viết sẵn, sửa, tắt hoặc xóa câu trả lời tự động cho những câu khách hay hỏi trên Page. Mỗi câu trả lời gắn với một hoặc nhiều cách hỏi, và bạn thử được một tin nhắn để xem Trợ lý chọn câu nào. Trợ lý gửi đúng từng chữ bạn viết, không tự viết câu nào. Cũng ở trang này, bạn viết **mẫu thư Gmail** cho từng trường hợp cụ thể. Trợ lý dùng nguyên văn mẫu để soạn, và vẫn hỏi bạn trước khi gửi.
+- **Facebook:** đọc tin nhắn và bình luận khách gửi đến Page, trả lời, đăng bài và viết sẵn **mẫu bài đăng**. Mỗi lần gửi đều hỏi lại bạn. Khi bạn đã quen và đủ điều kiện, bạn có thể cho Trợ lý tự gửi những câu bạn đã viết ở trang **Trả lời**. Bài đăng thì luôn chờ bạn.
 - **Kết nối:** xem những dịch vụ Trợ lý dùng được và kết nối thêm.
 - **Nhật ký:** xem Trợ lý đã thay đổi gì trong các dịch vụ thật.
 - **Cài đặt:** cho phép hoặc dừng gửi, chọn lịch tự kiểm tra thư, xem đã dùng bao nhiêu hạn mức Claude, chọn mô hình Claude, chọn thư mục tài liệu Trợ lý được đọc, đặt biểu tượng và cho tự mở cùng Windows.
@@ -78,7 +79,7 @@ Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đ�
 - **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Trợ lý đều hỏi lại bạn. Nếu bạn bật lịch, nó tự kiểm tra thư mới khi máy và Trợ lý đang mở; lúc đó nó chỉ đọc và soạn sẵn.
 - **Dịch vụ khác:** Google Drive, quảng cáo Meta và những dịch vụ có connector cho Claude. Các dịch vụ này cũng phải hỏi bạn trước khi thay đổi bất cứ điều gì.
 - **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
-- **Tin nhắn trên Page Facebook:** chưa kết nối, nên Trợ lý chưa đọc và chưa trả lời được. Phần soạn và duyệt câu trả lời cho Page hiện mới chạy giả lập.
+- **Page Facebook:** đọc tin nhắn và bình luận mới, gửi câu trả lời bạn duyệt, đăng bài bạn duyệt, và tự gửi những câu bạn viết sẵn khi bạn cho phép. Cách kết nối nằm trong `docs/facebook-page.md`. Phần này chưa được thử với Page thật, và Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
 
 Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
@@ -88,10 +89,10 @@ Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm 
 - **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Khi đó, Trợ lý chỉ đọc và soạn nháp, không gửi và không thay đổi gì trong các dịch vụ đã kết nối. Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
 - **Số câu trả lời tự động:** tối đa 30 câu mỗi ngày.
 - **Giới hạn token/usage:** mặc định không đặt.
-- **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, Trợ lý không tự chuyển. Hiện chưa có lệnh dành cho bạn để chuyển, nên Trợ lý vẫn ở chế độ thử nghiệm.
+- **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, ở phần **Tự trả lời** của trang **Facebook**, khi đã đủ điều kiện.
 - **Khi file cấu hình bị lỗi:** Trợ lý ngừng trả lời tự động.
 
-Riêng câu trả lời trên Page Facebook phải qua thêm một lớp kiểm soát gọi là send gate. Hiện tại, việc gửi lên Page mới chỉ là giả lập. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
+Riêng câu trả lời trên Page Facebook phải qua thêm một lớp kiểm soát gọi là send gate. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
 
 ## Các lệnh chính
 
@@ -122,11 +123,11 @@ macOS hoặc Linux:
 - **`setup`** chuẩn bị máy, hỏi vài câu rồi mở Sổ việc để làm tiếp các bước cài đặt. Bạn chạy lại lúc nào cũng được.
 - **`tro-ly`** mở Sổ việc để bạn giao việc và xem kết quả.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
-- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page, yêu cầu bạn gõ mã để duyệt, rồi gửi (giả lập) các bản đã duyệt. Nếu kill switch đang bật, các bản đó được giữ lại cho lần chạy sau.
+- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page, yêu cầu bạn gõ mã để duyệt, rồi gửi các bản đã duyệt. Bạn cũng làm được việc này ở trang **Facebook**. Nếu kill switch đang bật, các bản đó được giữ lại cho lần chạy sau.
 - **`kill-switch --off`** tắt kill switch để cho phép gửi, giống nút **Cho phép gửi** ở trang **Cài đặt**. Sau đó, chạy lại `approve` để gửi các bản đã duyệt.
 - **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
 
-Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn phải tự làm, không thể nhờ Trợ lý làm hộ. Câu trả lời trên Page hiện chỉ duyệt được trong terminal. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
+Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn phải tự làm, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
 Những gì Trợ lý biết về công việc của bạn nằm trong `knowledge/work/` và `knowledge/guidelines.md`. Khi có thay đổi, hãy sửa ngay ở trang **Hiểu biết** hoặc nói thẳng với Trợ lý.
 
@@ -166,6 +167,7 @@ Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng L
 ## Tài liệu khác
 
 - `docs/external-service-setup.md`: hướng dẫn cài đặt và kết nối Gmail, Facebook
+- `docs/facebook-page.md`: từng bước kết nối Page Facebook, thử và cho tự trả lời
 - `docs/safety-model.md`: Trợ lý chặn được gì và chưa chặn được gì
 - `docs/development.md`: hướng dẫn cho người sửa mã nguồn
 - `plans/agents-factory.plan.md`: kế hoạch của dự án

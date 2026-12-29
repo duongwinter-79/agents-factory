@@ -1,4 +1,4 @@
-"""Emails the owner wrote for cases they named. Only the owner's page changes them: there is no command for the assistant."""
+"""Emails and Page posts the owner wrote for cases they named. Only the owner's page changes them: there is no command for the assistant."""
 
 from __future__ import annotations
 
@@ -9,17 +9,18 @@ from pathlib import Path
 
 from factory.audit import append_event
 from factory.files import write_whole
-from factory.paths import MAIL_TEMPLATES_FILE
+from factory.paths import MAIL_TEMPLATES_FILE, POST_TEMPLATES_FILE
 from factory.textnorm import for_terminal, norm, one_line
 
 MAX_TEMPLATES = 50
 MAX_CASE = 200
 MAX_TEXT = 5000
 LOCK = threading.Lock()
+FILES = {"mail": (MAIL_TEMPLATES_FILE, "mẫu thư"), "post": (POST_TEMPLATES_FILE, "mẫu bài đăng")}
 
 
-def load(root: Path) -> list[dict]:
-    path = root / MAIL_TEMPLATES_FILE
+def load(root: Path, kind: str = "mail") -> list[dict]:
+    path = root / FILES[kind][0]
     if not path.is_file():
         return []
     try:
@@ -28,49 +29,49 @@ def load(root: Path) -> list[dict]:
             return found
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    raise ValueError("Không đọc được các mẫu thư. Nội dung cũ vẫn còn trong state/mail_templates.json.")  # saving now would erase them
+    raise ValueError(f"Không đọc được các {FILES[kind][1]}. Nội dung cũ vẫn còn trong {FILES[kind][0]}.")  # saving now would erase them
 
 
-def find(root: Path, template_id: str) -> dict:
-    found = next((one for one in load(root) if one["id"] == template_id), None)
+def find(root: Path, template_id: str, kind: str = "mail") -> dict:
+    found = next((one for one in load(root, kind) if one["id"] == template_id), None)
     if not found:
-        raise ValueError("Không còn mẫu thư này.")
+        raise ValueError(f"Không còn {FILES[kind][1]} này.")
     return found
 
 
-def _write(root: Path, all_: list[dict], result: str, case: str) -> None:
-    path = root / MAIL_TEMPLATES_FILE
+def _write(root: Path, all_: list[dict], result: str, case: str, kind: str) -> None:
+    path = root / FILES[kind][0]
     path.parent.mkdir(parents=True, exist_ok=True)
     write_whole(path, json.dumps({"templates": all_}, ensure_ascii=False, indent=2) + "\n")
-    append_event(root, {"kind": "mail_template_changed", "result": result, "title": case, "actor": "owner"})
+    append_event(root, {"kind": f"{kind}_template_changed", "result": result, "title": case, "actor": "owner"})
 
 
-def save(root: Path, case: str, text: str, template_id: str = "") -> None:
+def save(root: Path, case: str, text: str, template_id: str = "", kind: str = "mail") -> None:
     case, text = one_line(case), for_terminal(text).strip()
     if not case:
         raise ValueError("Hãy viết trường hợp nào thì dùng mẫu này.")
     if not text:
-        raise ValueError("Hãy viết nội dung thư.")
+        raise ValueError("Hãy viết nội dung của mẫu.")
     if len(case) > MAX_CASE or len(text) > MAX_TEXT:
-        raise ValueError(f"Phần trường hợp tối đa {MAX_CASE} ký tự, nội dung thư tối đa {MAX_TEXT} ký tự.")
+        raise ValueError(f"Phần trường hợp tối đa {MAX_CASE} ký tự, nội dung tối đa {MAX_TEXT} ký tự.")
     if "{{" in text:
-        raise ValueError("Hãy viết đủ nội dung thư. Trợ lý không tự điền vào chỗ {{…}}.")
+        raise ValueError("Hãy viết đủ nội dung. Trợ lý không tự điền vào chỗ {{…}}.")
     with LOCK:
-        all_ = load(root)
+        all_ = load(root, kind)
         if template_id:
-            find(root, template_id)
+            find(root, template_id, kind)
         elif len(all_) >= MAX_TEMPLATES:
-            raise ValueError(f"Bạn đã có {MAX_TEMPLATES} mẫu thư, là mức tối đa.")
+            raise ValueError(f"Bạn đã có {MAX_TEMPLATES} {FILES[kind][1]}, là mức tối đa.")
         if any(norm(one["case"]) == norm(case) and one["id"] != template_id for one in all_):
-            raise ValueError("Đã có một mẫu thư cho trường hợp này.")
+            raise ValueError(f"Đã có một {FILES[kind][1]} cho trường hợp này.")
         new = {"id": template_id or secrets.token_hex(4), "case": case, "text": text}
-        _write(root, [new if one["id"] == template_id else one for one in all_] if template_id else [*all_, new], "changed" if template_id else "added", case)
+        _write(root, [new if one["id"] == template_id else one for one in all_] if template_id else [*all_, new], "changed" if template_id else "added", case, kind)
 
 
-def remove(root: Path, template_id: str) -> None:
+def remove(root: Path, template_id: str, kind: str = "mail") -> None:
     with LOCK:
-        old = find(root, template_id)
-        _write(root, [one for one in load(root) if one["id"] != template_id], "removed", old["case"])
+        old = find(root, template_id, kind)
+        _write(root, [one for one in load(root, kind) if one["id"] != template_id], "removed", old["case"], kind)
 
 
 def _plain(text: str) -> str:

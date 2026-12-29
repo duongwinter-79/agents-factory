@@ -9,6 +9,15 @@ from factory.paths import AUDIT_LOG
 from factory.redact import redact_record
 
 
+# What left this machine, and what was only practice.
+SENT = "sent"
+PRACTICE = "sent_fake"
+
+
+def was_sent(event: dict) -> bool:
+    return event.get("kind") == "send" and event.get("result") in {SENT, PRACTICE}
+
+
 def audit_path(root: Path) -> Path:
     return root / AUDIT_LOG
 
@@ -39,9 +48,8 @@ def count_auto_sends(root: Path, day: str) -> int:
     count = 0
     for event in events_on(root, day):
         if (
-            event.get("kind") == "send"
+            was_sent(event)
             and event.get("lane") == "auto"
-            and event.get("result") == "sent_fake"
         ):
             count += 1
     return count

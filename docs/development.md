@@ -25,10 +25,12 @@ Trước khi sửa send gate, phần duyệt, kill switch, hook hoặc quyền t
 | Trang Sổ việc | `factory/dashboard.py` là máy chủ, `factory/web/app.js` là giao diện, `factory/dialogs.py` mở hộp thoại của Windows |
 | Trò chuyện với Claude Code | `factory/talk.py`, `factory/account.py`, `factory/attachments.py` |
 | Công việc chủ giao | `factory/tasks.py` |
-| Tự kiểm tra thư và mẫu thư của chủ | `factory/mail_watch.py`, `factory/mail_templates.py` |
+| Tự kiểm tra thư và mẫu của chủ cho thư và bài đăng | `factory/mail_watch.py`, `factory/mail_templates.py` |
 | Hiểu biết về chủ | `factory/learning.py`, `factory/folders.py`, `factory/documents.py`, `factory/language.py` |
 | Thao tác trong dịch vụ thật | `factory/outward.py` là hook hỏi chủ, `factory/connections.py` lo việc kết nối |
-| Trả lời khách trên Page (đang giả lập) | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py`, `factory/facebook.py` |
+| Câu trả lời tự động của chủ | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py` |
+| Page Facebook | `factory/meta.py` gọi Meta, `factory/page.py` lo kết nối, `factory/vault.py` giữ khóa, `factory/page_inbox.py` đọc tin, `factory/page_desk.py` là phần chủ xem và quyết định, `factory/page_send.py` là nơi duy nhất gửi lên Facebook |
+| Tin dán tay để thử (gửi giả lập) | `factory/facebook.py` |
 | Kiểm tra, duyệt và gửi | `factory/gates.py`, `factory/approval_queue.py`, `factory/owner_terminal.py`, `factory/send_gate.py`, `factory/promote.py` |
 | Biểu tượng và tự mở cùng Windows | `factory/assistant.py`, `factory/shortcut.py` |
 | Chỉ dẫn cho Trợ lý | `CLAUDE.md`, `.claude/skills/` và `.claude/settings.json` |
@@ -67,6 +69,19 @@ sleep 1; tail -1 "$THU/data/logs/dashboard.log"; echo "$THU"
 - Tin nhắn bắt đầu bằng `KIỂM TRA THƯ` là lần kiểm tra thư, với hai lá thư giả. Nút **Kiểm tra thư ngay** gửi đúng tin này.
 - Luôn kiểm tra rằng Claude giả được tìm thấy trước khi mở trang. Nếu không, trang dùng Claude thật và đọc Gmail thật của chủ. Trong Git Bash, đường dẫn thêm vào `PATH` phải có dạng `/c/…`, không phải `C:/…`.
 - Thử xong, hãy chạy `python3 -m factory --root <thư mục tạm>/data assistant --stop`.
+
+### Thử trang Facebook mà không cần Page thật
+
+`tests/fake_facebook.py` đóng vai Facebook. Chạy bốn dòng đầu của đoạn ở trên, kể cả dòng kiểm tra Claude giả, rồi chạy:
+
+```sh
+python3 tests/fake_facebook.py "$THU/data"
+```
+
+- Chương trình in ra địa chỉ của Sổ việc. Ở trang **Facebook**, dùng khóa `user-key` để kết nối.
+- Gõ `Mai: Shop có giao hàng không?` để đóng vai một khách nhắn tin. Thêm `#` ở đầu để đóng vai một khách bình luận.
+- Hộp xác nhận của Windows không hiện ra, và luôn được coi là đồng ý. Hộp thật có kiểm thử riêng.
+- Chỉ `send_gate.py` được gọi `page_send.publish()`. Đừng gọi Meta để gửi ở bất kỳ nơi nào khác.
 
 Một số nút vẫn tác động lên cả máy, dù bạn đang ở thư mục tạm. Hãy mở hộp xác nhận để xem rồi bấm **Thôi**, trừ khi chủ đã đồng ý cho thử thật:
 

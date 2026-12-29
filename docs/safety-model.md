@@ -65,7 +65,7 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 
 ## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
 
-Phần này hiện mới chạy giả lập.
+Phần này gửi thật khi bạn đã kết nối Page theo `docs/facebook-page.md`. Khi chưa kết nối, mọi thứ chỉ chạy thử trên máy.
 
 Trợ lý chỉ tự trả lời ở chế độ chính thức (`production`), và phải thỏa mãn tất cả các điều kiện sau:
 
@@ -97,25 +97,40 @@ Vì vậy, bạn hãy đọc kỹ trước khi duyệt.
 
 ## Cách duyệt một câu trả lời
 
-Lệnh `.\approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
+Bạn duyệt ở trang **Facebook** của Sổ việc. Trang hiện tin nhắn của khách và câu trả lời. Khi bạn bấm **Gửi**, một hộp cho bạn đọc lại lần cuối đúng những chữ sẽ được gửi. Sau khi bạn bấm **Gửi ngay**:
 
-Sau khi bạn xem xong, lệnh này chuyển các bản đã duyệt cho send gate để gửi (hiện là gửi giả lập). Nếu kill switch đang bật, các bản đó được giữ lại. Khi bạn tắt kill switch và chạy lại `approve`, chúng sẽ được gửi mà không cần duyệt lại, trừ khi nội dung đã thay đổi hoặc không còn qua được các bước kiểm tra.
+- Nếu nội dung đã thay đổi so với lúc bạn đọc, câu đó không được gửi.
+- Trợ lý đọc lại cuộc trò chuyện trên Facebook. Nếu khách vừa nhắn thêm hoặc Page đã trả lời, câu đó không được gửi.
+- Lời đồng ý chỉ dùng cho đúng lần đó. Nếu chưa gửi được, bạn phải bấm lại.
+- Nếu Facebook báo từ chối, tin quay lại danh sách chờ kèm lý do. Nếu không rõ Facebook đã nhận hay chưa, Trợ lý không gửi lại và nhờ bạn mở Page kiểm tra.
+
+Những chữ bạn tự viết ở trang này được gửi nguyên văn, kể cả khi có giá chưa nằm trong **Hiểu biết**, vì đó là lời của bạn. Trợ lý không có cách nào đánh dấu lời của nó là lời của bạn. Bài đăng do Trợ lý soạn vẫn được kiểm tra, và mọi điểm chưa khớp hiện ngay trên bài.
+
+Bạn cũng có thể duyệt trong terminal. Lệnh `.\approve.cmd` hoặc `./approve` hiện người nhận, nguyên văn tin nhắn của khách và nguyên văn câu trả lời, rồi yêu cầu bạn gõ mã của đúng bản đó. Mỗi lần duyệt chỉ gửi được một lần. Nếu bản nháp thay đổi, mã cũng thay đổi và bạn phải duyệt lại.
+
+Sau khi bạn xem xong, lệnh này chuyển các bản đã duyệt cho send gate để gửi. Nếu kill switch đang bật, các bản đó được giữ lại. Khi bạn tắt kill switch và chạy lại `approve`, chúng sẽ được gửi mà không cần duyệt lại, trừ khi nội dung đã thay đổi hoặc không còn qua được các bước kiểm tra.
 
 Nếu máy gặp sự cố giữa lúc gửi, Trợ lý sẽ không tự gửi lại bản đó và sẽ nhắc bạn trong lần chạy `approve` sau. Bạn cần vào Page kiểm tra xem tin đã đến chưa, rồi soạn bản mới nếu cần.
 
 ## Những gì chưa ngăn được
 
-Muốn duyệt câu trả lời trên Page, phải có người trực tiếp thao tác trong terminal. Muốn tắt kill switch, phải có người trả lời hộp xác nhận của Windows hoặc gõ mã trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/` và `queue/approvals/`, đọc file `.env`, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
+Muốn duyệt câu trả lời trên Page, phải có người bấm nút trong Sổ việc hoặc thao tác trong terminal. Claude không được mở Sổ việc và không được điều khiển trình duyệt trong các cuộc trò chuyện ở đây. Muốn tắt kill switch hoặc cho tự trả lời khách, phải có người trả lời hộp xác nhận của Windows hoặc gõ mã trong terminal. File `.claude/settings.json` cũng cấm Claude sửa `state/`, `logs/`, `inbox/`, `queue/` và `drafts/`, đọc file `.env` và file khóa của Page, và chạy các lệnh duyệt, gửi, tắt kill switch hoặc chuyển chế độ. Hai lớp này giúp tránh nhầm lẫn và ngăn tin nhắn của khách dụ Trợ lý làm thay bạn.
 
 Tuy nhiên, chúng **không phải là ổ khóa thật sự**. Bất kỳ chương trình nào chạy bằng tài khoản máy tính của bạn vẫn có thể sửa các file đó. Chính tài liệu của Claude Code cũng nói rằng quy tắc dành cho lệnh shell không phải là ranh giới bảo mật.
 
-Vì vậy, trước khi gửi tin thật, token của Page phải được giao cho một chương trình riêng, chạy bằng một tài khoản máy tính khác. Chương trình đó sẽ tự kiểm tra xem bạn đã duyệt hay chưa, còn Claude không đọc được token và không tạo được xác nhận duyệt. Phần này chưa được xây dựng.
+Điều này áp dụng cho cả khóa của Page. Khóa được mã hóa bằng tài khoản Windows của bạn, nên người khác chép file đi thì không dùng được. Nhưng một chương trình chạy bằng chính tài khoản đó vẫn có thể mở khóa rồi tự gửi tin, không qua các bước ở trên. Trên máy Mac và Linux, khóa chưa được mã hóa.
+
+Muốn chặn hẳn, khóa phải được giao cho một chương trình riêng, chạy bằng một tài khoản máy tính khác. Phần này chưa được xây dựng. Trước đây, tài liệu này yêu cầu làm xong phần đó rồi mới gửi tin thật. Hiện nay, Trợ lý gửi thật mà chưa có nó, và bạn nên biết rõ rủi ro này trước khi kết nối Page. Để giảm rủi ro:
+
+- Chỉ cài những chương trình bạn tin tưởng trên máy này.
+- Không cho phép lệnh lạ khi Claude hỏi, nhất là lệnh nhắc đến `state/` hay `facebook_page`.
+- Khi nghi ngờ, gỡ ứng dụng trong phần cài đặt của tài khoản Facebook. Khóa hết tác dụng ngay.
 
 ## Điều kiện để chuyển sang chế độ chính thức
 
-Hiện chưa có lệnh dành cho chủ để chuyển chế độ, nên Trợ lý vẫn ở chế độ thử nghiệm. Khi phần này hoàn thiện, bước kiểm tra `promote-check` sẽ yêu cầu:
+Bạn chuyển ở phần **Tự trả lời** của trang **Facebook**, rồi xác nhận trong hộp của Windows. Trên máy Mac và Linux, bạn chạy `python3 -m factory promote` trong terminal. Trợ lý không chuyển thay được. Chương trình yêu cầu:
 
-- Đã gửi giả lập ít nhất 5 bản khác nhau có sự duyệt của bạn. Với câu trả lời tự động, chỉ tính những lần gửi đúng lời văn hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
+- Đã gửi ít nhất 5 bản khác nhau có sự duyệt của bạn. Khi đã kết nối Page, chỉ những bản gửi thật mới được tính. Với câu trả lời tự động, chỉ tính những lần gửi đúng lời văn hiện tại, và chỉ tính từ sau lần gần nhất có tin sai hoặc thiếu bước kiểm tra.
 - Có ít nhất một câu trả lời tự động bạn đã viết và đang bật.
 - `knowledge/` không còn dữ liệu của cửa hàng mẫu, và các file cấu hình không có lỗi.
 - Đã thử gửi khi kill switch đang bật và khi chưa duyệt, và cả hai lần đều bị từ chối.

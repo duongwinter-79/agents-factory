@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from factory.approval_queue import approved_items, record_decision, render_review, review_item, waiting_items
+from factory.audit import SENT
 from factory.ledger import already_sent
 from factory.queue import damaged_note
 from factory.send_gate import attempt_send
@@ -63,7 +64,7 @@ def send_approved(root: Path, stdout, item_id: str | None = None) -> None:
             continue
         result = attempt_send(root, review.draft)
         if result.allowed:
-            print(f"Đã gửi giả lập bản {one}. Khách chưa nhận được gì, vì Trợ lý chưa gửi tin thật.", file=stdout)
+            print(f"Đã gửi bản {one} lên Facebook." if result.result == SENT else f"Đã gửi giả lập bản {one}. Khách chưa nhận được gì.", file=stdout)
         else:
             print(f"Chưa gửi bản {one}: {result.reason}.", file=stdout)
             held = held or load_state(root).kill_switch_on
