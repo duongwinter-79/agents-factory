@@ -177,7 +177,7 @@ def render_language(root: Path) -> str:
     lines.extend(
         [
             "Giá, giờ mở cửa, địa chỉ và chính sách nằm trong `knowledge/`. Skill này không sửa các file đó.",
-            "Câu trả lời cho khách luôn viết bằng tiếng Việt. Ở development, chủ phải duyệt trước khi gửi.",
+            "Câu trả lời cho khách luôn viết bằng tiếng Việt. Ở chế độ thử nghiệm, chủ phải duyệt trước khi gửi.",
             "",
         ]
     )

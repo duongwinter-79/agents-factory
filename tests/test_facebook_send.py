@@ -46,7 +46,7 @@ class FacebookSupervisedSendTests(unittest.TestCase):
         approve(root, item)
         result = Factory(root).facebook_reply(item)
         self.assertFalse(result.allowed)
-        self.assertEqual(result.reason, "kill switch đang bật")
+        self.assertEqual(result.reason, "công tắc dừng gửi đang bật")
 
     def test_post_without_approval_is_refused(self) -> None:
         root = make_root(self.tmp, mode="development", kill="off")

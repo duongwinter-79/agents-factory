@@ -47,7 +47,7 @@ def _models(answer: dict) -> list[dict]:
         if value == "default":
             found.insert(0, {"value": "", "name": "Để Claude tự chọn", "note": f"Hiện là {note.split(' · ')[0]}." if " · " in note else ""})
         else:
-            found.append({"value": value, "name": str(one.get("displayName") or value), "note": NOTES.get(note, note)})
+            found.append({"value": value, "name": str(one.get("displayName") or value), "note": NOTES.get(note, "")})
     return found
 
 

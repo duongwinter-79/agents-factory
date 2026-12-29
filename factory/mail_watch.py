@@ -16,6 +16,7 @@ from factory import mail_templates
 from factory.audit import append_event
 from factory.clock import isoformat, now, parse_time
 from factory.files import write_whole
+from factory.labels import said
 from factory.paths import MAIL_SEEN_FILE, MAIL_WATCH_FILE
 from factory.talk import Talks
 from factory.textnorm import one_line
@@ -130,7 +131,7 @@ class Watch:
                 try:
                     self.check(_asked(saved))
                 except (OSError, ValueError) as exc:  # the next check gets another chance
-                    _update(self.root, tried=isoformat(), problem=str(exc))
+                    _update(self.root, tried=isoformat(), problem=said(exc))
 
     @staticmethod
     def _due(saved: dict) -> bool:

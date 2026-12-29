@@ -75,7 +75,7 @@ def render_doctor(report: dict) -> str:
         f"- Hệ điều hành: {report['os']}",
         f"- Python: {'đã có' if report['runtime_ok'] else 'chưa có, cài bằng lệnh ' + report['runtime_install_command']}",
         f"- Chế độ: {label(MODES, report['mode'])}",
-        f"- Kill switch: {'đang tắt' if report['kill_switch'] == 'off' else 'đang bật'}",
+        f"- Công tắc dừng gửi: {'đang tắt' if report['kill_switch'] == 'off' else 'đang bật'}",
         "",
         "## Các bước cài đặt",
     ]

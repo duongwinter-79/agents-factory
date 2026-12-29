@@ -57,7 +57,7 @@ def decide(root: Path, call: object) -> dict | None:
         return {
             "permissionDecision": "deny",
             "permissionDecisionReason": (
-                "Kill switch đang bật, nên mọi thao tác gửi hoặc thay đổi đều bị chặn. Chỉ chủ mới tắt được, bằng cách "
+                "Công tắc dừng gửi đang bật, nên mọi thao tác gửi hoặc thay đổi đều bị chặn. Chỉ chủ mới tắt được, bằng cách "
                 "tự bấm “Cho phép gửi” ở trang Cài đặt của Sổ việc."
             ),
         }

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import http.client
+import io
 import json
 import re
 import sys
@@ -192,6 +194,11 @@ class TalkTests(Base):
         self.finish(self.say("HẾT"))
         self.assertIn("hết hạn mức", self.last(chat, "error")["text"])
         self.assertEqual(chat.situation(), "stopped")
+        with contextlib.redirect_stderr(io.StringIO()) as kept, chat.changed:
+            chat._ended(False, "API Error: 529 Overloaded")
+        self.assertIn("gặp lỗi nên đã dừng", self.last(chat, "error")["text"])
+        self.assertNotIn("Overloaded", self.last(chat, "error")["text"])
+        self.assertIn("Overloaded", kept.getvalue(), "whoever looks into it still finds the reason")
         self.finish(self.say("còn đó không"))
         self.assertTrue(chat.finished)
 

@@ -76,23 +76,70 @@ Trợ lý chạy nền trên máy, tách khỏi trang bạn đang xem. Bạn đ�
 
 ## Trợ lý đang làm được gì
 
-- **Gmail:** tìm, đọc, soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư trong hộp thư thật của bạn. Trước mỗi lần gửi hoặc thay đổi, Trợ lý đều hỏi lại bạn. Nếu bạn bật lịch, nó tự kiểm tra thư mới khi máy và Trợ lý đang mở; lúc đó nó chỉ đọc và soạn sẵn.
-- **Dịch vụ khác:** Google Drive, quảng cáo Meta và những dịch vụ có connector cho Claude. Các dịch vụ này cũng phải hỏi bạn trước khi thay đổi bất cứ điều gì.
-- **Quảng cáo:** phân tích file CSV xuất từ Ads Manager.
-- **Page Facebook:** đọc tin nhắn và bình luận mới, gửi câu trả lời bạn duyệt, đăng bài bạn duyệt, và tự gửi những câu bạn viết sẵn khi bạn cho phép. Cách kết nối nằm trong `docs/facebook-page.md`. Phần này chưa được thử với Page thật, và Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
+Có hai nhóm quy trình. Nhóm đầu dùng được ngay khi cài xong và đăng nhập Claude Code. Nhóm sau cần bạn kết nối tài khoản của dịch vụ trước.
+
+### Dùng được ngay, không cần kết nối dịch vụ nào
+
+| Quy trình | Diễn ra thế nào | Phần của bạn |
+|---|---|---|
+| Cài đặt lần đầu | Trợ lý kiểm tra máy, hỏi vài câu rồi mở Sổ việc | Chạy `.\setup.cmd` hoặc `./setup` và trả lời |
+| Tìm hiểu công việc | Trợ lý đọc tài liệu bạn cho phép, hỏi phần còn thiếu, rồi tóm tắt lại | Kiểm tra và xác nhận trước khi lưu |
+| Học cách viết của bạn | Trợ lý rút ra giọng văn từ thư và tin nhắn cũ | Kiểm tra và xác nhận trước khi lưu |
+| Giao việc | Bạn mô tả việc, kèm tài liệu nếu có. Trợ lý làm rồi đưa kết quả vào nhóm **Cần bạn** | Xem kết quả, nhắn thêm nếu cần sửa, rồi đánh dấu xong |
+| Trò chuyện | Hỏi nhanh, gửi kèm tài liệu, mở lại cuộc trò chuyện cũ | Hỏi và đọc câu trả lời |
+| Viết sẵn câu trả lời và mẫu | Bạn viết câu trả lời cho Page, mẫu thư Gmail và mẫu bài đăng | Tự viết. Trợ lý không viết thay |
+| Phân tích quảng cáo từ file CSV | Trợ lý đọc file xuất từ Ads Manager và viết nhận xét | Để file vào thư mục `ads/` rồi gõ `/ads-csv` |
+| Báo cáo ngày và nhật ký | Trợ lý tổng hợp việc đã làm, việc đang chờ và mức sử dụng | Gõ `/daily-report`, hoặc mở trang **Nhật ký** |
+| Dừng gửi | Mọi thao tác gửi và thay đổi trong các dịch vụ bị chặn ngay | Bấm **Dừng gửi** ở trang **Cài đặt** |
+
+### Cần kết nối dịch vụ trước
+
+| Quy trình | Cần kết nối | Phần của bạn |
+|---|---|---|
+| Tìm, đọc và tóm tắt thư | Gmail | Hỏi ở trang **Trò chuyện** |
+| Soạn, gửi, trả lời, chuyển tiếp và sắp xếp thư | Gmail | Duyệt từng lần, trước khi gửi hoặc thay đổi |
+| Tự kiểm tra thư mới theo lịch và soạn sẵn thư trả lời | Gmail | Chọn lịch ở trang **Cài đặt**, rồi duyệt từng thư trước khi gửi |
+| Đọc tin nhắn và bình luận mới của khách | Page Facebook | Không cần làm gì. Trợ lý tự đọc theo lịch |
+| Trả lời tin nhắn và bình luận | Page Facebook | Lúc đầu, bạn duyệt từng câu. Sau khi bạn cho phép tự trả lời, những tin khớp hoàn toàn với câu bạn đã viết sẵn được trả lời ngay, còn lại vẫn chờ bạn |
+| Đăng bài lên Page | Page Facebook | Duyệt từng bài |
+| Đọc và làm việc với tài liệu trên mạng | Google Drive | Duyệt mỗi khi có thay đổi |
+| Xem số liệu quảng cáo trực tiếp | Quảng cáo Meta | Hỏi ở trang **Trò chuyện** |
+| Làm việc với dịch vụ khác | Dịch vụ có connector cho Claude | Duyệt mỗi khi có thay đổi |
+
+Trợ lý chỉ gửi được khi bạn đã bấm **Cho phép gửi** ở trang **Cài đặt**.
+
+### Cách kết nối từng dịch vụ
+
+| Dịch vụ | Cách kết nối | Hướng dẫn |
+|---|---|---|
+| Gmail, Google Drive, quảng cáo Meta và dịch vụ khác | Bấm **Kết nối** ở trang **Kết nối** rồi đăng nhập, mất vài phút | Mục 2 của `docs/external-service-setup.md` |
+| Page Facebook | Tạo ứng dụng trên trang của Meta, cấp quyền, rồi dán khóa vào trang **Facebook** | `docs/facebook-page.md` |
+
+Page Facebook có tài liệu riêng vì cần nhiều bước hơn. Claude có sẵn connector cho Gmail và các dịch vụ kia, nên bạn chỉ cần đăng nhập. Tin nhắn của Page chưa có connector như vậy, nên bạn phải tự tạo ứng dụng trên trang của Meta.
+
+### Những việc chưa làm được
+
+- Tạo, sửa hay thay đổi ngân sách quảng cáo. Trợ lý chỉ xem và phân tích.
+- Tự đăng bài hoặc tự gửi thư mà không cần bạn duyệt.
+- Gửi ảnh hay tệp trong tin nhắn và bài đăng trên Page.
+- Làm video.
+
+Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
+
+### Dữ liệu của bạn nằm ở đâu
 
 Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 
-- **Chế độ:** `development`, tức là chế độ thử nghiệm (ghi trong `state/mode`). Nếu thiếu file này, Trợ lý vẫn coi là đang thử nghiệm.
-- **Kill switch:** `on`, tức là công tắc dừng gửi đang bật (ghi trong `state/kill_switch`). Khi đó, Trợ lý chỉ đọc và soạn nháp, không gửi và không thay đổi gì trong các dịch vụ đã kết nối. Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
+- **Chế độ:** thử nghiệm (`development`, ghi trong `state/mode`). Nếu thiếu file này, Trợ lý vẫn coi là đang thử nghiệm.
+- **Công tắc dừng gửi:** đang bật (`on`, ghi trong `state/kill_switch`). Khi đó, Trợ lý chỉ đọc và soạn nháp, không gửi và không thay đổi gì trong các dịch vụ đã kết nối. Nếu thiếu file này, Trợ lý vẫn coi như công tắc đang bật.
 - **Số câu trả lời tự động:** tối đa 30 câu mỗi ngày.
-- **Giới hạn token/usage:** mặc định không đặt.
+- **Giới hạn mức sử dụng:** mặc định không đặt.
 - **Chuyển sang chế độ chính thức (`production`):** chỉ bạn mới làm được, ở phần **Tự trả lời** của trang **Facebook**, khi đã đủ điều kiện.
 - **Khi file cấu hình bị lỗi:** Trợ lý ngừng trả lời tự động.
 
-Riêng câu trả lời trên Page Facebook phải qua thêm một lớp kiểm soát gọi là send gate. Send gate sẽ từ chối nếu kill switch đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
+Riêng câu trả lời trên Page Facebook phải qua thêm một chốt kiểm soát trước khi gửi. Chốt này từ chối nếu công tắc dừng gửi đang bật, hoặc nếu bạn chưa duyệt. Mỗi lần duyệt chỉ gửi được một lần và chỉ áp dụng cho đúng bản bạn đã xem. Trợ lý không bao giờ thay đổi ngân sách quảng cáo.
 
 ## Các lệnh chính
 
@@ -123,9 +170,9 @@ macOS hoặc Linux:
 - **`setup`** chuẩn bị máy, hỏi vài câu rồi mở Sổ việc để làm tiếp các bước cài đặt. Bạn chạy lại lúc nào cũng được.
 - **`tro-ly`** mở Sổ việc để bạn giao việc và xem kết quả.
 - **`doctor`** kiểm tra máy và cho biết còn thiếu gì.
-- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page, yêu cầu bạn gõ mã để duyệt, rồi gửi các bản đã duyệt. Bạn cũng làm được việc này ở trang **Facebook**. Nếu kill switch đang bật, các bản đó được giữ lại cho lần chạy sau.
-- **`kill-switch --off`** tắt kill switch để cho phép gửi, giống nút **Cho phép gửi** ở trang **Cài đặt**. Sau đó, chạy lại `approve` để gửi các bản đã duyệt.
-- **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Skill `/ads-csv` cũng chạy lệnh này.
+- **`approve`** hiện lần lượt từng bản nháp trả lời trên Page, yêu cầu bạn gõ mã để duyệt, rồi gửi các bản đã duyệt. Bạn cũng làm được việc này ở trang **Facebook**. Nếu công tắc dừng gửi đang bật, các bản đó được giữ lại cho lần chạy sau.
+- **`kill-switch --off`** tắt công tắc dừng gửi để cho phép gửi, giống nút **Cho phép gửi** ở trang **Cài đặt**. Sau đó, chạy lại `approve` để gửi các bản đã duyệt.
+- **`ads-csv`** đọc file CSV bạn đã để trong `ads/` và ghi kết quả tiếng Việt vào `reports/ads/`. Lệnh này không cần token, cũng không thay đổi ngân sách, giá thầu hay chiến dịch. Lệnh `/ads-csv` ở trang **Trò chuyện** cũng chạy lệnh này.
 
 Riêng việc duyệt câu trả lời trên Page và cho phép gửi, bạn phải tự làm, không thể nhờ Trợ lý làm hộ. Để biết lớp bảo vệ này còn những giới hạn nào, hãy xem `docs/safety-model.md`.
 
@@ -139,9 +186,9 @@ Nếu máy còn thiếu phần mềm nền (Python), hãy chạy lệnh ứng v�
 - macOS: `brew install python`
 - Linux: `sudo apt-get install -y python3`
 
-## Các skill gõ ở trang Trò chuyện
+## Các lệnh gõ ở trang Trò chuyện
 
-File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi phiên, kể cả khi bạn không gõ skill nào.
+File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi phiên, kể cả khi bạn không gõ lệnh nào.
 
 - `/setup`: dẫn bạn đi từng bước cài đặt và kết nối dịch vụ
 - `/learn`: tìm hiểu công việc của bạn, tóm tắt lại và cho biết đã đủ hiểu biết chưa
@@ -166,7 +213,7 @@ Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng L
 
 ## Tài liệu khác
 
-- `docs/external-service-setup.md`: hướng dẫn cài đặt và kết nối Gmail, Facebook
+- `docs/external-service-setup.md`: hướng dẫn cài đặt, kết nối Gmail và các dịch vụ khác, và quy định của Meta về tin nhắn
 - `docs/facebook-page.md`: từng bước kết nối Page Facebook, thử và cho tự trả lời
 - `docs/safety-model.md`: Trợ lý chặn được gì và chưa chặn được gì
 - `docs/development.md`: hướng dẫn cho người sửa mã nguồn

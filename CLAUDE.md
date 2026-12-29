@@ -30,9 +30,9 @@ Các dịch vụ đã kết nối, như Gmail, là tài khoản thật. Bạn đ
 2. Khi chủ đồng ý, gọi công cụ. Claude Code sẽ hỏi lại một lần nữa. Đó là chủ ý, đừng tìm cách tránh.
 3. Làm xong, báo ngắn gọn kết quả thật. Nếu lỗi hoặc không chắc đã gửi, nói rõ như vậy và không tự gửi lại.
 
-Nếu kill switch đang bật, mọi thao tác thật bị chặn. Hãy nói với chủ rằng họ có thể bấm **Cho phép gửi** ở trang **Cài đặt**, và không tìm đường khác để gửi.
+Nếu công tắc dừng gửi đang bật, mọi thao tác thật bị chặn. Hãy nói với chủ rằng họ có thể bấm **Cho phép gửi** ở trang **Cài đặt**, và không tìm đường khác để gửi.
 
-Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt kill switch và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/` hay `drafts/`. Khi bị chặn, không tìm cách khác để làm.
+Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt công tắc dừng gửi và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/` hay `drafts/`. Khi bị chặn, không tìm cách khác để làm.
 
 Quảng cáo chỉ để xem và phân tích: không thay đổi ngân sách, giá thầu hay chiến dịch.
 
@@ -89,5 +89,5 @@ Phần này dành cho người phát triển. Khi được nhờ sửa chương 
 Tối thiểu, luôn nhớ:
 
 - Chạy `python3 -m unittest` trước khi commit. Thử nghiệm bằng thư mục tạm qua `--root`, không dùng dữ liệu thật của chủ.
-- Đọc `docs/safety-model.md` trước khi sửa send gate, phần duyệt, kill switch hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
+- Đọc `docs/safety-model.md` trước khi sửa chốt kiểm soát gửi, phần duyệt, công tắc dừng gửi hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
 - Mỗi nút lưu, xóa hay đổi thiết lập trong Sổ việc phải hỏi lại chủ trước.

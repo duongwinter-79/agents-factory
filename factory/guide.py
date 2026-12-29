@@ -12,6 +12,7 @@ from factory.audit import append_event
 from factory.folders import FolderError, allow_folder, allowed_folders, scan, usual_folders
 from factory.init import ensure_local_skeleton
 from factory.install import claude_install_command, machine_kind, setup_command
+from factory.labels import said
 from factory.paths import KILL_SWITCH_FILE
 from factory.setup import load_profile, save_profile
 from factory.state import load_state, write_owner_state
@@ -93,7 +94,7 @@ def _ask_profile(root: Path, term: Terminal) -> None:
             save_profile(root, name=name, work=work)
             return
         except ValueError as exc:
-            term.say(str(exc))
+            term.say(said(exc))
 
 
 def _ask_folders(root: Path, term: Terminal) -> None:
@@ -119,7 +120,7 @@ def _ask_folders(root: Path, term: Terminal) -> None:
         try:
             term.say(f"- Đã cho phép xem: {allow_folder(root, str(options[int(choice) - 1]) if choice.isdigit() else choice)}")
         except FolderError as exc:
-            term.say(f"- {exc}")
+            term.say(f"- {said(exc)}")
 
 
 def _ask_sending(root: Path, term: Terminal) -> None:
@@ -151,7 +152,7 @@ def _ask_icons(root: Path, term: Terminal) -> None:
                 assistant.set_links(root, kind, True)
                 term.say(done)
     except (assistant.AssistantError, OSError) as exc:
-        term.say(f"- {exc}")
+        term.say(f"- {said(exc)}")
 
 
 def run_guide(root: Path, term: Terminal | None = None) -> int:

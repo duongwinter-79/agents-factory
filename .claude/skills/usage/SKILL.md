@@ -1,7 +1,7 @@
 ---
 name: usage
-description: Cho chủ biết mức sử dụng Claude Code trong 5 giờ và trong tuần, số token đã đo được, và đề xuất giới hạn (cap) sau vài lần chạy. Không bịa giá token của gói Pro. Chủ chỉ cần gõ /usage.
-when_to_use: Khi chủ hỏi về usage, quota, cửa sổ 5 giờ, giới hạn tuần, hoặc muốn được đề xuất cap token.
+description: Cho chủ biết mức sử dụng Claude Code trong 5 giờ và trong tuần, số token đã đo được, và đề xuất giới hạn sau vài lần chạy. Không bịa giá token của gói Pro. Chủ chỉ cần gõ /usage.
+when_to_use: Khi chủ hỏi về mức sử dụng, hạn mức 5 giờ, giới hạn tuần, hoặc muốn được đề xuất giới hạn.
 user-invocable: true
 allowed-tools: Bash(.claude/run-factory usage) Bash(.claude/run-factory.cmd usage) Read
 ---
@@ -14,9 +14,9 @@ Skill ghi kết quả vào `reports/daily/YYYY-MM-DD-usage.md` rồi tóm tắt 
 
 ## Nội dung cần báo cho chủ
 
-- Phần trăm hạn mức 5 giờ và hạn mức tuần đã dùng. Nếu không đọc được, ghi `usage not read`.
-- Số token đo được trong ngày. Hiện chưa có phần nào tự ghi số này, nên thường là `usage not read`.
-- Giới hạn token/usage hiện tại. Mặc định là chưa đặt.
+- Phần trăm hạn mức 5 giờ và hạn mức tuần đã dùng. Nếu không đọc được, ghi là chưa có số liệu.
+- Số token đo được trong ngày. Hiện chưa có phần nào tự ghi số này, nên thường là chưa có số liệu.
+- Giới hạn mức sử dụng hiện tại. Mặc định là chưa đặt.
 - Đề xuất giới hạn, khi đã có số liệu thật từ vài lần chạy. Chủ là người quyết định đặt hay thay đổi.
 
 Khi cần, hãy giải thích thêm:
@@ -26,7 +26,7 @@ Khi cần, hãy giải thích thêm:
 
 ## Số liệu phần trăm lấy từ đâu
 
-Sổ việc tự ghi phần trăm đã dùng mỗi khi chủ trò chuyện hoặc mở trang **Cài đặt**, và chủ xem được ngay ở trang đó. Nếu chủ chỉ dùng terminal, số liệu cần được bật bằng `statusLine`, theo hướng dẫn trong `docs/safety-model.md`. Khi chưa có số liệu, hãy ghi `usage not read`.
+Sổ việc tự ghi phần trăm đã dùng mỗi khi chủ trò chuyện hoặc mở trang **Cài đặt**, và chủ xem được ngay ở trang đó. Nếu chủ chỉ dùng terminal, số liệu cần được bật bằng `statusLine`, theo hướng dẫn trong `docs/safety-model.md`. Khi chưa có số liệu, hãy ghi là chưa có số liệu.
 
 ## Những điều không được làm
 

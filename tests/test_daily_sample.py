@@ -47,7 +47,7 @@ class DailySampleTests(unittest.TestCase):
         usage = (path.parent / f"{day}-usage.md").read_text(encoding="utf-8")
         self.assertEqual(sample["size"], 5)
         self.assertIn("Mức sử dụng Claude Code", usage)
-        self.assertIn("Giới hạn token/usage: chưa đặt", usage)
+        self.assertIn("Giới hạn mức sử dụng: chưa đặt", usage)
         text = path.read_text(encoding="utf-8")
         self.assertIn("## Quảng cáo", text)
         self.assertIn("## Tin mẫu bạn cần đọc lại", text)

@@ -11,6 +11,7 @@ from factory.audit import PRACTICE, SENT, append_event, count_auto_sends
 from factory.clock import isoformat, today_iso
 from factory.gates import gates_as_dict, gates_passed, run_gates
 from factory.hashutil import draft_hash
+from factory.labels import SENDING_STOPPED, said
 from factory.lanes import CAP_REACHED, classify_lane
 from factory.ledger import already_sent, claim_draft, claim_inbound, count_auto_slots, release, take_auto_slot
 from factory.messenger import message_tag
@@ -167,7 +168,7 @@ def attempt_send(
         not_routine="chủ đã từ chối một bản trước đó của tin này, hoặc file ghi quyết định bị lỗi" if rejected_before else why_not_routine(root, draft),
     )
     if state.kill_switch_on:
-        return refuse("kill switch đang bật", lane, gate_map)
+        return refuse(SENDING_STOPPED, lane, gate_map)
 
     def queue(status: str, **extra: object) -> None:
         write_item(
@@ -193,7 +194,7 @@ def attempt_send(
             live = pages.for_draft(root, draft)
             problem = page_send.why_not_now(live, draft) if live else None
         except ValueError as exc:
-            problem = str(exc)
+            problem = said(exc)
         if problem:
             queue("waiting_owner", send_problem=problem)
             return refuse(problem, gates=gate_map)
@@ -201,9 +202,9 @@ def attempt_send(
     # The checks above take time. The owner may have pulled the switch, or left production, meanwhile.
     latest = load_state(root)
     if latest.kill_switch_on:
-        return refuse("kill switch đang bật", lane, gate_map)
+        return refuse(SENDING_STOPPED, lane, gate_map)
     if lane == "auto" and latest.mode != "production":
-        lane, lane_reason = "owner", "chế độ vừa được chuyển về development"
+        lane, lane_reason = "owner", "chế độ vừa được chuyển về thử nghiệm"
 
     if lane == "auto":
         if not take_auto_slot(root, draft, today, state.limits.auto_reply_daily_cap):

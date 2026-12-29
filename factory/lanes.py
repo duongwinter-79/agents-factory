@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from factory.labels import SENDING_STOPPED
 from factory.replies import OWN_REPLY
 from factory.state import FactoryState
 
@@ -55,7 +56,7 @@ def same_thread_recipient(draft: dict) -> bool:
     return recipient == inbound_from
 
 
-CAP_REACHED = "đã chạm giới hạn token/usage do chủ đặt, hoặc không đọc được mức sử dụng (usage not read)"
+CAP_REACHED = "đã chạm giới hạn mức sử dụng do chủ đặt, hoặc chưa đọc được mức sử dụng"
 
 
 def classify_lane(
@@ -72,9 +73,9 @@ def classify_lane(
     ``not_routine`` says why a person should read this message, or is None when it is exactly a question the owner answered.
     """
     if state.mode != "production":
-        return "owner", "đang ở development, mọi lần gửi đều cần chủ đồng ý"
+        return "owner", "đang ở chế độ thử nghiệm, mọi lần gửi đều cần chủ đồng ý"
     if state.kill_switch_on:
-        return "owner", "kill switch đang bật"
+        return "owner", SENDING_STOPPED
     if state.config_error:
         return "owner", f"file cấu hình lỗi, đã ngừng trả lời tự động: {state.config_error}"
     if not gates_ok:

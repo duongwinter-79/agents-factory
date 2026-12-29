@@ -7,14 +7,15 @@ Trợ lý đang làm việc với hộp thư và dữ liệu thật của chủ.
 ## Những điều phải giữ
 
 - **Chỉ thử trong thư mục tạm.** Luôn thêm `--root` khi chạy thử. Thiếu `--root`, chương trình dùng ngay dữ liệu thật của chủ.
-- **Không làm thay chủ.** Duyệt câu trả lời, tắt kill switch và chuyển sang `production` là việc của chủ. Bạn chỉ được đổi các file trong `state/` ở thư mục tạm.
+- **Không làm thay chủ.** Duyệt câu trả lời, tắt công tắc dừng gửi và chuyển sang `production` là việc của chủ. Bạn chỉ được đổi các file trong `state/` ở thư mục tạm.
 - **Không đọc và không ghi lại mật khẩu, token hay file `.env`.** Không đưa dữ liệu của chủ hay của khách lên git, kể cả trong kiểm thử, ảnh chụp màn hình và mô tả pull request.
 - **Câu trả lời tự động là lời của chủ.** Chương trình chỉ nhận ra câu hỏi rồi gửi nguyên văn. Đừng thêm câu soạn sẵn, và đừng cho Trợ lý lệnh nào để viết hay sửa chúng.
 - **Quảng cáo chỉ để đọc.** Không thêm chức năng đổi ngân sách, giá thầu hay chiến dịch.
 - **Trợ lý dùng được cho mọi ngành nghề.** Cửa hàng trong `samples/` chỉ là ví dụ, nên đừng đưa thông tin riêng của một ngành vào chương trình.
+- **Chủ chỉ thấy tiếng Việt.** Lỗi từ máy, từ Claude Code và từ Meta thường bằng tiếng Anh, nên hãy đưa qua `said()` trong `factory/labels.py` trước khi hiện. Mã lưu trong file, như `development`, được đổi thành lời bằng `label()`.
 - **Chỉ dùng thư viện có sẵn của Python.** Chủ chỉ cài Python và Claude Code. Node chỉ cần khi dựng lại giao diện.
 
-Trước khi sửa send gate, phần duyệt, kill switch, hook hoặc quyền trong `.claude/settings.json`, hãy đọc `docs/safety-model.md`. Mỗi thay đổi ở các phần đó cần có kiểm thử đi kèm, và tài liệu ấy phải được sửa theo.
+Trước khi sửa chốt kiểm soát gửi (`factory/send_gate.py`), phần duyệt, công tắc dừng gửi, hook hoặc quyền trong `.claude/settings.json`, hãy đọc `docs/safety-model.md`. Mỗi thay đổi ở các phần đó cần có kiểm thử đi kèm, và tài liệu ấy phải được sửa theo.
 
 ## Phần nào nằm ở đâu
 
