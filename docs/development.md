@@ -1,0 +1,98 @@
+# Hướng dẫn cho người sửa mã nguồn
+
+Trang này dành cho người, hoặc Claude, đang sửa chương trình. Người dùng Trợ lý hằng ngày không cần đọc.
+
+Trợ lý đang làm việc với hộp thư và dữ liệu thật của chủ. Vì vậy, khi sửa mã nguồn, điều quan trọng nhất là không đụng vào dữ liệu đó và không làm yếu các bước hỏi lại.
+
+## Những điều phải giữ
+
+- **Chỉ thử trong thư mục tạm.** Luôn thêm `--root` khi chạy thử. Thiếu `--root`, chương trình dùng ngay dữ liệu thật của chủ.
+- **Không làm thay chủ.** Duyệt câu trả lời, tắt kill switch và chuyển sang `production` là việc của chủ. Bạn chỉ được đổi các file trong `state/` ở thư mục tạm.
+- **Không đọc và không ghi lại mật khẩu, token hay file `.env`.** Không đưa dữ liệu của chủ hay của khách lên git, kể cả trong kiểm thử, ảnh chụp màn hình và mô tả pull request.
+- **Câu trả lời tự động là lời của chủ.** Chương trình chỉ nhận ra câu hỏi rồi gửi nguyên văn. Đừng thêm câu soạn sẵn, và đừng cho Trợ lý lệnh nào để viết hay sửa chúng.
+- **Quảng cáo chỉ để đọc.** Không thêm chức năng đổi ngân sách, giá thầu hay chiến dịch.
+- **Trợ lý dùng được cho mọi ngành nghề.** Cửa hàng trong `samples/` chỉ là ví dụ, nên đừng đưa thông tin riêng của một ngành vào chương trình.
+- **Chỉ dùng thư viện có sẵn của Python.** Chủ chỉ cài Python và Claude Code. Node chỉ cần khi dựng lại giao diện.
+
+Trước khi sửa send gate, phần duyệt, kill switch, hook hoặc quyền trong `.claude/settings.json`, hãy đọc `docs/safety-model.md`. Mỗi thay đổi ở các phần đó cần có kiểm thử đi kèm, và tài liệu ấy phải được sửa theo.
+
+## Phần nào nằm ở đâu
+
+| Phần | File |
+|---|---|
+| Các lệnh | `factory/cli.py` đọc lệnh, phần lớn được chuyển qua `factory/app.py` |
+| Cài đặt lần đầu | `factory/guide.py`, `factory/setup.py`, `factory/init.py`, `factory/doctor.py` |
+| Trang Sổ việc | `factory/dashboard.py` là máy chủ, `factory/web/app.js` là giao diện, `factory/dialogs.py` mở hộp thoại của Windows |
+| Trò chuyện với Claude Code | `factory/talk.py`, `factory/account.py`, `factory/attachments.py` |
+| Công việc chủ giao | `factory/tasks.py` |
+| Hiểu biết về chủ | `factory/learning.py`, `factory/folders.py`, `factory/documents.py`, `factory/language.py` |
+| Thao tác trong dịch vụ thật | `factory/outward.py` là hook hỏi chủ, `factory/connections.py` lo việc kết nối |
+| Trả lời khách trên Page (đang giả lập) | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py`, `factory/facebook.py` |
+| Kiểm tra, duyệt và gửi | `factory/gates.py`, `factory/approval_queue.py`, `factory/owner_terminal.py`, `factory/send_gate.py`, `factory/promote.py` |
+| Biểu tượng và tự mở cùng Windows | `factory/assistant.py`, `factory/shortcut.py` |
+| Chỉ dẫn cho Trợ lý | `CLAUDE.md`, `.claude/skills/` và `.claude/settings.json` |
+
+Dữ liệu của chủ nằm trong `state/`, `knowledge/`, `learning/`, `tasks/`, `inbox/`, `queue/`, `logs/` và `reports/`. Git bỏ qua những dữ liệu này.
+
+## Chạy kiểm thử
+
+```sh
+python3 -m unittest
+```
+
+Hãy chạy toàn bộ kiểm thử trước mỗi lần commit. Trên Windows, lệnh có thể là `python`.
+
+Không đặt `PYTHONUTF8`. Máy của chủ không có biến này, nên nếu bạn đặt, các lỗi hiển thị tiếng Việt trên Windows sẽ bị che mất.
+
+## Thử Sổ việc mà không dùng Claude thật
+
+`tests/fake_claude.py` đóng vai Claude Code: không tốn hạn mức và không gửi gì ra ngoài. Đoạn dưới đây tạo một thư mục tạm, mở Sổ việc với Claude giả và in địa chỉ trang, thay vì mở trình duyệt của chủ. Hãy chạy cả đoạn trong một lần, từ thư mục gốc của mã nguồn. Trên Windows, dùng Git Bash.
+
+```sh
+THU="$(mktemp -d)" && mkdir "$THU/bin"
+printf '@python "%%FAKE_CLAUDE%%" %%*\r\n' > "$THU/bin/claude.cmd"
+printf '#!/bin/sh\nexec python3 "$FAKE_CLAUDE" "$@"\n' > "$THU/bin/claude" && chmod +x "$THU/bin/claude"
+export PATH="$THU/bin:$PATH" FAKE_CLAUDE="$PWD/tests/fake_claude.py"
+export BROWSER="python3 -c \"print(__import__('sys').argv[1])\" %s"
+python3 -m factory --root "$THU/data" init
+python3 -m factory --root "$THU/data" assistant
+sleep 1; tail -1 "$THU/data/logs/dashboard.log"; echo "$THU"
+```
+
+- Địa chỉ in ra chỉ dùng được một lần, trong vòng một phút. Muốn có địa chỉ mới, hãy chạy lại lệnh `assistant` rồi xem dòng cuối của `dashboard.log`.
+- Claude giả làm theo chữ viết hoa trong tin nhắn. Chẳng hạn, `GỬI` khiến nó xin gửi một lá thư, còn `HỎI` khiến nó hỏi lại bạn. Các từ còn lại nằm trong `tests/fake_claude.py`.
+- Thư mục mới luôn chặn gửi. Muốn thử nút **Đồng ý**, hãy ghi `off` vào `state/kill_switch` của thư mục tạm.
+- Thử xong, hãy chạy `python3 -m factory --root <thư mục tạm>/data assistant --stop`.
+
+Một số nút vẫn tác động lên cả máy, dù bạn đang ở thư mục tạm. Hãy mở hộp xác nhận để xem rồi bấm **Thôi**, trừ khi chủ đã đồng ý cho thử thật:
+
+- Đặt biểu tượng và tự mở cùng Windows, kể cả qua lệnh `--icon` và `--startup`.
+- Kết nối dịch vụ.
+
+Nếu thay đổi có liên quan đến cách Claude Code hoạt động, hãy thử thêm một lần với Claude thật, vẫn trong thư mục tạm và với một việc vô hại. Không gửi thư thật khi chủ chưa đồng ý.
+
+## Sửa giao diện
+
+- **Mỗi nút lưu, xóa hay đổi thiết lập phải hỏi lại trước.** Trong `factory/web/app.js`, hãy gọi `sure()` và cho chủ xem nội dung sẽ lưu. Khi sửa một nội dung đã có, cho xem cả bản cũ lẫn bản mới.
+- `act()` làm ngay mà không hỏi, nên chỉ dùng để trò chuyện, giao việc, đánh dấu xong và xem. `call()` chỉ dùng để tải dữ liệu và xử lý tài liệu gửi kèm.
+- Nếu một thao tác mới thật sự không cần hỏi, hãy hỏi ý chủ rồi mới thêm nó vào danh sách trong `tests/test_dashboard.py`. Đừng nới danh sách chỉ để kiểm thử chạy qua.
+- Chủ chỉ đồng ý với yêu cầu của Trợ lý được trong hộp xác nhận. Đóng hộp không bao giờ có nghĩa là đồng ý.
+- Nếu có dùng thêm lớp Tailwind hoặc biểu tượng, hãy dựng lại giao diện theo phần **Sửa giao diện Sổ việc** trong `README.md`.
+- Xem thử ở cả cỡ màn hình máy tính và điện thoại.
+
+## Cách viết
+
+- Mọi chữ chủ đọc được đều viết bằng tiếng Việt tự nhiên, câu đầy đủ, dễ hiểu với người không biết lập trình. Đừng dịch từng chữ từ tiếng Anh, và đừng viết cụt lủn.
+- Gọi chương trình là **Trợ lý** và trang làm việc là **Sổ việc**.
+- Thông báo lỗi nói rõ chuyện gì đã xảy ra và chủ cần làm gì tiếp theo.
+- Tên hàm, chú thích trong mã nguồn, commit và pull request viết bằng tiếng Anh.
+- Khi hướng dẫn gõ lệnh trên Windows, viết đủ `.\` ở đầu, ví dụ `.\setup.cmd`. PowerShell không chạy lệnh nếu thiếu phần này.
+
+## Commit và pull request
+
+1. Tạo nhánh mới từ `main` mới nhất, đặt tên theo loại việc: `feat/`, `fix/` hoặc `docs/`.
+2. Sửa tài liệu cùng lúc với chương trình, nếu cách dùng hoặc cách bảo vệ có thay đổi.
+3. Chạy toàn bộ kiểm thử, rồi mở pull request vào `main`.
+4. Trong pull request, ghi rõ đã thử những gì, trên hệ điều hành nào, và những gì chưa thử.
+5. Nếu kiểm thử trên GitHub báo lỗi, hãy mở ra xem lý do. Đôi khi chúng chưa hề chạy.
+6. Chỉ merge khi chủ yêu cầu.

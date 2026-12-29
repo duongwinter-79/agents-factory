@@ -155,7 +155,7 @@ Báo cáo ngày được lưu ở `reports/daily/YYYY-MM-DD.md`, kèm 5 tin mẫ
 
 ## Sửa giao diện Sổ việc
 
-Phần này dành cho người sửa mã nguồn. Người dùng bình thường không cần Node.
+Phần này dành cho người sửa mã nguồn. Người dùng bình thường không cần Node. Các quy tắc chung và cách thử an toàn nằm trong `docs/development.md`.
 
 Giao diện nằm trong `factory/web/`, còn màu sắc, phông chữ và cách dựng Tailwind nằm trong `design/`. Sau khi sửa `design/style.css`, hoặc thêm lớp Tailwind hay biểu tượng vào `factory/web/app.js`, hãy chạy `npm install` rồi `npm run build` trong `design/`. Lệnh này ghi lại `style.css`, phông chữ và bộ biểu tượng trong `factory/web/`.
 
@@ -165,4 +165,5 @@ Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng L
 
 - `docs/external-service-setup.md`: hướng dẫn cài đặt và kết nối Gmail, Facebook
 - `docs/safety-model.md`: Trợ lý chặn được gì và chưa chặn được gì
+- `docs/development.md`: hướng dẫn cho người sửa mã nguồn
 - `plans/agents-factory.plan.md`: kế hoạch của dự án

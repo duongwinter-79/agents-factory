@@ -80,4 +80,10 @@ Các skill ghi lệnh nội bộ dưới dạng `.claude/run-factory <lệnh>`. 
 
 ## Khi sửa mã nguồn
 
-Phần này dành cho người phát triển. Chạy `python3 -m unittest` trước khi commit. Thử nghiệm bằng thư mục tạm qua `--root`, không dùng dữ liệu thật của chủ. Đọc `docs/safety-model.md` trước khi sửa send gate, phần duyệt, kill switch hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
+Phần này dành cho người phát triển. Khi được nhờ sửa chương trình, hãy đọc `docs/development.md` trước. Trang đó ghi các quy tắc phải giữ, phần nào nằm ở đâu, cách thử an toàn và cách mở pull request.
+
+Tối thiểu, luôn nhớ:
+
+- Chạy `python3 -m unittest` trước khi commit. Thử nghiệm bằng thư mục tạm qua `--root`, không dùng dữ liệu thật của chủ.
+- Đọc `docs/safety-model.md` trước khi sửa send gate, phần duyệt, kill switch hoặc hook, và thêm kiểm thử cho mỗi thay đổi ở các phần đó.
+- Mỗi nút lưu, xóa hay đổi thiết lập trong Sổ việc phải hỏi lại chủ trước.
