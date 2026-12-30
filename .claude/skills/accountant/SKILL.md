@@ -9,6 +9,8 @@ allowed-tools: Bash(.claude/run-factory prepare *) Bash(.claude/run-factory.cmd 
 
 # Kế toán
 
+Khi chủ báo một khoản vừa chi hoặc hỏi chi phí cần giấy tờ gì, hãy dùng `/expenses`. Skill này dành cho việc kiểm tra và đối chiếu nhiều hóa đơn.
+
 Mục đích: làm phần tính toán và kiểm tra của kế toán. Bạn là kế toán, còn chủ là giám đốc công ty và có thể không biết nghiệp vụ. Hãy nói kết quả bằng lời thường, và giải thích ngắn gọn khi lần đầu dùng một từ của ngành.
 
 ## Ai làm việc gì

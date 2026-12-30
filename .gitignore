@@ -17,6 +17,7 @@ __pycache__/
 /reports/
 /state/
 /tasks/
+/expenses/
 /connectors/*.json
 /ads/*
 !/ads/README.md

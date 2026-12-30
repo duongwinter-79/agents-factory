@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from factory import accounting, assistant, connections, dashboard, mail_templates, outward, page_desk, prepare, tasks
+from factory import accounting, assistant, connections, dashboard, expenses, mail_templates, outward, page_desk, prepare, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -109,6 +109,20 @@ def _accounting(root: Path, args: argparse.Namespace) -> str:
     return accounting.check(root, args.task_id, args.company, args.paths, args.orders, args.invoice_table, side, args.column)
 
 
+def _expense(root: Path, args: argparse.Namespace) -> str:
+    if args.action == "kinds":
+        return expenses.show_kinds(root, args.kind)
+    if args.action == "add":
+        return expenses.add(root, kind_=args.kind, day=args.date, amount=args.amount, what=args.what, payee=args.payee, paid=args.paid, papers=args.paper, company=args.company, again=args.again)
+    if args.action == "change":
+        return expenses.change(root, args.expense_id, papers=args.paper, drop=args.drop, cancel=args.cancel, kind=args.kind, date=args.date, amount=args.amount, what=args.what, payee=args.payee, paid=args.paid, company=args.company)
+    if args.action == "list":
+        return expenses.listing(root, args.month, args.task)
+    if args.action == "form":
+        return expenses.form(root, args.expense_id, args.form, args.task, company=args.company, address=args.address, person=args.person, part=args.part)
+    return expenses.show(root, args.expense_id)
+
+
 def _prepare(root: Path, args: argparse.Namespace) -> str:
     return prepare.report(root, args.job) if args.job else prepare.listing(root)
 
@@ -193,6 +207,30 @@ def main(argv: list[str] | None = None) -> int:
     books.add_argument("--invoice-table", action="append", default=[], metavar="FILE", help="bảng hóa đơn, dùng khi không có file XML")
     books.add_argument("--side", choices=["ban", "mua"], default="", help="bảng hóa đơn là hóa đơn bán ra hay mua vào")
     books.add_argument("--column", action="append", default=[], metavar="TÊN=TIÊU ĐỀ", help="chỉ ra cột khi bảng dùng tiêu đề lạ, ví dụ qty=SL thực giao")
+    expense = sub.add_parser("expense", help="Ghi khoản chi, giữ giấy tờ kèm theo và xem còn thiếu gì; không trả tiền, không ký, không nộp").add_subparsers(dest="action", required=True)
+    expense.add_parser("kinds", help="các loại chi phí, hoặc giấy tờ cần có của một loại").add_argument("kind", nargs="?", default="")
+    for name, about, needed in (("add", "ghi một khoản đã chi", True), ("change", "thêm giấy tờ, sửa hoặc hủy một khoản", False)):
+        one = expense.add_parser(name, help=about)
+        if not needed:
+            one.add_argument("expense_id")
+        for option, note in (("--kind", "mã loại chi phí"), ("--date", "ngày chi, dạng 2026-12-28"), ("--amount", "số tiền đồng Việt Nam, gồm cả thuế"), ("--what", "nội dung chi"), ("--payee", "người hoặc nơi nhận tiền")):
+            one.add_argument(option, required=needed, default="", help=note)
+        one.add_argument("--paid", required=needed, default="", choices=list(expenses.PAID), help="cách trả tiền")
+        one.add_argument("--company", default="", metavar="MST", help="mã số thuế công ty của chủ, để kiểm tra tên trên hóa đơn")
+        one.add_argument("--paper", action="append", default=[], metavar="LOẠI=FILE", help="giấy tờ kèm theo, ví dụ hoa-don=đường dẫn")
+    one.add_argument("--drop", action="append", default=[], metavar="FILE", help="bỏ một file gắn nhầm khỏi khoản chi")
+    one.add_argument("--cancel", default="", metavar="LÝ DO", help="hủy một khoản ghi nhầm")
+    expense.choices["add"].add_argument("--again", action="store_true", help="vẫn ghi dù đã có một khoản giống hệt")
+    expense.add_parser("show", help="xem một khoản và giấy tờ còn thiếu").add_argument("expense_id")
+    spent = expense.add_parser("list", help="cộng chi phí, kèm những giấy tờ còn thiếu")
+    spent.add_argument("--month", default="", help="dạng 2026-12; bỏ trống để xem tất cả")
+    spent.add_argument("--task", default="", metavar="MÃ", help="ghi thêm file Excel vào thư mục của công việc này")
+    paper = expense.add_parser("form", help="soạn giấy để in ra ký")
+    paper.add_argument("expense_id")
+    paper.add_argument("form", choices=list(expenses.FORMS))
+    paper.add_argument("--task", required=True, metavar="MÃ", help="mã công việc sẽ chứa file Word")
+    for option, note in (("--company", "tên công ty"), ("--address", "địa chỉ công ty"), ("--person", "người đề nghị hoặc người nhận tiền"), ("--part", "bộ phận")):
+        paper.add_argument(option, default="", help=note + "; bỏ trống thì để chỗ cho người ký điền")
     ready = sub.add_parser("prepare", help="Xem một loại việc cần kết nối, công cụ, tài liệu và thông tin gì; chỉ xem, không thay đổi gì")
     ready.add_argument("job", nargs="?", default="", metavar="MÃ", help="mã loại việc; bỏ trống để xem danh sách")
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
@@ -290,9 +328,9 @@ def main(argv: list[str] | None = None) -> int:
         outward.record(factory.root, _hook_call())
         return 0
 
-    if args.cmd in {"task", "post", "accounting", "prepare"}:
+    if args.cmd in {"task", "post", "accounting", "prepare", "expense"}:
         try:
-            print({"task": _task, "post": _post, "accounting": _accounting, "prepare": _prepare}[args.cmd](factory.root, args))
+            print({"task": _task, "post": _post, "accounting": _accounting, "prepare": _prepare, "expense": _expense}[args.cmd](factory.root, args))
         except (ValueError, OSError) as exc:
             print(said(exc))
             return 2

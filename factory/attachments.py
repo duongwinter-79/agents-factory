@@ -71,7 +71,7 @@ def explain(files: list[str]) -> str:
     for one in files:
         kind = Path(one).suffix
         how = f'đọc bằng `.claude/run-factory read-doc "{one}"`' if kind in {".docx", ".xlsx", ".pptx"} else "đọc bằng công cụ Read"
-        lines.append(f"- {one} ({'hóa đơn điện tử, dùng skill `/accountant`' if kind in INVOICES else how})")
+        lines.append(f"- {one} ({'hóa đơn điện tử, dùng skill `/accountant`, hoặc `/expenses` nếu là một khoản chi' if kind in INVOICES else how})")
     return "\n".join(lines)
 
 

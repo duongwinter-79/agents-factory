@@ -19,6 +19,7 @@ IGNORED_PATHS = (
     "reports/daily/today.md",
     "state/mode",
     "tasks/0a1b2c3d/result.md",
+    "expenses/chi-20261228-0a1b/expense.json",
     "connectors/facebook.json",
     "learning/business.md",
     "ads/so-lieu-that.csv",
