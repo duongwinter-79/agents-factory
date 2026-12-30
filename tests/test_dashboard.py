@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from factory import account, attachments, connections, dashboard, learning, talk, tasks
+from factory import account, attachments, connections, customers, dashboard, expenses, learning, messages, talk, tasks
 from factory.audit import read_events
 from factory.folders import check_allowed
 from factory.init import ensure_local_skeleton
@@ -463,6 +463,55 @@ class ServerTests(Base):
         self.assertEqual((self.ask("/api/replies/delete", {"id": one["id"]})[0], shown()), (200, []))
         self.assertIn("Bạn thêm câu trả lời tự động: Có giao hàng tận nơi không?", [it["text"] for it in json.loads(self.ask("/api/activity")[1])["events"]])
 
+    def test_customers_are_followed_from_the_page(self) -> None:
+        text = customers.add(self.root, name="Anna", language="tiếng Anh", reach=["whatsapp=+4915123456789"], remember=[])
+        one, task = re.search(r"khach-[0-9a-f]{8}", text)[0], tasks.add(self.root, "Soạn")["id"]
+        (tasks.folder(self.root, task) / messages.FILE).write_text("Hi!\n## Nghĩa tiếng Việt\nChào!", encoding="utf-8")
+
+        def shown() -> dict:
+            return json.loads(self.ask("/api/customers")[1])["customers"][0]
+
+        before = json.loads(self.ask("/api/overview")[1])["customers"]
+        for _ in range(2):
+            messages.suggest(self.root, one, task, "whatsapp", "Chào hỏi")
+            draft = shown()["drafts"][0]
+            self.assertEqual((draft["text"], draft["meaning"], draft["channel"]), ("Hi!", "Chào!", "WhatsApp"))
+            path = "sent" if not shown()["history"] else "drop"
+            self.assertEqual(self.ask(f"/api/customers/{path}", {"id": one, "draft": draft["id"], "text": "Hi Anna!"})[0], 200)
+            self.assertEqual(self.ask(f"/api/customers/{path}", {"id": one, "draft": draft["id"]})[0], 400)
+        self.assertEqual([(item["text"], item["ours"]) for item in shown()["history"]], [("Hi Anna!", True)])
+        today = customers.now().date().isoformat()
+        self.assertEqual(self.ask("/api/customers/next", {"id": one, "date": today, "what": "Gọi"})[0], 200)
+        after = json.loads(self.ask("/api/overview")[1])["customers"]
+        self.assertEqual((before["due"], after["due"], before["mark"] == after["mark"]), (0, 1, False))
+        self.assertTrue(shown()["due"])
+        self.assertEqual(self.ask("/api/customers/next", {"id": one})[0], 200)
+        self.assertIsNone(shown()["next"])
+        self.assertEqual(self.ask("/api/customers/next", {"id": one, "date": "2020-01-01", "what": "Gọi"})[0], 400)
+        for bad in ("../state/profile", None, 5):
+            self.assertEqual(self.ask("/api/customers/delete", {"id": bad})[0], 400)
+        self.assertEqual(self.ask("/api/customers/delete", {"id": one})[0], 200)
+        self.assertEqual(json.loads(self.ask("/api/customers")[1]), {"customers": [], "damaged": []})
+
+    def test_expenses_are_shown_by_month_with_what_is_missing(self) -> None:
+        self.assertEqual(json.loads(self.ask("/api/expenses")[1]), {"problem": "", "months": []})
+        for day, kind, amount in (("2025-11-30", "van-phong", "200000"), ("2025-12-01", "xang-dau", "6000000"), ("2025-12-02", "rut-tien-mat", "9000000")):
+            text = expenses.add(self.root, kind_=kind, day=day, amount=amount, what="Thử", payee="Nơi bán", paid="tien-mat", papers=[])
+        one = re.search(r"chi-\d{8}-[0-9a-f]{4}", text)[0]
+        december, november = json.loads(self.ask("/api/expenses")[1])["months"]
+        self.assertEqual((december["month"], december["total"], december["count"], december["gaps"], december["look"]), ("2025-12", 6_000_000, 1, 1, 1))  # cash drawn is not spent
+        self.assertEqual((november["total"], len(december["items"]), december["kinds"][0]["total"]), (200_000, 2, 6_000_000))
+        self.assertEqual(len(december["items"][1]["missing"]), 2)
+        with mock.patch.object(dashboard, "_show_folder") as opened:
+            self.assertEqual(self.ask("/api/expenses/folder", {"id": one})[0], 200)
+            for bad in ("..", "", "chi-20251202-zzzz"):
+                self.assertEqual(self.ask("/api/expenses/folder", {"id": bad})[0], 400)
+        opened.assert_called_once_with(self.root / "expenses" / one)
+        (self.root / "expenses" / one / "expense.json").write_text("{", encoding="utf-8")
+        damaged = json.loads(self.ask("/api/expenses")[1])
+        self.assertIn(one, damaged["problem"])  # a total without it would be wrong
+        self.assertEqual(damaged["months"], [])
+
     def test_knowledge_is_corrected_from_the_page(self) -> None:
         work = self.root / "knowledge" / "work"
         work.mkdir(parents=True, exist_ok=True)
@@ -576,7 +625,7 @@ class ServerTests(Base):
     def test_everything_that_changes_what_is_saved_asks_first(self) -> None:
         script = (REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")
         # act() goes straight through, so only talking, handing over work and looking may use it.
-        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check|page/check"
+        free = r"talk/chat/(send|stop|open)|talk/\$\{(talk\.key|task\.id)\}/(answer|stop)|tasks|tasks/\$\{task\.id\}/\$\{what\}|replies/try|connections-page|mail-check|page/check|expenses/folder"
         direct = re.findall(r"\bact\(([\"'`])(.*?)\1", script)
         self.assertTrue(direct)
         for _quote, path in direct:
@@ -595,7 +644,8 @@ class ServerTests(Base):
         self.assertEqual(set(re.findall(r'\boutside\("([\w/-]+)"', script)), {"sending-on", "settings/pick-folder", "page/live-on"})
         for path in ("sending-off", "talk/chat/new", "talk/chat/delete", "knowledge/accept", "knowledge/discard", "knowledge/guidelines", "replies/save", "connect",
                      "settings/profile", "settings/model", "settings/allow-folder", "settings/forbid-folder", "settings/mail-watch", "mail-templates/save", "mail-templates/delete", "quit", "page/connect", "page/disconnect",
-                     "page/watch", "page/answer", "page/dismiss", "page/publish", "page/wrong", "page/live-off", "page/template-save", "page/template-delete"):
+                     "page/watch", "page/answer", "page/dismiss", "page/publish", "page/wrong", "page/live-off", "page/template-save", "page/template-delete",
+                     "customers/sent", "customers/drop", "customers/next", "customers/delete"):
             self.assertIn(f'"{path}"', script)
 
     def test_only_the_button_says_yes(self) -> None:

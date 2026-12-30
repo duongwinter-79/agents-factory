@@ -17,6 +17,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 
 from factory import attachments, forms, invoices, tables, tasks
@@ -306,6 +307,12 @@ def missing(root: Path, one: dict) -> list[str]:
     return [text for key, text in wanted.items() if key not in have]
 
 
+@lru_cache(maxsize=4096)
+def _read_invoice(path: Path, _changed: int, _size: int) -> tuple[list[invoices.Invoice], list[str]]:
+    """Every expense is compared with all the others, so each paper is read once and not once per comparison."""
+    return invoices.read(path)
+
+
 def _invoices(root: Path, one: dict) -> tuple[list[invoices.Invoice], list[str], bool]:
     """(those in XML, what could not be read, whether some are only a picture of the original)."""
     found, unread, pictures = [], [], False
@@ -315,13 +322,30 @@ def _invoices(root: Path, one: dict) -> tuple[list[invoices.Invoice], list[str],
         if Path(paper["name"]).suffix not in attachments.INVOICES:
             pictures = True
             continue
-        read, problems = invoices.read(folder(root, one["id"]) / paper["name"])
+        path = folder(root, one["id"]) / paper["name"]
+        try:
+            mark = path.stat()
+        except OSError:
+            unread.append(f"{paper['name']}: không còn trong thư mục của khoản chi.")
+            continue
+        read, problems = _read_invoice(path, mark.st_mtime_ns, mark.st_size)
         found += read
         unread += problems
     return found, unread, pictures
 
 
-def warnings(root: Path, one: dict, everything: list[dict], today: date) -> list[str]:
+def _shared(root: Path, everything: list[dict]) -> dict[tuple, list[dict]]:
+    """Which expenses use each invoice and each file, so that nothing has to be compared with everything else."""
+    found: dict[tuple, list[dict]] = defaultdict(list)
+    for one in everything:
+        if not one["cancelled"]:
+            marks = {("invoice", invoice.key) for invoice in _invoices(root, one)[0]} | {("file", paper["hash"]) for paper in one["papers"]}
+            for mark in marks:
+                found[mark].append(one)
+    return found
+
+
+def warnings(root: Path, one: dict, everything: list[dict], today: date, shared: dict[tuple, list[dict]] | None = None) -> list[str]:
     counted, lines = kind(root, one["kind"]).counted, []
     others = [other for other in everything if other["id"] != one["id"] and not other["cancelled"]]
     limit = money(CASH_LIMIT)
@@ -349,12 +373,15 @@ def warnings(root: Path, one: dict, everything: list[dict], today: date) -> list
         if not one["company"]:
             lines.append("Chưa biết mã số thuế công ty, nên chưa kiểm tra được hóa đơn có đúng tên công ty hay không.")
         lines += [f"{invoice.label}: {issue.text}" for invoice in found for issue in invoices.check(invoice, today) if issue.level == WRONG]
-    keys, marks = {invoice.key for invoice in found}, {paper["hash"] for paper in one["papers"]}
-    for other in others:
-        if keys & {invoice.key for invoice in _invoices(root, other)[0]}:
-            lines.append(f"Hóa đơn này cũng đang được dùng cho khoản {other['id']} ({other['what']}).")
-        elif marks & {paper["hash"] for paper in other["papers"]}:
-            lines.append(f"Có một file giống hệt đang được dùng cho khoản {other['id']} ({other['what']}).")
+    shared = _shared(root, everything) if shared is None else shared
+    marks = [("invoice", invoice.key) for invoice in found] + [("file", paper["hash"]) for paper in one["papers"]]
+    twice: dict[str, str] = {}
+    for mark in marks:  # an invoice says more than a file, so it is looked at first
+        for other in shared.get(mark, []):
+            if other["id"] != one["id"]:
+                words = "Hóa đơn này cũng" if mark[0] == "invoice" else "Có một file giống hệt"
+                twice.setdefault(other["id"], f"{words} đang được dùng cho khoản {other['id']} ({other['what']}).")
+    lines += twice.values()
     return lines
 
 
@@ -395,7 +422,8 @@ def listing(root: Path, month: str = "", task_id: str = "", today: date | None =
         return f"Chưa ghi khoản chi nào, {title}.\n"
     about = {key: kind(root, key) for key in {one["kind"] for one in found}}
     gaps = {one["id"]: missing(root, one) for one in found}
-    notes = {one["id"]: warnings(root, one, everything, today) for one in found}
+    shared = _shared(root, everything)
+    notes = {one["id"]: warnings(root, one, everything, today, shared) for one in found}
     sums: dict[str, Decimal] = defaultdict(Decimal)
     for one in found:
         sums[one["kind"]] += one["amount"]
@@ -429,6 +457,33 @@ def listing(root: Path, month: str = "", task_id: str = "", today: date | None =
             raise ExpenseError(f"Không ghi được {BOOK}. Nếu file này đang mở trong Excel, hãy đóng lại rồi thử lại.") from exc
         lines += ["", f"Bảng đầy đủ nằm trong {tasks.TASKS}/{task_id}/{BOOK}."]
     return "\n".join(lines) + "\n"
+
+
+def view(root: Path, today: date | None = None) -> dict:
+    """For the owner's page: every month, the latest first."""
+    today = today or now().date()
+    try:
+        everything = load_all(root)
+        about = {key: kind(root, key) for key in {one["kind"] for one in everything}}
+        months: dict[str, list[dict]] = defaultdict(list)
+        shared = _shared(root, everything)
+        for one in reversed(everything):
+            live = not one["cancelled"]
+            months[one["date"][:7]].append({
+                "id": one["id"], "date": one["date"], "what": one["what"], "payee": one["payee"], "amount": one["amount"], "paid": PAID[one["paid"]], "kind": about[one["kind"]].title, "counted": live and about[one["kind"]].counted,
+                "cancelled": one["cancelled"], "papers": len(one["papers"]), "missing": missing(root, one) if live else [], "warnings": warnings(root, one, everything, today, shared) if live else [],
+            })
+    except (ExpenseError, KeyError, TypeError) as exc:
+        return {"problem": str(exc) if isinstance(exc, ExpenseError) else "Có một khoản chi không đọc được.", "months": []}
+    return {"problem": "", "months": [_month(key, some) for key, some in months.items()]}
+
+
+def _month(key: str, some: list[dict]) -> dict:
+    counted, sums = [one for one in some if one["counted"]], defaultdict(int)
+    for one in counted:
+        sums[one["kind"]] += one["amount"]
+    return {"month": key, "total": sum(one["amount"] for one in counted), "count": len(counted), "gaps": sum(bool(one["missing"]) for one in counted), "look": sum(bool(one["warnings"]) for one in some),
+            "kinds": [{"title": title, "total": total} for title, total in sorted(sums.items(), key=lambda one: -one[1])], "items": some}
 
 
 # --- papers to print and sign ---------------------------------------------------------------------

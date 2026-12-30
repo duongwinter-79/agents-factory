@@ -271,3 +271,20 @@ def listing(root: Path, find: str = "", waiting_only: bool = False, today: date 
     for one in found:
         lines.append(f"| {one['id']} | {_who(one)} | {STAGES[one['stage']]} | {_vn(one['next']['date']) if one['next'] else ''} | {_plain(' '.join(waiting(one, today)))} |")
     return "\n".join(lines) + "\n"
+
+
+def view(root: Path, today: date | None = None) -> dict:
+    """For the owner's page: those who need a look first, then by name."""
+    today, (everyone, damaged) = today or now().date(), load_all(root)
+    shown = [{**{key: one[key] for key in ("id", "name", "company", "country", "language", "next", "facts", "samples", "drafts")}, "stage": STAGES[one["stage"]], "due": due(one, today), "waiting": waiting(one, today),
+              "reach": [{"channel": CHANNELS[channel], "address": text} for channel, text in one["reach"].items()],
+              "drafts": [{**item, "channel": CHANNELS[item["channel"]]} for item in one["drafts"]],
+              "history": [{"date": item["date"], "who": KINDS[item["kind"]], "ours": item["kind"] == WE, "channel": CHANNELS[item["channel"]], "text": item["text"]} for item in reversed(one["history"])]} for one in everyone]
+    return {"customers": sorted(shown, key=lambda one: (not one["due"], not one["waiting"], not one["drafts"])), "damaged": damaged}
+
+
+def overview(root: Path, today: date | None = None) -> dict:
+    """How many customers are due, and a mark that changes whenever one of the records does."""
+    today, places = today or now().date(), sorted((root / CUSTOMERS).glob("khach-*.json"))
+    mark = [[place.name, place.stat().st_mtime_ns] for place in places if place.exists()]
+    return {"due": sum(due(one, today) for one in load_all(root)[0]), "mark": hash(str(mark)) % 10**12}

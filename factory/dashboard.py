@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from factory import account, assistant, attachments, connections, dialogs, learning, mail_templates, mail_watch, page, page_desk, page_inbox, reply_edits, tasks
+from factory import account, assistant, attachments, connections, customers, dialogs, expenses, learning, mail_templates, mail_watch, messages, page, page_desk, page_inbox, reply_edits, tasks
 from factory.audit import SENT as SENT_FOR_REAL
 from factory.audit import append_event, audit_path, events_on, read_events
 from factory.clock import today_iso
@@ -80,6 +80,7 @@ def overview(root: Path, talks: Talks) -> dict:
         "today": today(root),
         "mail": mail_watch.show(root, talks),
         "page": page_desk.overview(root),
+        "customers": customers.overview(root),
     }
 
 
@@ -304,6 +305,11 @@ def act(root: Path, path: str, given: dict, talks: Talks) -> dict:
         mail_watch.ask_now(root, talks)
     elif parts[0] == "page":
         return _change_page(root, parts[1:], given)
+    elif parts[0] == "customers":
+        _change_customer(root, parts[1:], given)
+    elif parts == ["expenses", "folder"]:
+        expenses.load(root, _words(given, "id"))
+        _show_folder(expenses.folder(root, _words(given, "id")))
     elif parts == ["mail-templates", "save"]:
         mail_templates.save(root, _words(given, "case"), _words(given, "text"), _words(given, "id"))
     elif parts == ["mail-templates", "delete"]:
@@ -348,6 +354,20 @@ def _change_reply(root: Path, parts: list[str], given: dict) -> dict:
     else:
         raise tasks.TaskError("Không có thao tác này.")
     return {}
+
+
+def _change_customer(root: Path, parts: list[str], given: dict) -> None:
+    one = _words(given, "id")
+    if parts == ["sent"]:
+        messages.sent(root, one, _words(given, "draft"), _words(given, "text"))
+    elif parts == ["drop"]:
+        messages.drop(root, one, _words(given, "draft"))
+    elif parts == ["next"]:
+        customers.follow_up(root, one, _words(given, "date"), _words(given, "what"))
+    elif parts == ["delete"]:
+        customers.remove(root, one)
+    else:
+        raise tasks.TaskError("Không có thao tác này.")
 
 
 def _change_page(root: Path, parts: list[str], given: dict) -> dict:
@@ -440,6 +460,8 @@ VIEWS = {
     "/api/knowledge": knowledge,
     "/api/replies": lambda root, _talks: {**reply_edits.show(root), **_templates(root)},
     "/api/page": lambda root, _talks: page_desk.show(root),
+    "/api/customers": lambda root, _talks: customers.view(root),
+    "/api/expenses": lambda root, _talks: expenses.view(root),
     "/api/activity": lambda root, _talks: {"events": activity(root)},
     "/api/connections": services,
     "/api/settings": settings,
