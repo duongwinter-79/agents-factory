@@ -23,6 +23,8 @@ CHANNELS = {"whatsapp": "WhatsApp", "telegram": "Telegram", "email": "email", "z
 STAGES = {"moi": "Mới biết", "trao-doi": "Đang trao đổi", "xem-mau": "Đang xem mẫu", "bao-gia": "Đang báo giá", "da-mua": "Đã mua", "tam-ngung": "Tạm ngưng"}
 THEY, WE, NOTE = "khach-nhan", "minh-nhan", "ghi-chu"
 KINDS = {THEY: "Khách nhắn", WE: "Mình nhắn", NOTE: "Ghi chú"}
+# What every record has; anything else was not written here or is damaged.
+SHAPE = {"name": str, "company": str, "country": str, "language": str, "stage": str, "created": str, "reach": dict, "next": (dict, type(None)), "facts": list, "history": list, "samples": list, "drafts": list, "changes": list}
 MAX_TEXT, MAX_FACTS = 2000, 100
 # After how many days something without news is worth a reminder.
 UNANSWERED, ON_THE_WAY, NO_OPINION, QUIET = 2, 14, 7, 30
@@ -41,8 +43,11 @@ def path(root: Path, customer_id: object) -> Path:
 def load(root: Path, customer_id: object) -> dict:
     place = path(root, customer_id)
     try:
-        return {"drafts": [], **json.loads(place.read_text(encoding="utf-8"))}
-    except (OSError, ValueError, TypeError) as exc:
+        one = json.loads(place.read_text(encoding="utf-8"))
+        if one["id"] != place.stem or not all(isinstance(one[key], kind) for key, kind in SHAPE.items()):
+            raise ValueError
+        return one
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         raise CustomerError(f"Không tìm thấy hoặc không đọc được khách hàng {customer_id}.") from exc
 
 

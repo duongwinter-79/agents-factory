@@ -151,9 +151,12 @@ class Waiting(Customers):
     def test_the_list_finds_people_and_survives_a_damaged_file(self) -> None:
         self.add("Đỗ Minh", country="Nhật", next_="2026-12-31", next_what="Gọi")
         self.add("Anna")
-        (self.root / "customers" / "khach-00000000.json").write_text("{", encoding="utf-8")
+        for number, damaged in enumerate(("{", "{}", "[]", '{"id": "khach-00000003", "name": "Thiếu"}')):
+            (self.root / "customers" / f"khach-0000000{number}.json").write_text(damaged, encoding="utf-8")
         text = customers.listing(self.root, "do minh", today=TODAY)
         self.assertIn("1 người", text)
+        self.assertEqual(len(customers.view(self.root, TODAY)["damaged"]), 4)
+        self.assertEqual(customers.overview(self.root, TODAY)["due"], 1)
         self.assertIn("customers/khach-00000000.json", text)
         waiting = customers.listing(self.root, waiting_only=True, today=TODAY)
         self.assertIn("Đỗ Minh", waiting)
