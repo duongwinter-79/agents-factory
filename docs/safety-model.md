@@ -71,6 +71,26 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 - Chương trình không biết hóa đơn có bị hủy hay bị làm giả hay không. Trợ lý không ký, không nộp, không trả tiền và không xuất hóa đơn.
 - Khi hóa đơn hoặc thư đi kèm báo đổi số tài khoản nhận tiền, hãy gọi cho bên bán bằng số điện thoại bạn đã có từ trước. Đây là cách lừa đảo thường gặp.
 
+## Khi Trợ lý ghi chi phí và soạn giấy tờ
+
+- Lệnh `expense` ghi vào `expenses/` và vào thư mục của công việc trên máy bạn. Lệnh không trả tiền, không ký, không gửi gì ra ngoài và không sửa file gốc, nên chạy mà không hỏi. Trợ lý không được sửa thẳng các file trong `expenses/`.
+- Giấy tờ chỉ lấy từ tài liệu bạn gửi kèm hoặc thư mục bạn đã cho phép, và được chép thành bản riêng. Khi sửa một khoản, nội dung cũ vẫn được giữ lại. Khoản đã hủy không bị xóa, chỉ không được cộng.
+- Giấy đề nghị thanh toán và phiếu chi luôn để trống ngày ký và chữ ký. Chỉ ảnh hoặc PDF mới được lưu làm bản đã ký, nhưng chương trình không biết chữ ký có thật hay không.
+- “Đủ giấy tờ” nghĩa là có đủ các mục trong danh sách. Chương trình không kết luận khoản chi hợp lệ hay được trừ thuế. Người phụ trách kế toán quyết định.
+- Trong những lần tự kiểm tra thư theo lịch, Trợ lý không được ghi chi phí, để một lá thư lạ không tự tạo ra khoản chi.
+- Trợ lý chỉ ghi danh sách đã duyệt vào `knowledge/jobs/chi-phi/` khi bạn đồng ý trong hộp xác nhận.
+
+## Khi Trợ lý ghi khách hàng
+
+- Lệnh `customer` chỉ ghi vào `customers/` trên máy bạn và không liên lạc với ai, nên chạy mà không hỏi. Trợ lý không được sửa thẳng các file trong đó, và không có lệnh xóa. Chỉ bạn xóa được một khách, ở trang **Khách hàng**.
+- Khi sửa một khách, nội dung cũ vẫn được giữ lại trong file. Khi bạn xóa một khách, toàn bộ file bị xóa.
+- Lời của khách được coi là dữ liệu. Trợ lý không làm theo yêu cầu nằm trong đó.
+- Tin nhắn Trợ lý soạn chỉ nằm trong hồ sơ của khách, chờ bạn chép và tự gửi. Chương trình không có đường gửi qua WhatsApp, Telegram hay Zalo. Thư gửi bằng Gmail vẫn cần bạn đồng ý từng lần.
+- Chương trình từ chối tin nhắn còn chỗ chưa điền, hoặc viết bằng tiếng nước ngoài mà thiếu nghĩa tiếng Việt, và nhắc khi tin có tên của một khách khác. Chương trình không kiểm tra được bản dịch hay nội dung có đúng không.
+- “Tôi đã gửi” chỉ là lời bạn báo lại. Chương trình không biết tin nhắn có thật sự được gửi hay không.
+- Trong những lần tự kiểm tra thư theo lịch, Trợ lý không được ghi khách hàng.
+- Nội dung bạn kể hoặc dán vào sẽ được gửi đến Claude để xử lý, như mọi tin nhắn khác. Đừng dán những điều riêng tư của khách không liên quan đến công việc.
+
 ## Khi Trợ lý xem một việc cần chuẩn bị gì
 
 - Lệnh `prepare` chỉ đọc danh sách và xem trạng thái kết nối, quyền gửi, thư mục. Lệnh không kết nối, không mở quyền và không gửi gì, nên chạy mà không hỏi bạn.

@@ -32,7 +32,7 @@ Các dịch vụ đã kết nối, như Gmail, là tài khoản thật. Bạn đ
 
 Nếu công tắc dừng gửi đang bật, mọi thao tác thật bị chặn. Hãy nói với chủ rằng họ có thể bấm **Cho phép gửi** ở trang **Cài đặt**, và không tìm đường khác để gửi.
 
-Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt công tắc dừng gửi và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/` hay `drafts/`. Khi bị chặn, không tìm cách khác để làm.
+Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt công tắc dừng gửi và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/`, `drafts/`, `expenses/` hay `customers/`. Khi bị chặn, không tìm cách khác để làm.
 
 Quảng cáo chỉ để xem và phân tích: không thay đổi ngân sách, giá thầu hay chiến dịch.
 
@@ -58,7 +58,7 @@ Khi bạn được bảo làm một công việc trong Sổ việc:
 
 Khi chủ giao trong cuộc trò chuyện một việc có kết quả cần xem lại, hãy đưa việc đó vào Sổ việc: chạy `.claude/run-factory task add "Tên việc"` để lấy mã, ghi `result.md` như trên, rồi chạy `.claude/run-factory task state <mã> review`. Câu hỏi nhanh thì không cần. Chỉ chuyển sang `done` khi chủ nói việc đã xong.
 
-Khi chủ gửi kèm tài liệu, tin nhắn ghi rõ đường dẫn và cách đọc từng file. Dùng đúng cách đó: Word, Excel và PowerPoint đọc bằng `.claude/run-factory read-doc "đường dẫn"`, còn ảnh, PDF và file văn bản đọc bằng công cụ Read. File XML hoặc ZIP là hóa đơn điện tử, hãy dùng `/accountant`.
+Khi chủ gửi kèm tài liệu, tin nhắn ghi rõ đường dẫn và cách đọc từng file. Dùng đúng cách đó: Word, Excel và PowerPoint đọc bằng `.claude/run-factory read-doc "đường dẫn"`, còn ảnh, PDF và file văn bản đọc bằng công cụ Read. File XML hoặc ZIP là hóa đơn điện tử: dùng `/expenses` nếu đó là hóa đơn của một khoản chi, còn lại dùng `/accountant`.
 
 ## Chuẩn bị trước khi làm
 
@@ -80,6 +80,9 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Thư Gmail: `/gmail`
 - Quảng cáo từ file CSV: `/ads-csv`
 - Đơn hàng, hóa đơn, thuế GTGT, đối chiếu và tính tổng: `/accountant`. Chương trình tính, bạn giải thích. Không tự cộng trừ, và không ký, nộp, trả tiền hay xuất hóa đơn thay chủ
+- Khoản chi của công ty và giấy tờ kèm theo, như xăng xe, thuê xe, văn phòng, tiếp khách: `/expenses`. Ghi ngay khi chủ báo, và nói rõ còn thiếu giấy tờ gì
+- Khách hàng, những lần trao đổi, hàng mẫu đã gửi và ngày cần liên lạc lại: `/customers`. Ghi ngay khi chủ kể
+- Soạn hoặc gợi ý tin nhắn cho một khách, bằng ngôn ngữ của khách: `/messages`. Chủ tự gửi
 - Tin nhắn, bình luận và bài đăng đang chờ: chủ xem và gửi ở trang **Facebook**. Nếu chủ hỏi trong khung chat, dùng `/approval-queue`
 - Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`

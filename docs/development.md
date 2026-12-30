@@ -31,6 +31,8 @@ Trước khi sửa chốt kiểm soát gửi (`factory/send_gate.py`), phần du
 | Thao tác trong dịch vụ thật | `factory/outward.py` là hook hỏi chủ, `factory/connections.py` lo việc kết nối |
 | Câu trả lời tự động của chủ | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py` |
 | Đơn hàng và hóa đơn | `factory/tables.py` đọc và ghi bảng, `factory/invoices.py` đọc và tính lại hóa đơn, `factory/orders.py` đọc đơn và ghép với hóa đơn, `factory/accounting.py` viết kết quả. Mức thuế và ngưỡng tiền mặt nằm ở đầu `factory/invoices.py`, kèm ngày tra |
+| Chi phí và giấy tờ kèm theo | `factory/expenses.py` ghi khoản chi, giữ bản sao giấy tờ và cho biết còn thiếu gì; `factory/forms.py` soạn file Word để in ra ký. Giấy tờ của từng loại nằm trong `jobs/chi-phi/`, và bản chủ đã duyệt trong `knowledge/jobs/chi-phi/` được dùng thay |
+| Khách hàng | `factory/customers.py` ghi khách, những lần trao đổi, mẫu đã gửi và ngày hẹn, rồi đếm ngày để biết ai cần để ý. Các mốc ngày nằm ở đầu file. Trang **Khách hàng** và trang **Chi phí** nằm trong `factory/web/app.js`. `factory/messages.py` giữ những tin nhắn Trợ lý soạn cho đến khi chủ gửi hoặc bỏ; gợi ý cho từng trường hợp nằm trong `jobs/tin-nhan/` |
 | Mỗi loại việc cần chuẩn bị gì | `jobs/` là danh sách dùng chung, theo mẫu trong `jobs/README.md`; `factory/prepare.py` đọc và kiểm tra. Danh sách của chủ nằm trong `knowledge/jobs/`. Chỉ ghi điều cần có, đừng biến thành quy trình bắt buộc |
 | Page Facebook | `factory/meta.py` gọi Meta, `factory/page.py` lo kết nối, `factory/vault.py` giữ khóa, `factory/page_inbox.py` đọc tin, `factory/page_desk.py` là phần chủ xem và quyết định, `factory/page_send.py` là nơi duy nhất gửi lên Facebook |
 | Tin dán tay để thử (gửi giả lập) | `factory/facebook.py` |
@@ -38,7 +40,7 @@ Trước khi sửa chốt kiểm soát gửi (`factory/send_gate.py`), phần du
 | Biểu tượng và tự mở cùng Windows | `factory/assistant.py`, `factory/shortcut.py` |
 | Chỉ dẫn cho Trợ lý | `CLAUDE.md`, `.claude/skills/` và `.claude/settings.json` |
 
-Dữ liệu của chủ nằm trong `state/`, `knowledge/`, `learning/`, `tasks/`, `inbox/`, `queue/`, `logs/` và `reports/`. Git bỏ qua những dữ liệu này.
+Dữ liệu của chủ nằm trong `state/`, `knowledge/`, `learning/`, `tasks/`, `expenses/`, `customers/`, `inbox/`, `queue/`, `logs/` và `reports/`. Git bỏ qua những dữ liệu này.
 
 ## Chạy kiểm thử
 

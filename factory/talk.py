@@ -31,7 +31,7 @@ from factory.usage import record_windows, windows_from_event
 SETTINGS_FILE = "state/claude-settings.json"
 MAIL_SETTINGS_FILE = "state/claude-mail-settings.json"
 # While nobody is there, Claude may not change what the assistant knows or open web pages, whatever a message says.
-NOT_ALONE = ("profile", "setup", "init", "learn", "allow-folder", "connect", "post")
+NOT_ALONE = ("profile", "setup", "init", "learn", "allow-folder", "connect", "post", "expense", "customer")
 CHATS = "state/chats"
 CHAT_RE = re.compile(r"\d{8}-\d{6}-[0-9a-f]{4}")
 MAX_CHATS = 200

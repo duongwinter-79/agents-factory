@@ -90,6 +90,9 @@ Có hai nhóm quy trình. Nhóm đầu dùng được ngay khi cài xong và đ�
 | Viết sẵn câu trả lời và mẫu | Bạn viết câu trả lời cho Page, mẫu thư Gmail và mẫu bài đăng | Tự viết. Trợ lý không viết thay |
 | Phân tích quảng cáo từ file CSV | Trợ lý đọc file xuất từ Ads Manager và viết nhận xét | Để file vào thư mục `ads/` rồi gõ `/ads-csv` |
 | Kiểm tra đơn hàng và hóa đơn | Trợ lý làm phần tính toán của kế toán: tính lại từng hóa đơn, so với đơn hàng, cộng tiền và thuế theo tháng, rồi ghi kết quả kèm một file Excel | Gửi hóa đơn (XML hoặc ZIP) và bảng đơn hàng, xem những chỗ cần hỏi lại. Ký, nộp thuế, trả tiền và xuất hóa đơn vẫn do người làm |
+| Ghi chi phí và giữ giấy tờ | Trợ lý ghi từng khoản chi, lưu hóa đơn kèm theo, cho biết còn thiếu giấy tờ gì, soạn giấy đề nghị thanh toán và phiếu chi, rồi cộng theo tháng kèm một file Excel | Báo ngay khi vừa chi, gửi hóa đơn, ký giấy tờ và trả tiền |
+| Theo dõi khách hàng | Trợ lý ghi khách là ai, thích gì, đã trao đổi gì, đã gửi mẫu nào, và cho biết ai đang chờ bạn | Kể lại hoặc dán đoạn trò chuyện, rồi chọn ngày liên lạc lại |
+| Soạn tin nhắn cho khách | Trợ lý viết sẵn tin nhắn bằng ngôn ngữ của khách, kèm nghĩa tiếng Việt, dựa trên những gì đã trao đổi | Đọc, sửa, bấm **Chép** rồi tự gửi qua WhatsApp, Telegram hoặc Zalo. Email gửi được bằng Gmail sau khi bạn đồng ý |
 | Báo cáo ngày và nhật ký | Trợ lý tổng hợp việc đã làm, việc đang chờ và mức sử dụng | Gõ `/daily-report`, hoặc mở trang **Nhật ký** |
 | Dừng gửi | Mọi thao tác gửi và thay đổi trong các dịch vụ bị chặn ngay | Bấm **Dừng gửi** ở trang **Cài đặt** |
 
@@ -103,6 +106,31 @@ Bạn không cần biết nghiệp vụ. Hãy cho biết mã số thuế công t
 - **Cộng theo tháng:** tiền bán ra, mua vào, thuế bán ra và thuế mua vào. Đây là số ước tính, không dùng để nộp tờ khai.
 
 Mọi con số do chương trình tính, không phải do AI ước lượng. Trợ lý không biết hóa đơn có bị hủy trên trang của cơ quan thuế hay không, và không quyết định khoản nào được khấu trừ. Phần đó, cùng với việc ký và nộp, cần kế toán chịu trách nhiệm hoặc chính bạn.
+
+### Trợ lý lo giấy tờ chi phí ra sao
+
+Mỗi khi chi tiền cho công ty, bạn chỉ cần nhắn một câu, ví dụ “Hôm nay đổ xăng 1.200.000đ, trả tiền mặt”, kèm hóa đơn nếu có. Trợ lý ghi lại, lưu bản sao của hóa đơn và cho biết còn thiếu gì. Trang **Chi phí** trong Sổ việc cho xem từng tháng: tổng tiền, chi vào việc gì và khoản nào còn thiếu giấy tờ.
+
+- **Các loại có sẵn:** xăng dầu, phí cầu đường (VETC, ePass), sửa xe, thuê xe, văn phòng, tiếp khách, công tác, rút tiền mặt và chi phí khác.
+- **Nhắc những điều dễ sai:** khoản tiền lớn trả bằng tiền mặt, hóa đơn không ghi tên công ty, số tiền không khớp, hoặc một hóa đơn dùng cho hai khoản.
+- **Duyệt danh sách một lần:** danh sách giấy tờ có sẵn chỉ là gợi ý. Khi người phụ trách kế toán của bạn đã xem và sửa, Trợ lý lưu lại rồi cứ thế làm theo, và chỉ hỏi lại khi quy định thay đổi.
+- **Phần của người:** ký, trả tiền, và quyết định khoản nào được tính vào chi phí được trừ. Trợ lý không ghi lùi ngày và không soạn giấy tờ cho khoản chi không có thật.
+
+### Trợ lý theo dõi khách hàng ra sao
+
+Sau khi nói chuyện với khách, bạn chỉ cần kể một câu, ví dụ “Chị Anna bên Đức vừa xin 2 gói mẫu qua WhatsApp”. Bạn cũng có thể dán đoạn trò chuyện hoặc gửi ảnh chụp màn hình.
+
+- **Mỗi khách một trang**, mở từ mục **Khách hàng** trong Sổ việc: cách liên lạc, ngôn ngữ, điều cần nhớ, những lần trao đổi và những mẫu đã gửi.
+- **Nhắc đúng lúc:** đến ngày hẹn, khách nhắn mà chưa thấy trả lời, mẫu gửi đã lâu mà chưa có tin, hoặc lâu chưa liên lạc.
+- **Phần của bạn:** nhắn cho khách và quyết định có liên lạc hay không. Trợ lý không đọc được WhatsApp, Telegram hay Zalo, nên chỉ biết những gì bạn kể.
+
+### Trợ lý soạn tin nhắn cho khách ra sao
+
+Bạn nhờ khi cần, ví dụ “Soạn tin hỏi chị Anna xem mẫu thế nào”. Tin nhắn hiện ở trang **Khách hàng**, có cả lời gửi khách và nghĩa tiếng Việt.
+
+- **Có gợi ý sẵn cho chín trường hợp:** nhắn lần đầu, trả lời xin mẫu, báo đã gửi mẫu, hỏi ý kiến về mẫu, báo giá, nhắn lại sau thời gian im lặng, báo tình hình đơn hàng, nhắc thanh toán và nhận lỗi. Bạn đổi được theo cách của mình.
+- **Không bịa:** giá, ngày giao và cam kết phải do bạn cho biết. Tin nhắn còn chỗ trống sẽ không được đưa ra.
+- **Phần của bạn:** đọc lại, tự gửi, rồi bấm **Tôi đã gửi** để lưu vào lịch sử của khách.
 
 ### Cần kết nối dịch vụ trước
 
@@ -131,6 +159,9 @@ Trợ lý không bắt bạn theo một quy trình cố định. Với mỗi lo�
 | Bài đăng trên Page | Nội dung, người đọc và mục đích của bài | Kết nối Page Facebook, bài mẫu |
 | Số liệu quảng cáo | File CSV từ Ads Manager, hoặc kết nối quảng cáo Meta | Mục tiêu và số tiền dự định chi |
 | Đơn hàng và hóa đơn | Mã số thuế công ty, hóa đơn XML hoặc ZIP | Bảng đơn hàng, thư mục hóa đơn, người kế toán chịu trách nhiệm |
+| Theo dõi khách hàng | Khách là ai, liên lạc bằng cách nào, nói ngôn ngữ gì | Thói quen của khách, đoạn trò chuyện cũ, kết nối Gmail |
+| Tin nhắn cho khách | Gửi cho ai, nói điều gì | Tin gần nhất của khách, giá và điều kiện đã quyết định, kết nối Gmail |
+| Chi phí và giấy tờ kèm theo | Ngày, số tiền, nội dung, nơi nhận và cách trả, kèm hóa đơn | Tên, địa chỉ và mã số thuế công ty, người phụ trách kế toán, mẫu giấy tờ đang dùng |
 
 Danh sách đầy đủ nằm trong `jobs/`. Gõ `/prepare` ở trang **Trò chuyện** để hỏi một việc cần chuẩn bị gì. Khi làm việc thật mà thấy còn thiếu một mục, Trợ lý đề nghị bổ sung, và chỉ ghi vào danh sách riêng của bạn (`knowledge/jobs/`) khi bạn đồng ý.
 
@@ -148,14 +179,15 @@ Page Facebook có tài liệu riêng vì cần nhiều bước hơn. Claude có 
 - Tạo, sửa hay thay đổi ngân sách quảng cáo. Trợ lý chỉ xem và phân tích.
 - Tự đăng bài hoặc tự gửi thư mà không cần bạn duyệt.
 - Xuất hóa đơn, nộp tờ khai, trả tiền hoặc nhập số liệu vào phần mềm kế toán.
+- Đọc hoặc gửi tin trên WhatsApp, Telegram và Zalo. Trợ lý chỉ soạn sẵn để bạn gửi.
 - Gửi ảnh hay tệp trong tin nhắn và bài đăng trên Page.
 - Làm video.
 
-Phần kiểm tra hóa đơn mới được thử với hóa đơn và đơn hàng tự tạo, chưa thử với hóa đơn thật. Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
+Phần kiểm tra hóa đơn và phần chi phí mới được thử với hóa đơn tự tạo, chưa thử với hóa đơn thật. Phần khách hàng và tin nhắn mới được thử với khách tưởng tượng, và lời dịch chưa được người bản ngữ kiểm tra. Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
 
 ### Dữ liệu của bạn nằm ở đâu
 
-Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
+Kho mã nguồn này không chứa token. Dữ liệu riêng của bạn, gồm `knowledge/`, `learning/`, `language/style.json`, `state/`, `tasks/`, `expenses/` (chi phí và giấy tờ kèm theo), `customers/` (khách hàng), `inbox/` (tài liệu bạn gửi kèm), `ads/`, hàng chờ, bản nháp, nhật ký và báo cáo, chỉ nằm trên máy và không được đưa lên git. Các file mẫu dùng chung nằm trong `samples/`.
 
 ## Thiết lập an toàn mặc định
 

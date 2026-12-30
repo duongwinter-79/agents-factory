@@ -12,6 +12,8 @@ if (location.hash.length > 10) {
 const TABS = [
   { key: "work", title: "Công việc", icon: "inbox" },
   { key: "chat", title: "Trò chuyện", icon: "message-circle" },
+  { key: "customers", title: "Khách hàng", icon: "users" },
+  { key: "expenses", title: "Chi phí", icon: "receipt" },
   { key: "knowledge", title: "Hiểu biết", icon: "book-open" },
   { key: "page", title: "Facebook", icon: "megaphone" },
   { key: "replies", title: "Trả lời", icon: "message-square-reply" },
@@ -58,7 +60,7 @@ const picture = (text) => (PICTURES.find(([, words]) => words.test(text)) || ["�
 const drafts = {}; // what the owner is typing, kept while the page refreshes
 const pages = {}; // slower pages, once loaded
 const bags = {}; // documents waiting to go with a message, by the field they were added to
-let phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, editing = "", past = false, tried = null, busy = false, composing = false;
+let phone = "list", chosen = null, filter = "", data = null, shown = "", entered = "", allDone = false, editing = "", person = "", past = false, tried = null, busy = false, composing = false;
 
 /* ---- Small tools ---- */
 
@@ -150,7 +152,7 @@ async function act(path, body = {}, said = "") {
     busy = false;
     if (path.startsWith("talk/chat/") && waiting) waiting.abort(); // another conversation may be on screen now
     await refresh(true);
-    if (["knowledge", "settings", "page"].includes(tab) && path !== "quit") await load(tab);
+    if (["knowledge", "settings", "page", "customers"].includes(tab) && path !== "quit") await load(tab);
   }
 }
 
@@ -306,7 +308,7 @@ const now = (task) => NOW[task.situation === "review" && split(task).questions.t
 
 function side() {
   const needs = data.tasks.filter((one) => NEEDS.includes(one.situation)).length;
-  const calls = ["approve", "ask"].includes(data.chat) ? 1 : 0, marks = { work: needs, chat: calls, page: data.page.waiting }, all = needs + calls + data.page.waiting;
+  const calls = ["approve", "ask"].includes(data.chat) ? 1 : 0, marks = { work: needs, chat: calls, page: data.page.waiting, customers: data.customers.due }, all = needs + calls + data.page.waiting + data.customers.due;
   document.title = all ? `(${all}) Sổ việc` : "Sổ việc";
   const item = "relative flex flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[11px] font-medium transition-colors md:w-full md:flex-none md:rounded-xl md:px-2 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-sm";
   document.getElementById("side").replaceChildren(
@@ -590,7 +592,7 @@ function list() {
 
 /** What happened today and in the last look at Gmail. The numbers come from the log. */
 function status() {
-  const { mail, page, today } = data, facts = [[page.waiting, "tin Facebook chờ bạn"], [today.answered, "tin Facebook bạn đã trả lời"], [today.auto, "tin Facebook Trợ lý tự trả lời"], [today.posts, "bài đã đăng"], [today.mail, "thư cần bạn"], [today.sent, "thư đã gửi"], [today.refused, "lần bạn từ chối"], [today.done, "việc xong"]].filter(([count]) => count).map(([count, words]) => `${count} ${words}`);
+  const { mail, page, today, customers } = data, facts = [[customers.due, "khách đến hẹn"], [page.waiting, "tin Facebook chờ bạn"], [today.answered, "tin Facebook bạn đã trả lời"], [today.auto, "tin Facebook Trợ lý tự trả lời"], [today.posts, "bài đã đăng"], [today.mail, "thư cần bạn"], [today.sent, "thư đã gửi"], [today.refused, "lần bạn từ chối"], [today.done, "việc xong"]].filter(([count]) => count).map(([count, words]) => `${count} ${words}`);
   return h("section", { ariaLabel: "Tình hình hôm nay", className: `space-y-2 rounded-xl border p-3 text-sm ${mail.problem && !mail.working ? TONES.need.box : "border-line bg-surface"}` },
     h("p", {}, h("span", { className: "font-semibold" }, "Hôm nay: "), facts.join(", ") || "chưa có gì mới", "."),
     mail.minutes || mail.checked || mail.problem || mail.working ? h("p", { className: "text-soft [overflow-wrap:anywhere]" }, mail.working ? "Trợ lý đang kiểm tra thư." : inline(mail.problem || (mail.checked ? `Kiểm tra thư ${ago(mail.checked)}. ${mail.summary}` : "Trợ lý chưa kiểm tra thư lần nào."))) : null,
@@ -696,7 +698,7 @@ function detail(task) {
 /* ---- Other pages ---- */
 
 function plain(title, note, ...parts) {
-  return h("div", { "data-scroll": tab, className: "h-full overflow-y-auto" }, h("div", { className: "mx-auto max-w-4xl space-y-6 px-5 py-8 md:px-10 md:py-10" },
+  return h("div", { "data-scroll": tab + person, className: "h-full overflow-y-auto" }, h("div", { className: "mx-auto max-w-4xl space-y-6 px-5 py-8 md:px-10 md:py-10" },
     h("header", {}, h("h1", { className: "text-2xl font-semibold tracking-tight md:text-3xl" }, title), note ? h("p", { className: "mt-2 max-w-prose text-soft" }, note) : null), parts));
 }
 const badge = (text, tone, picture_ = null) => h("span", { className: `inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${TONES[tone].soft} ${TONES[tone].text}` }, picture_, text);
@@ -959,6 +961,119 @@ function facebook() {
       button("Ngắt kết nối", disconnect, "line", icon("plug", "size-4"))));
 }
 
+/* Customers: who is waiting, and the messages the assistant suggests. The owner sends every message. */
+
+let seek = "", onlyWaiting = false;
+const FIELD = "block w-full resize-y rounded-xl border border-edge bg-canvas px-4 py-2.5 focus:border-brand-ink focus:outline-none";
+const copied = async (text, words) => { try { await navigator.clipboard.writeText(text); toast(words); } catch { toast("Trình duyệt không cho chép. Hãy bôi đen rồi chép.", "need"); } };
+const handOver = (text) => { drafts.new = text; chosen = ""; phone = "detail"; open("work"); const place = document.getElementById("new"); place.focus(); place.setSelectionRange(text.length, text.length); };
+const blank_ = (emoji, title, note, tool) => h("div", { className: "rounded-2xl border border-dashed border-edge px-6 py-14 text-center" }, h("p", { className: "text-3xl", ariaHidden: "true" }, emoji), h("p", { className: "mt-3 font-semibold" }, title), h("p", { className: "mx-auto max-w-prose text-soft" }, note), tool ? h("div", { className: "mt-5" }, tool) : null);
+const plainly = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
+
+function customers() {
+  const page = pages.customers, one = page.customers.find((it) => it.id === person);
+  if (one) return customer(one);
+  const waiting_ = page.customers.filter((it) => it.waiting.length || it.drafts.length).length;
+  const visible = page.customers.filter((it) => (!onlyWaiting || it.waiting.length || it.drafts.length) && plainly(`${it.name} ${it.company} ${it.country}`).includes(plainly(seek)));
+  const pick = (text, on, value) => h("button", { type: "button", "aria-pressed": String(on), onclick: () => { onlyWaiting = value; render(true); }, className: `min-h-9 rounded-full border px-3.5 text-sm font-medium transition-colors ${on ? "border-brand-ink bg-brand-soft text-brand-ink" : "border-line text-soft hover:border-edge hover:text-text"}` }, text);
+  const tell = button("Kể về một khách", () => handOver("Ghi lại khách hàng: "), "main", icon("plus", "size-4"));
+  return plain("Khách hàng", "Trợ lý ghi lại những gì bạn kể về từng khách và nhắc khi cần liên lạc lại. Bạn tự nhắn cho khách.",
+    page.damaged.length ? note_("need", `Không đọc được ${page.damaged.join(", ")}. Hãy giữ nguyên file đó và nhờ Trợ lý xem giúp.`) : null,
+    page.customers.length ? h("div", { className: "flex flex-wrap items-center gap-2" }, pick(`Tất cả (${page.customers.length})`, !onlyWaiting, false), pick(`Cần để ý (${waiting_})`, onlyWaiting, true),
+      h("input", { type: "search", id: "seek", value: seek, placeholder: "Tìm theo tên, công ty, quốc gia", ariaLabel: "Tìm khách hàng", oninput: (event) => { seek = event.target.value; if (!composing) render(true); }, className: "min-h-9 min-w-52 flex-1 rounded-full border border-edge bg-canvas px-4 text-sm focus:border-brand-ink focus:outline-none" }), tell) : null,
+    visible.length ? h("ul", { className: "space-y-2" }, visible.map((it) => h("li", {}, h("button", { type: "button", id: it.id, onclick: () => { person = it.id; editing = ""; render(true); },
+      className: `block w-full rounded-2xl border bg-surface p-4 text-left transition-colors hover:border-edge hover:bg-subtle md:px-5 ${it.due ? "border-need-line" : "border-line"}` },
+      h("span", { className: "flex flex-wrap items-center gap-2" }, h("span", { className: "font-semibold [overflow-wrap:anywhere]" }, it.name), h("span", { className: "min-w-0 text-sm text-soft [overflow-wrap:anywhere]" }, [it.company, it.country].filter(Boolean).join(", ")),
+        h("span", { className: "ml-auto flex flex-wrap gap-1.5" }, it.drafts.length ? badge(`${it.drafts.length} tin chờ gửi`, "ask") : null, badge(it.stage, "wait"))),
+      it.waiting.map((text) => h("span", { className: `mt-1.5 flex items-start gap-2 text-sm ${it.due ? "text-need" : "text-soft"}` }, h("span", { className: "mt-0.5" }, icon("clock", "size-4")), text)),
+      !it.waiting.length && it.next ? h("span", { className: "mt-1.5 flex items-start gap-2 text-sm text-soft" }, h("span", { className: "mt-0.5" }, icon("calendar", "size-4")), `Hẹn ${day(it.next.date)}: ${it.next.what}`) : null))))
+      : page.customers.length ? h("p", { className: "py-10 text-center text-soft" }, "Không có khách nào khớp.")
+        : blank_("🤝", "Chưa ghi khách nào", "Kể một câu, ví dụ “Chị Anna bên Đức vừa xin 2 gói mẫu qua WhatsApp”, hoặc gửi kèm ảnh chụp đoạn trò chuyện.", tell));
+}
+
+function customer(one) {
+  const back = () => { person = ""; editing = ""; render(true); }, first = one.waiting.length ? one.waiting : [];
+  const remove = async () => {
+    if (await sure({ emoji: "🗑️", title: `Xóa ${one.name}?`, yes: "Xóa hẳn", danger: true, body: h("p", {}, "Mọi điều đã ghi về khách này sẽ bị xóa, gồm lịch sử trao đổi, mẫu đã gửi và tin nhắn đang chờ. Không lấy lại được.") }, "customers/delete", { id: one.id }, "Đã xóa khách hàng.")) back();
+  };
+  const finish = () => sure({ emoji: "✅", title: "Xong việc đã hẹn?", yes: "Đã xong", body: [quote(`Hẹn ngày ${day(one.next.date)}`, one.next.what), h("p", {}, "Trợ lý sẽ thôi nhắc việc này.")] }, "customers/next", { id: one.id }, "Đã xong việc hẹn.");
+  const meet = () => { editing = "next"; drafts["next-date"] = one.next && !one.due ? one.next.date : later(3); drafts["next-what"] = one.next ? one.next.what : ""; render(true); document.getElementById("next-what").focus(); };
+  const keep_ = async () => {
+    const date = drafts["next-date"] || "", what = (drafts["next-what"] || "").trim();
+    if (!date || !what) return toast("Hãy chọn ngày và viết việc cần làm.", "need");
+    if (await sure({ emoji: "📅", title: "Lưu ngày hẹn này?", yes: "Lưu", body: [quote("Ngày", day(date)), quote("Việc cần làm", what)] }, "customers/next", { id: one.id, date, what }, "Đã lưu ngày hẹn.")) { editing = ""; render(true); }
+  };
+  return plain(one.name, [one.company, one.country, one.language && `dùng ${one.language}`].filter(Boolean).join(", ") || null,
+    h("div", { className: "flex flex-wrap items-center gap-2" }, button("Danh sách", back, "plain", icon("arrow-left", "size-4")), badge(one.stage, "wait"),
+      h("div", { className: "ml-auto flex items-center gap-2" }, button("Nhờ soạn tin nhắn", () => handOver(`Soạn tin nhắn cho khách ${one.name}: `), "main", icon("pencil", "size-4")), trash("Xóa khách này", remove))),
+    first.length ? note_(one.due ? "need" : "ask", first.map((text) => h("p", {}, text))) : null,
+    one.drafts.map((item) => suggestion(one, item)),
+    editing === "next" ? card("Hẹn liên lạc lại", icon("calendar"), h("div", { className: "space-y-3" },
+      h("input", { type: "date", id: "next-date", ariaLabel: "Ngày hẹn", min: later(0), value: drafts["next-date"], onchange: (event) => { drafts["next-date"] = event.target.value; }, className: LINE }),
+      line("next-what", "", { placeholder: "Việc cần làm, ví dụ: hỏi ý kiến về mẫu", ariaLabel: "Việc cần làm" }, keep_),
+      h("div", { className: "flex justify-end gap-2" }, button("Thôi", () => { editing = ""; render(true); }, "plain"), button("Lưu", keep_, "main", icon("check", "size-4")))))
+      : card("Hẹn liên lạc lại", icon("calendar"), h("div", { className: "flex flex-wrap items-center gap-3" }, h("p", { className: "min-w-52 flex-1 [overflow-wrap:anywhere]" }, one.next ? [h("strong", { className: "font-semibold" }, day(one.next.date)), `: ${one.next.what}`] : "Chưa hẹn ngày nào."),
+        one.next ? button("Đã xong", finish, "line", icon("check", "size-4")) : null, button(one.next ? "Đổi ngày" : "Đặt ngày", meet, "line"))),
+    one.reach.length ? card("Liên lạc", icon("message-circle"), h("ul", { className: "divide-y divide-line" }, one.reach.map((it) => h("li", { className: "flex items-center gap-3 py-2" }, h("span", { className: "w-24 shrink-0 text-sm text-soft first-letter:uppercase" }, it.channel), h("span", { className: "min-w-0 flex-1 [overflow-wrap:anywhere]" }, it.address), small(`Chép địa chỉ ${it.channel}`, icon("copy", "size-4"), () => copied(it.address, "Đã chép.")))))) : null,
+    one.facts.length ? card("Điều cần nhớ", h("span", { ariaHidden: "true" }, "💡"), h("ul", { className: "list-disc space-y-1 pl-5" }, one.facts.map((it) => h("li", { className: "[overflow-wrap:anywhere]" }, it.text)))) : null,
+    one.samples.length ? card("Mẫu đã gửi", h("span", { ariaHidden: "true" }, "📦"), h("ul", { className: "divide-y divide-line" }, one.samples.map((it) => h("li", { className: "py-2.5" }, h("p", { className: "font-medium [overflow-wrap:anywhere]" }, it.what),
+      h("p", { className: "text-sm text-soft [overflow-wrap:anywhere]" }, [`Gửi ${day(it.sent)}`, it.by, it.code && `mã vận đơn ${it.code}`, it.arrived ? `khách nhận ${day(it.arrived)}` : "chưa biết đã nhận chưa"].filter(Boolean).join(", "), "."), it.opinion ? h("p", { className: "text-sm [overflow-wrap:anywhere]" }, `Ý kiến: ${it.opinion}`) : null)))) : null,
+    card("Đã trao đổi", h("span", { ariaHidden: "true" }, "💬"), one.history.length ? h("ul", { className: "space-y-3" }, one.history.map((it) => h("li", { className: `rounded-xl border px-4 py-3 ${it.ours ? "ml-6 border-work-line bg-work-soft md:ml-16" : "mr-6 border-line bg-subtle md:mr-16"}` },
+      h("p", { className: "mb-1 text-xs text-soft" }, `${it.who}, ${it.channel}, ${day(it.date)}`), h("p", { className: "whitespace-pre-line [overflow-wrap:anywhere]" }, it.text)))) : h("p", { className: "text-soft" }, "Chưa ghi lần trao đổi nào."),
+      button("Kể thêm", () => handOver(`Ghi thêm về khách ${one.name}: `), "plain", icon("plus", "size-4"))));
+}
+
+/** One message the assistant wrote. What the owner changes here is what is copied, and what is kept as sent. */
+function suggestion(one, item) {
+  const key = "message-" + item.id, text = () => (drafts[key] ?? item.text).trim();
+  drafts[key] ??= item.text;
+  const sent = () => (text() ? sure({ emoji: "📨", title: `Bạn đã gửi tin này qua ${item.channel}?`, yes: "Tôi đã gửi", body: [quote("Lời đã gửi", text()), h("p", {}, "Tin sẽ được lưu vào lịch sử của khách. Trợ lý không tự gửi gì."), one.due ? h("p", {}, "Việc đã hẹn cũng được coi là xong.") : null] },
+    "customers/sent", { id: one.id, draft: item.id, text: text() }, "Đã lưu vào lịch sử.") : toast("Tin nhắn đang trống.", "need"));
+  const drop = () => sure({ emoji: "🗑️", title: "Bỏ tin nhắn này?", yes: "Bỏ", danger: true, body: [quote("Tin nhắn", text()), h("p", {}, "Khách chưa nhận được gì.")] }, "customers/drop", { id: one.id, draft: item.id }, "Đã bỏ tin nhắn.");
+  return card(item.purpose, h("span", { ariaHidden: "true" }, "✍️"), h("div", { className: "space-y-3" },
+    field(key, { rows: Math.min(12, item.text.split("\n").length + 2), ariaLabel: `Tin nhắn: ${item.purpose}`, send: () => copied(text(), "Đã chép."), className: FIELD }),
+    item.meaning ? h("div", { className: "rounded-xl bg-subtle px-4 py-3" }, h("p", { className: "mb-1 text-xs font-semibold text-soft" }, "Nghĩa tiếng Việt của bản Trợ lý soạn"), h("p", { className: "text-sm whitespace-pre-line [overflow-wrap:anywhere]" }, item.meaning)) : null,
+    h("div", { className: "flex flex-wrap items-center justify-end gap-2" }, button("Bỏ", drop, "plain"), button("Tôi đã gửi", sent, "line", icon("check", "size-4")), button("Chép", () => copied(text(), `Đã chép. Hãy dán vào ${item.channel}.`), "main", icon("copy", "size-4")))),
+    badge(`Gửi qua ${item.channel}`, "ask"), "border-ask-line bg-surface");
+}
+
+/* Expenses: what was spent each month, and which papers are missing. The assistant writes them down; this page only shows them. */
+
+let month = "", onlyGaps = false;
+const dong = (value) => `${value.toLocaleString("vi-VN")} đ`;
+
+function expenses() {
+  const page = pages.expenses, tell = button("Báo một khoản chi", () => handOver("Ghi khoản chi: "), "main", icon("plus", "size-4"));
+  if (page.problem) return plain("Chi phí", null, note_("need", page.problem));
+  if (!page.months.length) return plain("Chi phí", "Trợ lý ghi từng khoản chi, giữ giấy tờ và cho biết còn thiếu gì.", blank_("🧾", "Chưa ghi khoản chi nào", "Báo ngay khi vừa chi, ví dụ “Hôm nay đổ xăng 1.200.000đ, trả tiền mặt”, và gửi kèm hóa đơn.", tell));
+  const at = Math.max(page.months.findIndex((one) => one.month === month), 0), now_ = page.months[at], [year, number] = now_.month.split("-");
+  const turn = (to) => { month = page.months[to].month; render(true); }, bad = (one) => one.missing.length || one.warnings.length;
+  const visible = now_.items.filter((one) => !onlyGaps || bad(one)), top = Math.max(...now_.kinds.map((one) => one.total), 1);
+  const tile = (title, value, tone) => h("div", { className: `rounded-2xl border p-4 ${tone ? TONES[tone].box : "border-line bg-surface"}` }, h("p", { className: "text-sm text-soft" }, title), h("p", { className: `mt-1 text-xl font-semibold tabular-nums ${tone ? TONES[tone].text : ""}` }, value));
+  const bar = (one) => { const fill_ = h("div", { className: "h-full rounded-full bg-brand" }); fill_.style.width = `${Math.max((one.total / top) * 100, 1)}%`; return h("li", {}, h("p", { className: "mb-1 flex justify-between gap-4 text-sm" }, h("span", {}, one.title), h("span", { className: "whitespace-nowrap tabular-nums" }, dong(one.total))), h("div", { className: "h-2 overflow-hidden rounded-full bg-wait-soft" }, fill_)); };
+  return plain("Chi phí", "Trợ lý ghi từng khoản chi, giữ giấy tờ và cho biết còn thiếu gì. Người phụ trách kế toán quyết định khoản nào được tính.",
+    h("div", { className: "flex flex-wrap items-center gap-2" }, h("button", { type: "button", id: "month-before", disabled: at === page.months.length - 1, ariaLabel: "Tháng trước", title: "Tháng trước", onclick: () => turn(at + 1), className: "grid size-10 place-items-center rounded-lg text-soft hover:bg-wait-soft disabled:opacity-30" }, icon("arrow-left", "size-4")),
+      h("h2", { className: "min-w-32 text-center font-semibold" }, `Tháng ${Number(number)}/${year}`),
+      h("button", { type: "button", id: "month-after", disabled: at === 0, ariaLabel: "Tháng sau", title: "Tháng sau", onclick: () => turn(at - 1), className: "grid size-10 place-items-center rounded-lg text-soft hover:bg-wait-soft disabled:opacity-30" }, icon("arrow-right", "size-4")),
+      h("div", { className: "ml-auto flex flex-wrap gap-2" }, button("Nhờ cộng ra Excel", () => handOver(`Cộng chi phí tháng ${Number(number)}/${year} và làm file Excel cho tôi.`), "line", icon("file-text", "size-4")), tell)),
+    h("div", { className: "grid gap-2 sm:grid-cols-3" }, tile(`Đã chi, ${now_.count} khoản`, dong(now_.total)), tile("Còn thiếu giấy tờ", `${now_.gaps} khoản`, now_.gaps ? "need" : "done"), tile("Cần xem lại", `${now_.look} khoản`, now_.look ? "ask" : "done")),
+    now_.kinds.length ? card("Theo loại", h("span", { ariaHidden: "true" }, "📊"), h("ul", { className: "space-y-3" }, now_.kinds.map(bar))) : null,
+    h("div", { className: "flex items-center justify-between gap-3 pt-2" }, h("h2", { className: "text-lg font-semibold" }, "Từng khoản"), h("label", { className: "flex items-center gap-3 text-sm text-soft" }, "Chỉ khoản còn vướng", toggle(onlyGaps, "Chỉ khoản còn vướng", () => { onlyGaps = !onlyGaps; render(true); }))),
+    visible.length ? h("ul", { className: "space-y-2" }, visible.map(spending)) : h("p", { className: "py-10 text-center text-soft" }, "Tháng này không còn khoản nào vướng."));
+}
+
+function spending(one) {
+  const state = one.cancelled ? badge("Đã hủy", "wait") : one.missing.length ? badge(`Thiếu ${one.missing.length} giấy tờ`, "need") : badge("Đủ giấy tờ", "done", icon("check", "size-3.5"));
+  return h("li", { className: "rounded-2xl border border-line bg-surface p-4 md:px-5" },
+    h("div", { className: "flex flex-wrap items-start gap-x-4 gap-y-1" }, h("div", { className: "min-w-48 flex-1" }, h("p", { className: `font-semibold [overflow-wrap:anywhere] ${one.cancelled ? "text-soft line-through" : ""}` }, one.what), h("p", { className: "text-sm text-soft [overflow-wrap:anywhere]" }, `${day(one.date)}, ${one.payee}, ${one.paid}`)),
+      h("p", { className: `font-semibold whitespace-nowrap tabular-nums ${one.cancelled ? "text-soft line-through" : ""}` }, dong(one.amount))),
+    h("div", { className: "mt-2 flex flex-wrap items-center gap-1.5" }, badge(one.kind, "wait"), state, one.warnings.length ? badge("Cần xem lại", "ask") : null, !one.counted && !one.cancelled ? badge("Không cộng vào chi phí", "wait") : null,
+      h("div", { className: "ml-auto flex gap-1" }, one.cancelled ? null : button("Bổ sung", () => handOver(`Bổ sung cho khoản chi ${one.id} (${one.what}, ${day(one.date)}): `), "plain", icon("paperclip", "size-4")), button("Mở thư mục", () => act("expenses/folder", { id: one.id }), "plain", icon("folder-open", "size-4")))),
+    one.cancelled ? h("p", { className: "mt-2 text-sm text-soft" }, `Lý do hủy: ${one.cancelled}`) : null,
+    one.missing.length ? h("div", { className: "mt-3 text-sm" }, h("p", { className: "font-medium text-need" }, "Còn thiếu"), h("ul", { className: "list-disc pl-5" }, one.missing.map((text) => h("li", {}, text)))) : null,
+    one.warnings.length ? h("div", { className: "mt-3 text-sm" }, h("p", { className: "font-medium text-ask" }, "Cần xem lại"), h("ul", { className: "list-disc pl-5 [overflow-wrap:anywhere]" }, one.warnings.map((text) => h("li", {}, text)))) : null);
+}
+
 /* What the plan allows. */
 
 function meter(title, given) {
@@ -1016,6 +1131,8 @@ const PAGES = {
       page.replies.length ? tryReply() : null, templates(page, "mail"));
   },
   page: facebook,
+  customers,
+  expenses,
   connections() {
     const { asked, services, others } = pages.connections;
     const link = (title, body, more) => sure({ emoji: "🔌", title: `Kết nối ${title}?`, yes: "Kết nối", body: [more, h("p", {}, "Trang đăng nhập sẽ mở trong trình duyệt. Kết nối xong, Trợ lý dùng dịch vụ này bằng tài khoản của bạn, và vẫn hỏi trước khi gửi hoặc thay đổi.")] }, "connect", body);
@@ -1129,7 +1246,8 @@ function render(force) {
 
 async function open(key) {
   if (key === tab) { phone = "list"; past = false; }
-  if (key !== tab) { editing = ""; tried = null; choices = null; for (const one of ["fb-key", "fb-app", "fb-secret"]) delete drafts[one]; }
+  if (key === tab) person = "";
+  if (key !== tab) { editing = ""; person = ""; tried = null; choices = null; for (const one of ["fb-key", "fb-app", "fb-secret"]) delete drafts[one]; }
   tab = key;
   if (["work", "chat"].includes(key)) return render(true);
   delete pages[key];
@@ -1146,10 +1264,11 @@ async function load(key) {
 
 async function refresh(force) {
   try {
-    const before = data && JSON.stringify(data.page);
+    const before = data && JSON.stringify(data.page), known = data && data.customers.mark;
     data = await call("overview");
     problem("");
     if (tab === "page" && !force && !composing && before !== JSON.stringify(data.page)) await load("page"); // a message came in, or one went out
+    if (tab === "customers" && !force && !composing && known !== data.customers.mark) await load("customers"); // the assistant wrote something down
     // Open what needs the owner first, once, and otherwise leave the choice to them.
     if (chosen === null) chosen = (NEEDS.flatMap((kind) => data.tasks.filter((one) => one.situation === kind))[0] || {}).id || "";
     render(force);
