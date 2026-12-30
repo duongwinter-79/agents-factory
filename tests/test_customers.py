@@ -127,6 +127,9 @@ class Waiting(Customers):
         customers.sample(self.root, one, item, arrived="2026-12-20", today=TODAY)
         self.assertEqual(self.waiting(one, date(2026, 12, 26)), [])
         self.assertIn("chưa có ý kiến", self.waiting(one, date(2026, 12, 27))[0])
+        self.note(one, "2026-12-27", "minh-nhan", text="Mẫu thế nào?")
+        self.assertEqual(self.waiting(one, date(2027, 1, 2)), [])  # just asked
+        self.assertIn("chưa có ý kiến", self.waiting(one, date(2027, 1, 3))[0])
         text = customers.sample(self.root, one, item, opinion="Thơm", today=TODAY)
         self.assertIn("2 gói: gửi 10/12/2026, DHL, mã vận đơn 123, nhận 20/12/2026, ý kiến: Thơm", text)
         self.assertEqual(self.waiting(one), [])

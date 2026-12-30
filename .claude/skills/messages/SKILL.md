@@ -27,7 +27,7 @@ Mục đích: chủ có sẵn lời để gửi, đúng ngôn ngữ và đúng c
 ## Đưa cho chủ
 
 1. Dùng mã việc đang làm. Khi đang ở trang Trò chuyện, lấy mã bằng `.claude/run-factory task add "Soạn tin cho …"`.
-2. Ghi tin nhắn vào `tasks/<mã việc>/tin-nhan.md`: lời gửi khách ở trên, rồi dòng `## Nghĩa tiếng Việt` và bản dịch sát nghĩa ở dưới. Khách dùng tiếng Việt thì không cần phần nghĩa.
+2. Dùng công cụ Write, không dùng lệnh terminal, để ghi tin nhắn vào `tasks/<mã việc>/tin-nhan.md`: lời gửi khách ở trên, rồi dòng `## Nghĩa tiếng Việt` và bản dịch sát nghĩa ở dưới. Khách dùng tiếng Việt thì không cần phần nghĩa.
 3. Chạy `.claude/run-factory customer draft <mã khách> --task <mã việc> --channel whatsapp --purpose "Hỏi ý kiến về mẫu"`. Tin nhắn hiện ở trang **Khách hàng** với nút **Chép**. Mỗi lần sửa, ghi lại file rồi chạy lại đúng lệnh này; bản mới thay bản cũ.
 4. Trong câu trả lời, cho chủ xem cả lời gửi khách và nghĩa tiếng Việt. Nêu điều bạn chưa chắc.
 

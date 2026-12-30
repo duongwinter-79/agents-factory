@@ -212,10 +212,11 @@ def waiting(one: dict, today: date) -> list[str]:
     talks = [item for item in one["history"] if item["kind"] != NOTE]
     if talks and talks[-1]["kind"] == THEY and ago(talks[-1]["date"]) >= UNANSWERED:
         lines.append(f"Khách nhắn ngày {_vn(talks[-1]['date'])}, chưa thấy ghi câu trả lời.")
+    asked = max((item["date"] for item in talks if item["kind"] == WE), default="")  # having just written, the owner is waiting for the customer
     for item in one["samples"]:
-        if not item["arrived"] and not item["opinion"] and ago(item["sent"]) >= ON_THE_WAY:
+        if not item["arrived"] and not item["opinion"] and ago(item["sent"]) >= ON_THE_WAY and ago(asked or item["sent"]) >= NO_OPINION:
             lines.append(f"Mẫu “{item['what']}” gửi ngày {_vn(item['sent'])}, chưa biết khách đã nhận chưa.")
-        elif item["arrived"] and not item["opinion"] and ago(item["arrived"]) >= NO_OPINION:
+        elif item["arrived"] and not item["opinion"] and ago(max(item["arrived"], asked)) >= NO_OPINION:
             lines.append(f"Khách nhận mẫu “{item['what']}” ngày {_vn(item['arrived'])}, chưa có ý kiến.")
     last = max([item["date"] for item in talks] + [one["created"][:10]])
     if not lines and not one["next"] and one["stage"] != "tam-ngung" and ago(last) >= QUIET:

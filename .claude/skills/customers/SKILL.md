@@ -36,7 +36,7 @@ Dưới đây là những lệnh bạn có, không phải thứ tự bắt buộ
 - Ghi ngay điều chủ kể, rồi báo ngắn gọn đã ghi gì. Chỉ hỏi thêm khi thiếu điều đó thì không ghi được.
 - Khi chủ dán đoạn trò chuyện hoặc gửi ảnh chụp màn hình, ghi ý chính của từng lần trao đổi, kèm đúng ngày. Không chép lại cả đoạn dài.
 - Điều cần nhớ là điều còn đúng lâu dài: cách xưng hô, thói quen, yêu cầu về hàng, người quyết định, điều khách không thích. Ghi đúng điều chủ nói hoặc khách viết, không suy diễn về tính cách của khách.
-- Nếu việc này cần liên lạc lại, đề nghị một ngày cụ thể và lý do. Chủ đồng ý thì ghi. Nếu chủ đã nói ngày thì ghi luôn.
+- Nếu việc này cần liên lạc lại, đề nghị một ngày cụ thể và lý do. Chủ đồng ý thì ghi. Nếu chủ đã nói ngày thì ghi luôn. Đến ngày đó, Sổ việc tự hiện số khách đến hẹn cạnh mục **Khách hàng**.
 - Khi việc đã hẹn làm xong, bỏ hẹn bằng `--no-next` hoặc đặt hẹn mới.
 
 ## Khi chủ hỏi ai đang chờ
