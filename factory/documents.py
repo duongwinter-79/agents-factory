@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import zipfile
+from collections.abc import Iterator
+from decimal import Decimal, InvalidOperation
 from html import unescape
 from pathlib import Path
 from xml.etree import ElementTree
@@ -75,7 +78,19 @@ def _pptx(archive: zipfile.ZipFile) -> str:
     return "\n".join(lines)
 
 
-def _xlsx(archive: zipfile.ZipFile) -> str:
+def _place(reference: str | None, otherwise: int) -> int:
+    """Column number of B7. Empty cells are left out of the file, so counting is not enough."""
+    letters = re.match(r"[A-Z]{1,3}", reference or "")
+    if not letters:
+        return otherwise
+    found = 0
+    for one in letters[0]:
+        found = found * 26 + ord(one) - 64
+    return found - 1
+
+
+def sheets(archive: zipfile.ZipFile) -> Iterator[tuple[str, list[list[str | Decimal]]]]:
+    """Every row of every sheet. A number stays the number Excel holds, text stays text."""
     shared = []
     if "xl/sharedStrings.xml" in archive.namelist():
         shared = [
@@ -85,19 +100,33 @@ def _xlsx(archive: zipfile.ZipFile) -> str:
     names = [
         one.get("name") or "" for one in _part(archive, "xl/workbook.xml").iter() if _name(one) == "sheet"
     ]
-    lines = []
     for index, part in enumerate(_numbered(archive, r"xl/worksheets/sheet(\d+)\.xml")):
-        lines.append(f"[Trang tính {names[index] if index < len(names) else index + 1}]")
-        rows = [one for one in _part(archive, part).iter() if _name(one) == "row"]
-        for row in rows[:MAX_ROWS]:
-            cells = []
+        rows: list[list[str | Decimal]] = []
+        for row in _part(archive, part).iter():
+            if _name(row) != "row":
+                continue
+            cells: list[str | Decimal] = []
             for cell in row:
-                value = next((one.text or "" for one in cell if _name(one) == "v"), "")
+                value: str | Decimal = next((one.text or "" for one in cell if _name(one) == "v"), "").strip()
                 if cell.get("t") == "s" and value.isdigit() and int(value) < len(shared):
-                    value = shared[int(value)]
+                    value = shared[int(value)].strip()
                 elif cell.get("t") == "inlineStr":
                     value = _paragraph(cell)
-                cells.append(value.strip())
+                elif cell.get("t", "n") == "n" and value:
+                    with contextlib.suppress(InvalidOperation):  # 0.1 + 0.2 is stored as 0.30000000000000004
+                        value = Decimal(value) if len(value) < 17 else round(Decimal(value), 8)
+                cells += [""] * (_place(cell.get("r"), len(cells)) - len(cells))
+                cells.append(value)
+            rows.append(cells)
+        yield names[index] if index < len(names) else str(index + 1), rows
+
+
+def _xlsx(archive: zipfile.ZipFile) -> str:
+    lines = []
+    for name, rows in sheets(archive):
+        lines.append(f"[Trang tính {name}]")
+        for row in rows[:MAX_ROWS]:
+            cells = [one if isinstance(one, str) else format(one.normalize(), "f") for one in row]
             if any(cells):
                 lines.append(" | ".join(cells))
         if len(rows) > MAX_ROWS:
@@ -105,7 +134,7 @@ def _xlsx(archive: zipfile.ZipFile) -> str:
     return "\n".join(lines)
 
 
-def _decode(data: bytes) -> str:
+def decode(data: bytes) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16", errors="replace")
     try:
@@ -115,7 +144,7 @@ def _decode(data: bytes) -> str:
 
 
 def _html(data: bytes) -> str:
-    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", _decode(data))
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", decode(data))
     text = unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?i)<(?:br|/p|/tr|/li|/h\d|/div)[^>]*>", "\n", text)))
     return "\n".join(line for raw in text.splitlines() if (line := " ".join(raw.split())))
 
@@ -137,7 +166,7 @@ def read_document(path: Path) -> str:
                 text = OFFICE[kind](archive)
         else:
             data = path.read_bytes()
-            text = _html(data) if kind in {".html", ".htm"} else _decode(data)
+            text = _html(data) if kind in {".html", ".htm"} else decode(data)
     except DocumentError:
         raise
     except ERRORS as exc:

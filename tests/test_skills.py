@@ -21,6 +21,7 @@ SKILLS = {
     "ads-csv": "ads-csv",
     "gmail": "gmail",
     "learn": "learn",
+    "accountant": "accountant",
 }
 
 

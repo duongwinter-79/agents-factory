@@ -22,6 +22,7 @@ from factory.talk import Talk, Talks
 
 RESULT = "result.md"
 LOG = "log.jsonl"
+CHECKED_BOOK = "kiem-tra-hoa-don.xlsx"  # written by factory/accounting.py, and shown to the owner
 OWN_FILES = frozenset({"task.json", RESULT, LOG})
 STORED_STATES = ("todo", "doing", "review", "done")
 ID_RE = re.compile(r"[0-9a-f]{8}")
@@ -102,7 +103,7 @@ def add(root: Path, request: object, due: str = "", state: str = "todo", files: 
 
 
 def _take(root: Path, task_id: str, given: list[Path]) -> list[str]:
-    return [f"{TASKS}/{task_id}/{one}" for one in attachments.move(given, folder(root, task_id), OWN_FILES)]
+    return [f"{TASKS}/{task_id}/{one}" for one in attachments.move(given, folder(root, task_id), OWN_FILES | {CHECKED_BOOK})]
 
 
 def set_state(root: Path, task_id: str, state: str) -> dict:

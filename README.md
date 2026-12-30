@@ -39,7 +39,7 @@ Bấm biểu tượng **Trợ lý** hoặc chạy `.\tro-ly.cmd` để mở **S�
 - **Xem và sửa:** kết quả hiện ngay trong trang. Nếu cần sửa, bạn nhắn thêm ở cuối trang và Trợ lý làm tiếp việc đó. Khi vừa ý, bấm **Đánh dấu xong**.
 - **Kiểm tra thư:** bấm **Kiểm tra thư ngay** để Trợ lý xem thư mới trong Gmail, hoặc chọn lịch ở trang **Cài đặt** để nó tự xem. Thư nào cần bạn sẽ thành một việc có sẵn thư trả lời. Bạn đọc, sửa nếu cần, rồi bấm **Gửi thư này** và xác nhận.
 - **Hôm nay:** ngay trên danh sách việc, bạn thấy hôm nay có bao nhiêu thư cần bạn, đã gửi bao nhiêu thư, bạn từ chối bao nhiêu lần và xong bao nhiêu việc.
-- **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh và file văn bản, mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
+- **Gửi kèm tài liệu:** bấm hình kẹp giấy, kéo tài liệu vào ô nhắn hoặc dán ảnh vừa chụp. Trợ lý đọc được Word, Excel, PowerPoint, PDF, ảnh, file văn bản và hóa đơn điện tử (XML hoặc ZIP), mỗi file tối đa 30 MB. Nếu tài liệu ở dạng cũ như `.doc` hay `.xls`, bạn hãy lưu lại thành `.docx` hay `.xlsx` trước.
 - **Lịch sử:** ở trang **Trò chuyện**, bấm **Lịch sử** để mở lại một cuộc trò chuyện cũ và nhắn tiếp, hoặc để xóa.
 - **Hiểu biết:** xem Trợ lý hiểu gì về công việc của bạn, và tự thêm, sửa hay xóa từng điều. Khi Trợ lý tìm hiểu được điều mới, bạn xem trước ở đây rồi mới lưu.
 - **Trả lời:** viết sẵn, sửa, tắt hoặc xóa câu trả lời tự động cho những câu khách hay hỏi trên Page. Mỗi câu trả lời gắn với một hoặc nhiều cách hỏi, và bạn thử được một tin nhắn để xem Trợ lý chọn câu nào. Trợ lý gửi đúng từng chữ bạn viết, không tự viết câu nào. Cũng ở trang này, bạn viết **mẫu thư Gmail** cho từng trường hợp cụ thể. Trợ lý dùng nguyên văn mẫu để soạn, và vẫn hỏi bạn trước khi gửi.
@@ -89,8 +89,20 @@ Có hai nhóm quy trình. Nhóm đầu dùng được ngay khi cài xong và đ�
 | Trò chuyện | Hỏi nhanh, gửi kèm tài liệu, mở lại cuộc trò chuyện cũ | Hỏi và đọc câu trả lời |
 | Viết sẵn câu trả lời và mẫu | Bạn viết câu trả lời cho Page, mẫu thư Gmail và mẫu bài đăng | Tự viết. Trợ lý không viết thay |
 | Phân tích quảng cáo từ file CSV | Trợ lý đọc file xuất từ Ads Manager và viết nhận xét | Để file vào thư mục `ads/` rồi gõ `/ads-csv` |
+| Kiểm tra đơn hàng và hóa đơn | Trợ lý làm phần tính toán của kế toán: tính lại từng hóa đơn, so với đơn hàng, cộng tiền và thuế theo tháng, rồi ghi kết quả kèm một file Excel | Gửi hóa đơn (XML hoặc ZIP) và bảng đơn hàng, xem những chỗ cần hỏi lại. Ký, nộp thuế, trả tiền và xuất hóa đơn vẫn do người làm |
 | Báo cáo ngày và nhật ký | Trợ lý tổng hợp việc đã làm, việc đang chờ và mức sử dụng | Gõ `/daily-report`, hoặc mở trang **Nhật ký** |
 | Dừng gửi | Mọi thao tác gửi và thay đổi trong các dịch vụ bị chặn ngay | Bấm **Dừng gửi** ở trang **Cài đặt** |
+
+### Trợ lý kế toán làm những gì
+
+Bạn không cần biết nghiệp vụ. Hãy cho biết mã số thuế công ty, rồi gửi kèm hóa đơn và bảng đơn hàng khi giao việc, hoặc cho phép Trợ lý đọc thư mục chứa chúng.
+
+- **Tính lại hóa đơn:** số lượng nhân đơn giá, cộng các dòng, tiền thuế và tổng thanh toán.
+- **Tìm điều bất thường:** mã số thuế gõ nhầm, hóa đơn trùng, hóa đơn đã bị thay thế, hóa đơn không phải của công ty, hoặc mua trả tiền mặt nhưng số tiền lớn.
+- **So với đơn hàng:** hàng thừa, hàng thiếu, sai giá, đơn chưa có hóa đơn và hóa đơn chưa có đơn.
+- **Cộng theo tháng:** tiền bán ra, mua vào, thuế bán ra và thuế mua vào. Đây là số ước tính, không dùng để nộp tờ khai.
+
+Mọi con số do chương trình tính, không phải do AI ước lượng. Trợ lý không biết hóa đơn có bị hủy trên trang của cơ quan thuế hay không, và không quyết định khoản nào được khấu trừ. Phần đó, cùng với việc ký và nộp, cần kế toán chịu trách nhiệm hoặc chính bạn.
 
 ### Cần kết nối dịch vụ trước
 
@@ -121,10 +133,11 @@ Page Facebook có tài liệu riêng vì cần nhiều bước hơn. Claude có 
 
 - Tạo, sửa hay thay đổi ngân sách quảng cáo. Trợ lý chỉ xem và phân tích.
 - Tự đăng bài hoặc tự gửi thư mà không cần bạn duyệt.
+- Xuất hóa đơn, nộp tờ khai, trả tiền hoặc nhập số liệu vào phần mềm kế toán.
 - Gửi ảnh hay tệp trong tin nhắn và bài đăng trên Page.
 - Làm video.
 
-Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
+Phần kiểm tra hóa đơn mới được thử với hóa đơn và đơn hàng tự tạo, chưa thử với hóa đơn thật. Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
 
 ### Dữ liệu của bạn nằm ở đâu
 
@@ -196,6 +209,7 @@ File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi p
 - `/gmail`: đọc, soạn, gửi và sắp xếp thư
 - `/language`: học cách viết của bạn từ thư và tin nhắn cũ, hoặc từ câu trả lời của bạn. Bạn xem và xác nhận trước khi Trợ lý lưu
 - `/ads-csv`: phân tích file CSV trong `ads/`
+- `/accountant`: tính lại hóa đơn, so với đơn hàng và cộng tiền theo tháng
 - `/daily-report`: tạo hoặc mở báo cáo trong ngày
 - `/approval-queue`: xem hàng chờ và từ chối bản nháp không phù hợp; muốn duyệt thì dùng lệnh `approve`
 - `/kill-switch`: xem trạng thái hoặc bật công tắc dừng gửi; chỉ bạn mới tắt được

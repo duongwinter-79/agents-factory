@@ -30,6 +30,7 @@ Trước khi sửa chốt kiểm soát gửi (`factory/send_gate.py`), phần du
 | Hiểu biết về chủ | `factory/learning.py`, `factory/folders.py`, `factory/documents.py`, `factory/language.py` |
 | Thao tác trong dịch vụ thật | `factory/outward.py` là hook hỏi chủ, `factory/connections.py` lo việc kết nối |
 | Câu trả lời tự động của chủ | `factory/replies.py`, `factory/reply_edits.py`, `factory/routine.py` |
+| Đơn hàng và hóa đơn | `factory/tables.py` đọc và ghi bảng, `factory/invoices.py` đọc và tính lại hóa đơn, `factory/orders.py` đọc đơn và ghép với hóa đơn, `factory/accounting.py` viết kết quả. Mức thuế và ngưỡng tiền mặt nằm ở đầu `factory/invoices.py`, kèm ngày tra |
 | Page Facebook | `factory/meta.py` gọi Meta, `factory/page.py` lo kết nối, `factory/vault.py` giữ khóa, `factory/page_inbox.py` đọc tin, `factory/page_desk.py` là phần chủ xem và quyết định, `factory/page_send.py` là nơi duy nhất gửi lên Facebook |
 | Tin dán tay để thử (gửi giả lập) | `factory/facebook.py` |
 | Kiểm tra, duyệt và gửi | `factory/gates.py`, `factory/approval_queue.py`, `factory/owner_terminal.py`, `factory/send_gate.py`, `factory/promote.py` |

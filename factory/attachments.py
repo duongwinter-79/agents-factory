@@ -12,7 +12,8 @@ from factory.paths import INBOX
 MAX_BYTES = 30 * 1024 * 1024
 MAX_FILES = 10
 # What Claude can really read: through read-doc, or by itself.
-READABLE = frozenset({".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".csv", ".html", ".htm", ".png", ".jpg", ".jpeg", ".gif", ".webp"})
+READABLE = frozenset({".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".csv", ".html", ".htm", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".xml", ".zip"})
+INVOICES = frozenset({".xml", ".zip"})
 OLD_OFFICE = {".doc": ".docx", ".xls": ".xlsx", ".ppt": ".pptx", ".rtf": ".docx"}
 REF_RE = re.compile(r"(?P<place>[0-9a-f]{16})/(?P<name>[^/\\]+)")
 RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\.|$)", re.I)
@@ -36,7 +37,7 @@ def save(root: Path, name: str, data: bytes) -> dict:
     if kind in OLD_OFFICE:
         raise AttachmentError(f"Trợ lý chưa đọc được file {kind}. Hãy lưu lại thành {OLD_OFFICE[kind]} rồi gửi.")
     if kind not in READABLE:
-        raise AttachmentError(f"Trợ lý chưa đọc được file {kind or 'không có đuôi'}. Bạn gửi được Word, Excel, PowerPoint, PDF, ảnh và file chữ.")
+        raise AttachmentError(f"Trợ lý chưa đọc được file {kind or 'không có đuôi'}. Bạn gửi được Word, Excel, PowerPoint, PDF, ảnh, file chữ và hóa đơn điện tử (XML hoặc ZIP).")
     if not data:
         raise AttachmentError(f"File {name} đang trống.")
     if len(data) > MAX_BYTES:
@@ -68,8 +69,9 @@ def explain(files: list[str]) -> str:
         return ""
     lines = ["", "", "Chủ gửi kèm tài liệu:"]
     for one in files:
-        office = Path(one).suffix in {".docx", ".xlsx", ".pptx"}
-        lines.append(f"- {one}" + (f' (đọc bằng `.claude/run-factory read-doc "{one}"`)' if office else " (đọc bằng công cụ Read)"))
+        kind = Path(one).suffix
+        how = f'đọc bằng `.claude/run-factory read-doc "{one}"`' if kind in {".docx", ".xlsx", ".pptx"} else "đọc bằng công cụ Read"
+        lines.append(f"- {one} ({'hóa đơn điện tử, dùng skill `/accountant`' if kind in INVOICES else how})")
     return "\n".join(lines)
 
 

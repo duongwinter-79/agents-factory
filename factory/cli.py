@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from factory import assistant, connections, dashboard, mail_templates, outward, page_desk, tasks
+from factory import accounting, assistant, connections, dashboard, mail_templates, outward, page_desk, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -104,6 +104,11 @@ def _task(root: Path, args: argparse.Namespace) -> str:
     return "\n".join(f"{one['id']} [{one['state']}] {one['title']}" for one in found) or "Không có công việc nào chưa xong."
 
 
+def _accounting(root: Path, args: argparse.Namespace) -> str:
+    side = {"ban": "bán", "mua": "mua"}.get(args.side, "")
+    return accounting.check(root, args.task_id, args.company, args.paths, args.orders, args.invoice_table, side, args.column)
+
+
 def _assistant(root: Path, args: argparse.Namespace) -> int:
     if args.serve:
         dashboard.serve(root)
@@ -175,6 +180,15 @@ def main(argv: list[str] | None = None) -> int:
     task_state = task.add_parser("state", help="đổi trạng thái")
     task_state.add_argument("task_id")
     task_state.add_argument("state", choices=tasks.STORED_STATES)
+    accounting_ = sub.add_parser("accounting", help="Tính lại, kiểm tra và đối chiếu đơn hàng với hóa đơn; không nộp, không ký, không gửi").add_subparsers(dest="action", required=True)
+    books = accounting_.add_parser("check", help="kiểm tra hóa đơn, và so với đơn hàng nếu có")
+    books.add_argument("task_id", help="mã công việc sẽ chứa file kết quả")
+    books.add_argument("paths", nargs="*", help="file hóa đơn XML, file ZIP hoặc thư mục chứa chúng")
+    books.add_argument("--company", required=True, metavar="MST", help="mã số thuế công ty của chủ, để phân biệt bán ra và mua vào")
+    books.add_argument("--orders", action="append", default=[], metavar="FILE", help="bảng đơn hàng, dạng .xlsx hoặc .csv")
+    books.add_argument("--invoice-table", action="append", default=[], metavar="FILE", help="bảng hóa đơn, dùng khi không có file XML")
+    books.add_argument("--side", choices=["ban", "mua"], default="", help="bảng hóa đơn là hóa đơn bán ra hay mua vào")
+    books.add_argument("--column", action="append", default=[], metavar="TÊN=TIÊU ĐỀ", help="chỉ ra cột khi bảng dùng tiêu đề lạ, ví dụ qty=SL thực giao")
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
     sub.add_parser("record-action", help="Hook: ghi nhật ký thao tác thật vừa thực hiện")
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
@@ -270,9 +284,9 @@ def main(argv: list[str] | None = None) -> int:
         outward.record(factory.root, _hook_call())
         return 0
 
-    if args.cmd in {"task", "post"}:
+    if args.cmd in {"task", "post", "accounting"}:
         try:
-            print({"task": _task, "post": _post}[args.cmd](factory.root, args))
+            print({"task": _task, "post": _post, "accounting": _accounting}[args.cmd](factory.root, args))
         except (ValueError, OSError) as exc:
             print(said(exc))
             return 2
