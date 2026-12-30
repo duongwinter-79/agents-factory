@@ -504,7 +504,7 @@ class ServerTests(Base):
         self.assertEqual(len(december["items"][1]["missing"]), 2)
         with mock.patch.object(dashboard, "_show_folder") as opened:
             self.assertEqual(self.ask("/api/expenses/folder", {"id": one})[0], 200)
-            for bad in ("..", "", "chi-20251202-zzzz"):
+            for bad in ("..", "", "chi-20251202-zzzz", "chi-20251202-0000"):  # the last one only looks real
                 self.assertEqual(self.ask("/api/expenses/folder", {"id": bad})[0], 400)
         opened.assert_called_once_with(self.root / "expenses" / one)
         (self.root / "expenses" / one / "expense.json").write_text("{", encoding="utf-8")

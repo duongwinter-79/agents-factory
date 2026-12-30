@@ -92,11 +92,15 @@ class Recording(Customers):
         self.assertEqual((saved["history"], saved["samples"], saved["next"]), ([], [], None))
 
     def test_only_real_ids_reach_the_disk(self) -> None:
-        for bad in ("../state/profile", "khach-1", "", None, "khach-0a1b2c3d/../x"):
+        other = self.root / "state" / "other.json"  # a file that is there, so only the id can stop it
+        other.write_text("{}", encoding="utf-8")
+        self.add()
+        for bad in ("../state/other", "khach-1", "", None, "khach-0a1b2c3d/../x"):
             with self.assertRaises(CustomerError):
                 customers.load(self.root, bad)
             with self.assertRaises(CustomerError):
                 customers.remove(self.root, bad)
+        self.assertTrue(other.is_file())
 
 
 class Waiting(Customers):
