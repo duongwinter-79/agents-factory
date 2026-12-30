@@ -214,7 +214,7 @@ function line(key, saved, props, send) {
 
 /* ---- Documents that go with a message ---- */
 
-const READABLE = ".docx,.xlsx,.pptx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.gif,.webp";
+const READABLE = ".docx,.xlsx,.pptx,.pdf,.txt,.md,.csv,.html,.htm,.png,.jpg,.jpeg,.gif,.webp,.xml,.zip";
 
 async function take(key, files) {
   const bag = (bags[key] ||= []);

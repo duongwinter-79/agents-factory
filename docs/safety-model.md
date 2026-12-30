@@ -63,6 +63,14 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 - Nội dung những file được đọc sẽ được gửi đến Claude để xử lý.
 - Mỗi thông tin phải ghi rõ nguồn, và chỉ được đưa vào `knowledge/` sau khi bạn xác nhận.
 
+## Khi Trợ lý kiểm tra đơn hàng và hóa đơn
+
+- Lệnh `accounting check` chỉ đọc file bạn gửi kèm và file trong các thư mục bạn đã cho phép, rồi ghi một file Excel vào thư mục của việc đó. Lệnh chạy mà không hỏi, vì nó không gửi gì ra ngoài và không sửa file gốc.
+- File nén được đọc trong bộ nhớ, không giải nén ra máy. File XML có cấu trúc bất thường hoặc quá lớn thì bị từ chối và được nêu tên.
+- Mọi con số do chương trình tính. Tuy vậy, phần giải thích là do Claude viết, và bảng chép lại từ ảnh hay PDF có thể sai. Hãy so với file Excel và bản gốc trước khi dùng.
+- Chương trình không biết hóa đơn có bị hủy hay bị làm giả hay không. Trợ lý không ký, không nộp, không trả tiền và không xuất hóa đơn.
+- Khi hóa đơn hoặc thư đi kèm báo đổi số tài khoản nhận tiền, hãy gọi cho bên bán bằng số điện thoại bạn đã có từ trước. Đây là cách lừa đảo thường gặp.
+
 ## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
 
 Phần này gửi thật khi bạn đã kết nối Page theo `docs/facebook-page.md`. Khi chưa kết nối, mọi thứ chỉ chạy thử trên máy.

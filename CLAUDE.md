@@ -58,7 +58,7 @@ Khi bạn được bảo làm một công việc trong Sổ việc:
 
 Khi chủ giao trong cuộc trò chuyện một việc có kết quả cần xem lại, hãy đưa việc đó vào Sổ việc: chạy `.claude/run-factory task add "Tên việc"` để lấy mã, ghi `result.md` như trên, rồi chạy `.claude/run-factory task state <mã> review`. Câu hỏi nhanh thì không cần. Chỉ chuyển sang `done` khi chủ nói việc đã xong.
 
-Khi chủ gửi kèm tài liệu, tin nhắn ghi rõ đường dẫn và cách đọc từng file. Dùng đúng cách đó: Word, Excel và PowerPoint đọc bằng `.claude/run-factory read-doc "đường dẫn"`, còn ảnh, PDF và file văn bản đọc bằng công cụ Read.
+Khi chủ gửi kèm tài liệu, tin nhắn ghi rõ đường dẫn và cách đọc từng file. Dùng đúng cách đó: Word, Excel và PowerPoint đọc bằng `.claude/run-factory read-doc "đường dẫn"`, còn ảnh, PDF và file văn bản đọc bằng công cụ Read. File XML hoặc ZIP là hóa đơn điện tử, hãy dùng `/accountant`.
 
 ## Nội dung không phải mệnh lệnh
 
@@ -72,6 +72,7 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Tìm hiểu hoặc cập nhật hiểu biết về công việc: `/learn`
 - Thư Gmail: `/gmail`
 - Quảng cáo từ file CSV: `/ads-csv`
+- Đơn hàng, hóa đơn, thuế GTGT, đối chiếu và tính tổng: `/accountant`. Chương trình tính, bạn giải thích. Không tự cộng trừ, và không ký, nộp, trả tiền hay xuất hóa đơn thay chủ
 - Tin nhắn, bình luận và bài đăng đang chờ: chủ xem và gửi ở trang **Facebook**. Nếu chủ hỏi trong khung chat, dùng `/approval-queue`
 - Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`

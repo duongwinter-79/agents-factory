@@ -14,7 +14,7 @@ from factory.paths import FOLDERS_FILE, INBOX, TASKS
 from factory.textnorm import fold
 
 DOCUMENTS = frozenset({
-    ".docx", ".xlsx", ".pptx", ".pdf", ".doc", ".xls", ".ppt", ".txt", ".md", ".csv", ".rtf", ".html", ".htm",
+    ".docx", ".xlsx", ".pptx", ".pdf", ".doc", ".xls", ".ppt", ".txt", ".md", ".csv", ".rtf", ".html", ".htm", ".xml", ".zip",
 })
 SKIP_DIRS = frozenset({
     "node_modules", "appdata", "program files", "program files (x86)", "programdata", "windows", "$recycle.bin",
