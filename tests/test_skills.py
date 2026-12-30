@@ -22,6 +22,7 @@ SKILLS = {
     "gmail": "gmail",
     "learn": "learn",
     "accountant": "accountant",
+    "prepare": "prepare",
 }
 
 

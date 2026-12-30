@@ -72,6 +72,7 @@ Hãy đọc phần “Các bước cài đặt” và “Vấn đề cần xử 
 
 - `/setup`: làm tiếp các bước cài đặt còn thiếu
 - `/learn`: tìm hiểu công việc của bạn, hoặc cập nhật khi có thay đổi
+- `/prepare`: xem một loại việc cần chuẩn bị gì và còn thiếu gì
 - `/doctor`: kiểm tra máy, giống lệnh `doctor`
 - `/gmail`: đọc, soạn, gửi và sắp xếp thư, sau khi đã kết nối Gmail ở mục 2
 - `/language`: để Trợ lý viết giống bạn, học từ thư và tin nhắn cũ

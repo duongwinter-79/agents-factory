@@ -16,7 +16,7 @@ from tests.helpers import REPO_ROOT
 
 # Code in backticks, a command or a file keeps its name.
 ENGLISH = re.compile(r"kill switch|send gate|usage not read|\bnot read\b|token/usage|(?<![`\w/=\"'-])(?:production|development)\b(?![`\w=\"'-])", re.I)
-GUIDES = ("README.md", "ads/README.md", "connectors/README.md", "docs/external-service-setup.md", "docs/facebook-page.md", "docs/safety-model.md")
+GUIDES = ("README.md", "ads/README.md", "connectors/README.md", "docs/external-service-setup.md", "docs/facebook-page.md", "docs/safety-model.md", "jobs/README.md")
 
 
 def sentences(path) -> list[str]:
@@ -39,7 +39,7 @@ class OwnerReadsVietnamese(unittest.TestCase):
         self.assertIsNone(ENGLISH.search((REPO_ROOT / "factory" / "web" / "app.js").read_text(encoding="utf-8")))
 
     def test_no_english_terms_in_guides_and_skills(self) -> None:
-        paths = [*(REPO_ROOT / name for name in GUIDES), *(REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md")]
+        paths = [*(REPO_ROOT / name for name in GUIDES), *(REPO_ROOT / ".claude" / "skills").glob("*/SKILL.md"), *(REPO_ROOT / "jobs").glob("*.md")]
         for path in paths:
             for line in path.read_text(encoding="utf-8").splitlines():
                 self.assertIsNone(ENGLISH.search(line), f"{path.name}: {line}")

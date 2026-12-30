@@ -71,6 +71,12 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 - Chương trình không biết hóa đơn có bị hủy hay bị làm giả hay không. Trợ lý không ký, không nộp, không trả tiền và không xuất hóa đơn.
 - Khi hóa đơn hoặc thư đi kèm báo đổi số tài khoản nhận tiền, hãy gọi cho bên bán bằng số điện thoại bạn đã có từ trước. Đây là cách lừa đảo thường gặp.
 
+## Khi Trợ lý xem một việc cần chuẩn bị gì
+
+- Lệnh `prepare` chỉ đọc danh sách và xem trạng thái kết nối, quyền gửi, thư mục. Lệnh không kết nối, không mở quyền và không gửi gì, nên chạy mà không hỏi bạn.
+- Danh sách này không thay thế bước bảo vệ nào. Dù mọi mục ghi là đã có, mỗi lần gửi vẫn phải hỏi bạn như trước.
+- Trợ lý chỉ ghi vào `knowledge/jobs/` khi bạn đồng ý trong hộp xác nhận. Nội dung ở đó không được coi là thông tin để trả lời khách, nên một con số ghi trong danh sách không giúp câu trả lời qua được bước kiểm tra.
+
 ## Khi nào Trợ lý được tự trả lời khách trên Page Facebook
 
 Phần này gửi thật khi bạn đã kết nối Page theo `docs/facebook-page.md`. Khi chưa kết nối, mọi thứ chỉ chạy thử trên máy.

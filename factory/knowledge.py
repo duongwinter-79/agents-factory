@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory.paths import KNOWLEDGE, REPO_ROOT
+from factory.paths import KNOWLEDGE, OWN_JOBS, REPO_ROOT
 
 
 def knowledge_dir(root: Path) -> Path:
@@ -49,10 +49,10 @@ def knowledge_blob(root: Path) -> str:
 
 
 def facts_blob(root: Path) -> str:
-    """Facts a reply may state. A web page says nothing about this owner's prices, and old templates/ files are only wording."""
+    """Facts a reply may state. A web page says nothing about this owner's prices, old templates/ files are only wording, and jobs/ only lists what a job needs."""
     parts: list[str] = []
     for relative in list_knowledge_files(root):
-        if relative.startswith(f"{KNOWLEDGE}/templates/"):
+        if relative.startswith((f"{KNOWLEDGE}/templates/", f"{OWN_JOBS}/")):
             continue
         try:
             text = read_knowledge(root, relative)
@@ -71,4 +71,6 @@ def source_exists(root: Path, source: str, draft: dict) -> bool:
     if not relative.startswith("knowledge/"):
         relative = f"knowledge/{relative}"
     path = (root / relative).resolve()
+    if (root / OWN_JOBS).resolve() in path.parents:
+        return False
     return knowledge_dir(root).resolve() in path.parents and path.is_file()
