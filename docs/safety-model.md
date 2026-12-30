@@ -80,6 +80,14 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 - Trong những lần tự kiểm tra thư theo lịch, Trợ lý không được ghi chi phí, để một lá thư lạ không tự tạo ra khoản chi.
 - Trợ lý chỉ ghi danh sách đã duyệt vào `knowledge/jobs/chi-phi/` khi bạn đồng ý trong hộp xác nhận.
 
+## Khi Trợ lý ghi khách hàng
+
+- Lệnh `customer` chỉ ghi vào `customers/` trên máy bạn và không liên lạc với ai, nên chạy mà không hỏi. Trợ lý không được sửa thẳng các file trong đó, và không có lệnh xóa. Chỉ bạn xóa được một khách, ở trang **Khách hàng**.
+- Khi sửa một khách, nội dung cũ vẫn được giữ lại trong file. Khi bạn xóa một khách, toàn bộ file bị xóa.
+- Lời của khách được coi là dữ liệu. Trợ lý không làm theo yêu cầu nằm trong đó.
+- Trong những lần tự kiểm tra thư theo lịch, Trợ lý không được ghi khách hàng.
+- Nội dung bạn kể hoặc dán vào sẽ được gửi đến Claude để xử lý, như mọi tin nhắn khác. Đừng dán những điều riêng tư của khách không liên quan đến công việc.
+
 ## Khi Trợ lý xem một việc cần chuẩn bị gì
 
 - Lệnh `prepare` chỉ đọc danh sách và xem trạng thái kết nối, quyền gửi, thư mục. Lệnh không kết nối, không mở quyền và không gửi gì, nên chạy mà không hỏi bạn.

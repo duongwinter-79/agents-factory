@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from factory import accounting, assistant, connections, dashboard, expenses, mail_templates, outward, page_desk, prepare, tasks
+from factory import accounting, assistant, connections, customers, dashboard, expenses, mail_templates, outward, page_desk, prepare, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -123,6 +123,21 @@ def _expense(root: Path, args: argparse.Namespace) -> str:
     return expenses.show(root, args.expense_id)
 
 
+def _customer(root: Path, args: argparse.Namespace) -> str:
+    if args.action in {"add", "change"}:
+        given = {name: getattr(args, name) for name in ("name", "company", "country", "language", "stage", "reach", "remember", "next_", "next_what")}
+        if args.action == "add":
+            return customers.add(root, again=args.again, **given)
+        return customers.change(root, args.customer_id, forget=args.forget, no_next=args.no_next, **given)
+    if args.action == "note":
+        return customers.note(root, args.customer_id, day=args.date, kind=args.kind, channel=args.channel, text=args.text, next_=args.next_, next_what=args.next_what)
+    if args.action == "sample":
+        return customers.sample(root, args.customer_id, args.sample, what=args.what, sent=args.sent, by=args.by, code=args.code, arrived=args.arrived, opinion=args.opinion)
+    if args.action == "list":
+        return customers.listing(root, args.find, args.waiting)
+    return customers.show(root, args.customer_id)
+
+
 def _prepare(root: Path, args: argparse.Namespace) -> str:
     return prepare.report(root, args.job) if args.job else prepare.listing(root)
 
@@ -231,6 +246,38 @@ def main(argv: list[str] | None = None) -> int:
     paper.add_argument("--task", required=True, metavar="MÃ", help="mã công việc sẽ chứa file Word")
     for option, note in (("--company", "tên công ty"), ("--address", "địa chỉ công ty"), ("--person", "người đề nghị hoặc người nhận tiền"), ("--part", "bộ phận")):
         paper.add_argument(option, default="", help=note + "; bỏ trống thì để chỗ cho người ký điền")
+    customer = sub.add_parser("customer", help="Ghi khách hàng, những lần trao đổi, mẫu đã gửi và ngày hẹn; không gửi gì cho khách").add_subparsers(dest="action", required=True)
+    for name, about, needed in (("add", "ghi một khách mới", True), ("change", "bổ sung hoặc sửa điều đã ghi", False)):
+        one = customer.add_parser(name, help=about)
+        if not needed:
+            one.add_argument("customer_id")
+        one.add_argument("--name", required=needed, default="", help="tên khách")
+        for option, note in (("--company", "công ty của khách"), ("--country", "quốc gia hoặc nơi ở"), ("--language", "ngôn ngữ dùng để nhắn, ví dụ tiếng Anh")):
+            one.add_argument(option, default="", help=note)
+        one.add_argument("--stage", default="", choices=list(customers.STAGES), help="tình trạng")
+        one.add_argument("--reach", action="append", default=[], metavar="KÊNH=ĐỊA CHỈ", help="cách liên lạc, ví dụ whatsapp=+49151…")
+        one.add_argument("--remember", action="append", default=[], metavar="ĐIỀU", help="điều cần nhớ, như thói quen hoặc yêu cầu của khách")
+    one.add_argument("--forget", action="append", default=[], metavar="MÃ", help="bỏ một điều cần nhớ")
+    one.add_argument("--no-next", action="store_true", help="bỏ ngày hẹn")
+    customer.choices["add"].add_argument("--again", action="store_true", help="vẫn ghi dù giống một khách đã có")
+    spoke = customer.add_parser("note", help="ghi một lần trao đổi đã diễn ra")
+    spoke.add_argument("customer_id")
+    spoke.add_argument("--date", required=True, help="ngày trao đổi, dạng 2026-12-28")
+    spoke.add_argument("--kind", required=True, choices=list(customers.KINDS), help="khách nhắn, mình nhắn, hoặc ghi chú")
+    spoke.add_argument("--channel", required=True, choices=list(customers.CHANNELS), help="trao đổi ở đâu")
+    spoke.add_argument("--text", required=True, help="nội dung chính")
+    for name in ("add", "change", "note"):
+        customer.choices[name].add_argument("--next", dest="next_", default="", metavar="NGÀY", help="ngày cần liên lạc lại")
+        customer.choices[name].add_argument("--next-what", default="", metavar="VIỆC", help="việc cần làm vào ngày đó")
+    sent = customer.add_parser("sample", help="ghi mẫu đã gửi, hoặc bổ sung ngày nhận và ý kiến của khách")
+    sent.add_argument("customer_id")
+    sent.add_argument("sample", nargs="?", default="", help="mã mẫu, khi bổ sung cho mẫu đã ghi")
+    for option, note in (("--what", "mẫu gì, bao nhiêu"), ("--sent", "ngày gửi"), ("--by", "gửi qua đâu"), ("--code", "mã vận đơn"), ("--arrived", "ngày khách nhận"), ("--opinion", "ý kiến của khách")):
+        sent.add_argument(option, default="", help=note)
+    customer.add_parser("show", help="xem một khách").add_argument("customer_id")
+    everyone = customer.add_parser("list", help="danh sách khách và ai đang chờ")
+    everyone.add_argument("--find", default="", help="tìm theo tên, công ty, quốc gia hoặc địa chỉ liên lạc")
+    everyone.add_argument("--waiting", action="store_true", help="chỉ những khách cần để ý")
     ready = sub.add_parser("prepare", help="Xem một loại việc cần kết nối, công cụ, tài liệu và thông tin gì; chỉ xem, không thay đổi gì")
     ready.add_argument("job", nargs="?", default="", metavar="MÃ", help="mã loại việc; bỏ trống để xem danh sách")
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
@@ -328,9 +375,9 @@ def main(argv: list[str] | None = None) -> int:
         outward.record(factory.root, _hook_call())
         return 0
 
-    if args.cmd in {"task", "post", "accounting", "prepare", "expense"}:
+    if args.cmd in {"task", "post", "accounting", "prepare", "expense", "customer"}:
         try:
-            print({"task": _task, "post": _post, "accounting": _accounting, "prepare": _prepare, "expense": _expense}[args.cmd](factory.root, args))
+            print({"task": _task, "post": _post, "accounting": _accounting, "prepare": _prepare, "expense": _expense, "customer": _customer}[args.cmd](factory.root, args))
         except (ValueError, OSError) as exc:
             print(said(exc))
             return 2

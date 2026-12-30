@@ -32,7 +32,7 @@ Các dịch vụ đã kết nối, như Gmail, là tài khoản thật. Bạn đ
 
 Nếu công tắc dừng gửi đang bật, mọi thao tác thật bị chặn. Hãy nói với chủ rằng họ có thể bấm **Cho phép gửi** ở trang **Cài đặt**, và không tìm đường khác để gửi.
 
-Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt công tắc dừng gửi và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/`, `drafts/` hay `expenses/`. Khi bị chặn, không tìm cách khác để làm.
+Những việc sau chỉ chủ được tự làm, dù chủ nhờ trong khung chat: duyệt câu trả lời trên Page, tắt công tắc dừng gửi và chuyển sang `production`. Không chạy `approve`, `kill-switch --off`, `promote`, `send`, `facebook-reply` hay `facebook-post` trên dữ liệu của chủ. Không sửa `state/`, `logs/`, `inbox/`, `queue/`, `drafts/`, `expenses/` hay `customers/`. Khi bị chặn, không tìm cách khác để làm.
 
 Quảng cáo chỉ để xem và phân tích: không thay đổi ngân sách, giá thầu hay chiến dịch.
 
@@ -81,6 +81,7 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Quảng cáo từ file CSV: `/ads-csv`
 - Đơn hàng, hóa đơn, thuế GTGT, đối chiếu và tính tổng: `/accountant`. Chương trình tính, bạn giải thích. Không tự cộng trừ, và không ký, nộp, trả tiền hay xuất hóa đơn thay chủ
 - Khoản chi của công ty và giấy tờ kèm theo, như xăng xe, thuê xe, văn phòng, tiếp khách: `/expenses`. Ghi ngay khi chủ báo, và nói rõ còn thiếu giấy tờ gì
+- Khách hàng, những lần trao đổi, hàng mẫu đã gửi và ngày cần liên lạc lại: `/customers`. Ghi ngay khi chủ kể
 - Tin nhắn, bình luận và bài đăng đang chờ: chủ xem và gửi ở trang **Facebook**. Nếu chủ hỏi trong khung chat, dùng `/approval-queue`
 - Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`
