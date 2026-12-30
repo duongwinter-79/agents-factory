@@ -109,7 +109,7 @@ Mọi con số do chương trình tính, không phải do AI ước lượng. Tr
 
 ### Trợ lý lo giấy tờ chi phí ra sao
 
-Mỗi khi chi tiền cho công ty, bạn chỉ cần nhắn một câu, ví dụ “Hôm nay đổ xăng 1.200.000đ, trả tiền mặt”, kèm hóa đơn nếu có. Trợ lý ghi lại, lưu bản sao của hóa đơn và cho biết còn thiếu gì.
+Mỗi khi chi tiền cho công ty, bạn chỉ cần nhắn một câu, ví dụ “Hôm nay đổ xăng 1.200.000đ, trả tiền mặt”, kèm hóa đơn nếu có. Trợ lý ghi lại, lưu bản sao của hóa đơn và cho biết còn thiếu gì. Trang **Chi phí** trong Sổ việc cho xem từng tháng: tổng tiền, chi vào việc gì và khoản nào còn thiếu giấy tờ.
 
 - **Các loại có sẵn:** xăng dầu, phí cầu đường (VETC, ePass), sửa xe, thuê xe, văn phòng, tiếp khách, công tác, rút tiền mặt và chi phí khác.
 - **Nhắc những điều dễ sai:** khoản tiền lớn trả bằng tiền mặt, hóa đơn không ghi tên công ty, số tiền không khớp, hoặc một hóa đơn dùng cho hai khoản.
@@ -120,7 +120,7 @@ Mỗi khi chi tiền cho công ty, bạn chỉ cần nhắn một câu, ví dụ
 
 Sau khi nói chuyện với khách, bạn chỉ cần kể một câu, ví dụ “Chị Anna bên Đức vừa xin 2 gói mẫu qua WhatsApp”. Bạn cũng có thể dán đoạn trò chuyện hoặc gửi ảnh chụp màn hình.
 
-- **Mỗi khách một trang:** cách liên lạc, ngôn ngữ, điều cần nhớ, những lần trao đổi và những mẫu đã gửi.
+- **Mỗi khách một trang**, mở từ mục **Khách hàng** trong Sổ việc: cách liên lạc, ngôn ngữ, điều cần nhớ, những lần trao đổi và những mẫu đã gửi.
 - **Nhắc đúng lúc:** đến ngày hẹn, khách nhắn mà chưa thấy trả lời, mẫu gửi đã lâu mà chưa có tin, hoặc lâu chưa liên lạc.
 - **Phần của bạn:** nhắn cho khách và quyết định có liên lạc hay không. Trợ lý không đọc được WhatsApp, Telegram hay Zalo, nên chỉ biết những gì bạn kể.
 
@@ -183,7 +183,7 @@ Page Facebook có tài liệu riêng vì cần nhiều bước hơn. Claude có 
 - Gửi ảnh hay tệp trong tin nhắn và bài đăng trên Page.
 - Làm video.
 
-Phần kiểm tra hóa đơn và phần chi phí mới được thử với hóa đơn tự tạo, chưa thử với hóa đơn thật. Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
+Phần kiểm tra hóa đơn và phần chi phí mới được thử với hóa đơn tự tạo, chưa thử với hóa đơn thật. Phần khách hàng và tin nhắn mới được thử với khách tưởng tượng, và lời dịch chưa được người bản ngữ kiểm tra. Phần Page Facebook mới được thử với một Facebook giả lập, chưa thử với Page thật. Kết nối quảng cáo Meta cũng chưa được thử với tài khoản thật. Ngoài ra, Meta có thể yêu cầu xét duyệt ứng dụng trước khi bạn trả lời được khách.
 
 ### Dữ liệu của bạn nằm ở đâu
 
