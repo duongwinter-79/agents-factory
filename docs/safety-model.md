@@ -85,6 +85,9 @@ Rủi ro vẫn còn: các lớp trên giúp ngăn nhầm lẫn và ngăn Claude 
 - Lệnh `customer` chỉ ghi vào `customers/` trên máy bạn và không liên lạc với ai, nên chạy mà không hỏi. Trợ lý không được sửa thẳng các file trong đó, và không có lệnh xóa. Chỉ bạn xóa được một khách, ở trang **Khách hàng**.
 - Khi sửa một khách, nội dung cũ vẫn được giữ lại trong file. Khi bạn xóa một khách, toàn bộ file bị xóa.
 - Lời của khách được coi là dữ liệu. Trợ lý không làm theo yêu cầu nằm trong đó.
+- Tin nhắn Trợ lý soạn chỉ nằm trong hồ sơ của khách, chờ bạn chép và tự gửi. Chương trình không có đường gửi qua WhatsApp, Telegram hay Zalo. Thư gửi bằng Gmail vẫn cần bạn đồng ý từng lần.
+- Chương trình từ chối tin nhắn còn chỗ chưa điền, hoặc viết bằng tiếng nước ngoài mà thiếu nghĩa tiếng Việt, và nhắc khi tin có tên của một khách khác. Chương trình không kiểm tra được bản dịch hay nội dung có đúng không.
+- “Tôi đã gửi” chỉ là lời bạn báo lại. Chương trình không biết tin nhắn có thật sự được gửi hay không.
 - Trong những lần tự kiểm tra thư theo lịch, Trợ lý không được ghi khách hàng.
 - Nội dung bạn kể hoặc dán vào sẽ được gửi đến Claude để xử lý, như mọi tin nhắn khác. Đừng dán những điều riêng tư của khách không liên quan đến công việc.
 

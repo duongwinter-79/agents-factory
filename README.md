@@ -92,6 +92,7 @@ Có hai nhóm quy trình. Nhóm đầu dùng được ngay khi cài xong và đ�
 | Kiểm tra đơn hàng và hóa đơn | Trợ lý làm phần tính toán của kế toán: tính lại từng hóa đơn, so với đơn hàng, cộng tiền và thuế theo tháng, rồi ghi kết quả kèm một file Excel | Gửi hóa đơn (XML hoặc ZIP) và bảng đơn hàng, xem những chỗ cần hỏi lại. Ký, nộp thuế, trả tiền và xuất hóa đơn vẫn do người làm |
 | Ghi chi phí và giữ giấy tờ | Trợ lý ghi từng khoản chi, lưu hóa đơn kèm theo, cho biết còn thiếu giấy tờ gì, soạn giấy đề nghị thanh toán và phiếu chi, rồi cộng theo tháng kèm một file Excel | Báo ngay khi vừa chi, gửi hóa đơn, ký giấy tờ và trả tiền |
 | Theo dõi khách hàng | Trợ lý ghi khách là ai, thích gì, đã trao đổi gì, đã gửi mẫu nào, và cho biết ai đang chờ bạn | Kể lại hoặc dán đoạn trò chuyện, rồi chọn ngày liên lạc lại |
+| Soạn tin nhắn cho khách | Trợ lý viết sẵn tin nhắn bằng ngôn ngữ của khách, kèm nghĩa tiếng Việt, dựa trên những gì đã trao đổi | Đọc, sửa, bấm **Chép** rồi tự gửi qua WhatsApp, Telegram hoặc Zalo. Email gửi được bằng Gmail sau khi bạn đồng ý |
 | Báo cáo ngày và nhật ký | Trợ lý tổng hợp việc đã làm, việc đang chờ và mức sử dụng | Gõ `/daily-report`, hoặc mở trang **Nhật ký** |
 | Dừng gửi | Mọi thao tác gửi và thay đổi trong các dịch vụ bị chặn ngay | Bấm **Dừng gửi** ở trang **Cài đặt** |
 
@@ -123,6 +124,14 @@ Sau khi nói chuyện với khách, bạn chỉ cần kể một câu, ví dụ 
 - **Nhắc đúng lúc:** đến ngày hẹn, khách nhắn mà chưa thấy trả lời, mẫu gửi đã lâu mà chưa có tin, hoặc lâu chưa liên lạc.
 - **Phần của bạn:** nhắn cho khách và quyết định có liên lạc hay không. Trợ lý không đọc được WhatsApp, Telegram hay Zalo, nên chỉ biết những gì bạn kể.
 
+### Trợ lý soạn tin nhắn cho khách ra sao
+
+Bạn nhờ khi cần, ví dụ “Soạn tin hỏi chị Anna xem mẫu thế nào”. Tin nhắn hiện ở trang **Khách hàng**, có cả lời gửi khách và nghĩa tiếng Việt.
+
+- **Có gợi ý sẵn cho chín trường hợp:** nhắn lần đầu, trả lời xin mẫu, báo đã gửi mẫu, hỏi ý kiến về mẫu, báo giá, nhắn lại sau thời gian im lặng, báo tình hình đơn hàng, nhắc thanh toán và nhận lỗi. Bạn đổi được theo cách của mình.
+- **Không bịa:** giá, ngày giao và cam kết phải do bạn cho biết. Tin nhắn còn chỗ trống sẽ không được đưa ra.
+- **Phần của bạn:** đọc lại, tự gửi, rồi bấm **Tôi đã gửi** để lưu vào lịch sử của khách.
+
 ### Cần kết nối dịch vụ trước
 
 | Quy trình | Cần kết nối | Phần của bạn |
@@ -151,6 +160,7 @@ Trợ lý không bắt bạn theo một quy trình cố định. Với mỗi lo�
 | Số liệu quảng cáo | File CSV từ Ads Manager, hoặc kết nối quảng cáo Meta | Mục tiêu và số tiền dự định chi |
 | Đơn hàng và hóa đơn | Mã số thuế công ty, hóa đơn XML hoặc ZIP | Bảng đơn hàng, thư mục hóa đơn, người kế toán chịu trách nhiệm |
 | Theo dõi khách hàng | Khách là ai, liên lạc bằng cách nào, nói ngôn ngữ gì | Thói quen của khách, đoạn trò chuyện cũ, kết nối Gmail |
+| Tin nhắn cho khách | Gửi cho ai, nói điều gì | Tin gần nhất của khách, giá và điều kiện đã quyết định, kết nối Gmail |
 | Chi phí và giấy tờ kèm theo | Ngày, số tiền, nội dung, nơi nhận và cách trả, kèm hóa đơn | Tên, địa chỉ và mã số thuế công ty, người phụ trách kế toán, mẫu giấy tờ đang dùng |
 
 Danh sách đầy đủ nằm trong `jobs/`. Gõ `/prepare` ở trang **Trò chuyện** để hỏi một việc cần chuẩn bị gì. Khi làm việc thật mà thấy còn thiếu một mục, Trợ lý đề nghị bổ sung, và chỉ ghi vào danh sách riêng của bạn (`knowledge/jobs/`) khi bạn đồng ý.
@@ -169,6 +179,7 @@ Page Facebook có tài liệu riêng vì cần nhiều bước hơn. Claude có 
 - Tạo, sửa hay thay đổi ngân sách quảng cáo. Trợ lý chỉ xem và phân tích.
 - Tự đăng bài hoặc tự gửi thư mà không cần bạn duyệt.
 - Xuất hóa đơn, nộp tờ khai, trả tiền hoặc nhập số liệu vào phần mềm kế toán.
+- Đọc hoặc gửi tin trên WhatsApp, Telegram và Zalo. Trợ lý chỉ soạn sẵn để bạn gửi.
 - Gửi ảnh hay tệp trong tin nhắn và bài đăng trên Page.
 - Làm video.
 

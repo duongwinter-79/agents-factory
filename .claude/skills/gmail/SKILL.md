@@ -28,7 +28,7 @@ Mẫu thư do chủ tự viết ở trang **Trả lời**. Bạn không viết m
 
 ## Soạn và gửi
 
-1. Đọc cả chuỗi thư trước khi trả lời. Dùng hiểu biết trong `knowledge/work/`. Viết theo cách chủ viết cho nhóm người đó trong `knowledge/work/voice.md`, và theo `language/style.json`, `language/corrections.jsonl` nếu có. Nếu cả hai còn trống, có thể đề nghị chủ dùng `/language` để Trợ lý học từ thư đã gửi. Thiếu giá, ngày hay cam kết nào thì hỏi, không điền đại.
+1. Đọc cả chuỗi thư trước khi trả lời. Dùng hiểu biết trong `knowledge/work/`. Viết theo cách chủ viết cho nhóm người đó trong `knowledge/work/voice.md`, và theo `language/style.json`, `language/corrections.jsonl` nếu có. Nếu cả hai còn trống, có thể đề nghị chủ dùng `/language` để Trợ lý học từ thư đã gửi. Viết bằng ngôn ngữ người nhận đang dùng, và nếu đó không phải tiếng Việt thì kèm nghĩa tiếng Việt cho chủ. Thiếu giá, ngày hay cam kết nào thì hỏi, không điền đại.
 2. Cho chủ xem đầy đủ: người nhận, người nhận cc nếu có, tiêu đề và toàn bộ nội dung.
 3. Chủ sửa thì hiện lại bản mới. Chủ đồng ý thì gửi đúng bản đó, bằng công cụ trả lời nếu là thư trả lời. Claude Code hỏi lại một lần nữa trước khi gửi.
 4. Báo lại đã gửi cho ai. Nếu công cụ báo lỗi hoặc không rõ kết quả, tìm trong `in:sent` trước khi thử lại, để không gửi hai lần.

@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from factory import accounting, assistant, connections, customers, dashboard, expenses, mail_templates, outward, page_desk, prepare, tasks
+from factory import accounting, assistant, connections, customers, dashboard, expenses, mail_templates, messages, outward, page_desk, prepare, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -133,6 +133,12 @@ def _customer(root: Path, args: argparse.Namespace) -> str:
         return customers.note(root, args.customer_id, day=args.date, kind=args.kind, channel=args.channel, text=args.text, next_=args.next_, next_what=args.next_what)
     if args.action == "sample":
         return customers.sample(root, args.customer_id, args.sample, what=args.what, sent=args.sent, by=args.by, code=args.code, arrived=args.arrived, opinion=args.opinion)
+    if args.action == "draft":
+        return messages.suggest(root, args.customer_id, args.task, args.channel, args.purpose)
+    if args.action == "sent":
+        return messages.sent(root, args.customer_id, args.draft_id, next_=args.next_, next_what=args.next_what)
+    if args.action == "drop":
+        return messages.drop(root, args.customer_id, args.draft_id)
     if args.action == "list":
         return customers.listing(root, args.find, args.waiting)
     return customers.show(root, args.customer_id)
@@ -266,7 +272,16 @@ def main(argv: list[str] | None = None) -> int:
     spoke.add_argument("--kind", required=True, choices=list(customers.KINDS), help="khách nhắn, mình nhắn, hoặc ghi chú")
     spoke.add_argument("--channel", required=True, choices=list(customers.CHANNELS), help="trao đổi ở đâu")
     spoke.add_argument("--text", required=True, help="nội dung chính")
-    for name in ("add", "change", "note"):
+    draft = customer.add_parser("draft", help=f"đưa tin nhắn trong {messages.FILE} của một việc ra cho chủ xem; không gửi")
+    draft.add_argument("customer_id")
+    draft.add_argument("--task", required=True, metavar="MÃ", help=f"mã công việc chứa file {messages.FILE}")
+    draft.add_argument("--channel", required=True, choices=list(customers.CHANNELS), help="chủ sẽ gửi qua đâu")
+    draft.add_argument("--purpose", required=True, help="tin nhắn này để làm gì, viết ngắn")
+    for name, about in (("sent", "ghi rằng chủ đã tự gửi một tin nhắn"), ("drop", "bỏ một tin nhắn chủ không dùng")):
+        one = customer.add_parser(name, help=about)
+        one.add_argument("customer_id")
+        one.add_argument("draft_id")
+    for name in ("add", "change", "note", "sent"):
         customer.choices[name].add_argument("--next", dest="next_", default="", metavar="NGÀY", help="ngày cần liên lạc lại")
         customer.choices[name].add_argument("--next-what", default="", metavar="VIỆC", help="việc cần làm vào ngày đó")
     sent = customer.add_parser("sample", help="ghi mẫu đã gửi, hoặc bổ sung ngày nhận và ý kiến của khách")

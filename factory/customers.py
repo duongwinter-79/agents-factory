@@ -92,7 +92,7 @@ def _past(text: str, today: date) -> str:
     return found.isoformat()
 
 
-def _next(day: str, what: str, today: date) -> dict:
+def next_date(day: str, what: str, today: date) -> dict:
     found = _day(day)
     if found < today:
         raise CustomerError(f"Ngày hẹn {found:%d/%m/%Y} đã qua.")
@@ -131,7 +131,7 @@ def _facts(given: list[str]) -> list[dict]:
 def add(root: Path, *, name: str, company: str = "", country: str = "", language: str = "", stage: str = "", reach: list[str], remember: list[str], next_: str = "", next_what: str = "", again: bool = False, today: date | None = None) -> str:
     today = today or now().date()
     one = {"id": f"khach-{secrets.token_hex(4)}", "name": words(name, "tên khách"), "company": one_line(company), "country": one_line(country), "language": one_line(language), "stage": stage or "moi",
-           "reach": _reach(reach), "facts": _facts(remember), "next": _next(next_, next_what, today) if next_ else None, "history": [], "samples": [], "drafts": [], "changes": [], "created": isoformat()}
+           "reach": _reach(reach), "facts": _facts(remember), "next": next_date(next_, next_what, today) if next_ else None, "history": [], "samples": [], "drafts": [], "changes": [], "created": isoformat()}
     if not again and (old := next((other for other in load_all(root)[0] if _same(one, other)), None)):
         raise CustomerError(f"Có vẻ khách này đã được ghi: {old['id']}, {_who(old)}. Để bổ sung, dùng `customer change {old['id']}`. Nếu đây là hai người khác nhau, thêm --again.")
     save(root, one)
@@ -144,7 +144,7 @@ def change(root: Path, customer_id: str, *, reach: list[str], remember: list[str
     if reach:
         new["reach"] = {**one["reach"], **_reach(reach)}
     if next_ or no_next:
-        new["next"] = _next(next_, next_what, today) if next_ else None
+        new["next"] = next_date(next_, next_what, today) if next_ else None
     if unknown := [text for text in forget if text not in {fact["id"] for fact in one["facts"]}]:
         raise CustomerError(f"Khách này không có điều cần nhớ mang mã {unknown[0]}.")
     if remember or forget:
@@ -160,7 +160,7 @@ def change(root: Path, customer_id: str, *, reach: list[str], remember: list[str
 def note(root: Path, customer_id: str, *, day: str, kind: str, channel: str, text: str, next_: str = "", next_what: str = "", today: date | None = None) -> str:
     today, one = today or now().date(), load(root, customer_id)
     if next_:
-        one["next"] = _next(next_, next_what, today)
+        one["next"] = next_date(next_, next_what, today)
     log(one, _past(day, today), kind, channel, words(text, "nội dung đã trao đổi"))
     save(root, one)
     return show(root, customer_id, today)
@@ -194,7 +194,7 @@ def sample(root: Path, customer_id: str, sample_id: str = "", *, what: str = "",
 def follow_up(root: Path, customer_id: object, day: str, what: str, today: date | None = None) -> None:
     """From the owner's page. No day means there is nothing left to do."""
     one = load(root, customer_id)
-    one["next"] = _next(day, what, today or now().date()) if day else None
+    one["next"] = next_date(day, what, today or now().date()) if day else None
     save(root, one)
 
 
@@ -252,6 +252,8 @@ def show(root: Path, customer_id: str, today: date | None = None) -> str:
         for item in one["samples"]:
             parts = [f"gửi {_vn(item['sent'])}", item["by"], item["code"] and f"mã vận đơn {item['code']}", f"nhận {_vn(item['arrived'])}" if item["arrived"] else "chưa biết đã nhận chưa", f"ý kiến: {item['opinion']}" if item["opinion"] else "chưa có ý kiến"]
             lines.append(f"- [{item['id']}] {_plain(item['what'])}: {_plain(', '.join(part for part in parts if part))}")
+    if one["drafts"]:
+        lines += ["", "## Tin nhắn đã soạn, chủ chưa gửi", "", *(f"- [{item['id']}] {_plain(item['purpose'])} ({CHANNELS[item['channel']]}): {_plain(' '.join(item['text'].split()))}" for item in one["drafts"])]
     if one["history"]:
         lines += ["", "## Đã trao đổi", "", *(f"- {_vn(item['date'])}, {KINDS[item['kind']]} ({CHANNELS[item['channel']]}): {_plain(' '.join(item['text'].split()))}" for item in one["history"][-30:])]
         if len(one["history"]) > 30:

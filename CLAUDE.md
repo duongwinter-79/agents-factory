@@ -82,6 +82,7 @@ Không hỏi, không đọc và không ghi lại mật khẩu, mã đăng nhập
 - Đơn hàng, hóa đơn, thuế GTGT, đối chiếu và tính tổng: `/accountant`. Chương trình tính, bạn giải thích. Không tự cộng trừ, và không ký, nộp, trả tiền hay xuất hóa đơn thay chủ
 - Khoản chi của công ty và giấy tờ kèm theo, như xăng xe, thuê xe, văn phòng, tiếp khách: `/expenses`. Ghi ngay khi chủ báo, và nói rõ còn thiếu giấy tờ gì
 - Khách hàng, những lần trao đổi, hàng mẫu đã gửi và ngày cần liên lạc lại: `/customers`. Ghi ngay khi chủ kể
+- Soạn hoặc gợi ý tin nhắn cho một khách, bằng ngôn ngữ của khách: `/messages`. Chủ tự gửi
 - Tin nhắn, bình luận và bài đăng đang chờ: chủ xem và gửi ở trang **Facebook**. Nếu chủ hỏi trong khung chat, dùng `/approval-queue`
 - Viết giống chủ, học từ thư và tin nhắn cũ, hoặc chỉnh giọng văn: `/language`
 - Báo cáo trong ngày: `/daily-report`

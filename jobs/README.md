@@ -4,7 +4,7 @@ Mỗi file ở đây là danh sách chuẩn bị cho một loại việc: cần 
 
 Danh sách riêng của bạn nằm trong `knowledge/jobs/` trên máy, không được đưa lên git. File trùng tên với file ở đây thì được đọc tiếp theo sau file đó. File có tên mới là một loại việc mới. Trợ lý đề xuất, còn bạn đồng ý thì mới được ghi.
 
-Riêng `chi-phi/` chứa danh sách giấy tờ của từng loại chi phí, theo mẫu ở cuối trang này.
+Riêng `chi-phi/` chứa danh sách giấy tờ của từng loại chi phí, và `tin-nhan/` chứa gợi ý cho từng loại tin nhắn. Mẫu của cả hai nằm ở cuối trang này.
 
 ## Mẫu
 
@@ -43,3 +43,7 @@ Mỗi loại chi phí có một file, ví dụ `chi-phi/xang-dau.md`. Danh sách
 - Chương trình tự thêm phiếu chi hoặc chứng từ ngân hàng, tùy cách trả tiền. Đừng ghi lại hai mục này, trừ loại có dòng `Cộng vào chi phí: không`.
 - `Tra cứu:` là ngày danh sách dùng chung được tra lại. Hãy đổi ngày này mỗi khi đổi nội dung, vì Trợ lý dựa vào đó để hỏi lại chủ một lần.
 - `Duyệt:` và `Theo bản tra cứu:` chỉ có trong danh sách của chủ.
+
+## Gợi ý trong `tin-nhan/`
+
+Mỗi trường hợp có một file, ví dụ `tin-nhan/hoi-y-kien-mau.md`, gồm dòng `Dùng khi:`, phần `## Nên có` và phần `## Nên tránh`. Hãy ghi điều nên nói, đừng viết lời mẫu dùng chung, vì mỗi chủ có cách nói riêng. Gợi ý của chủ nằm trong `knowledge/jobs/tin-nhan/` và **thay thế** file cùng tên.
