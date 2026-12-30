@@ -120,6 +120,20 @@ Mọi con số do chương trình tính, không phải do AI ước lượng. Tr
 
 Trợ lý chỉ gửi được khi bạn đã bấm **Cho phép gửi** ở trang **Cài đặt**.
 
+### Mỗi loại việc cần chuẩn bị gì
+
+Trợ lý không bắt bạn theo một quy trình cố định. Với mỗi loại việc, nó chỉ có một danh sách những thứ cần có, và tự xem còn thiếu gì trước khi làm. Nếu thiếu, nó vẫn làm phần làm được, rồi nói rõ bạn cần bổ sung gì và làm ở đâu.
+
+| Loại việc | Cần có | Có thì tốt |
+|---|---|---|
+| Thư Gmail | Kết nối Gmail | Cho phép gửi, cách xưng hô, mẫu thư |
+| Tin nhắn và bình luận trên Page | Kết nối Page Facebook, cho phép gửi | Câu trả lời bạn viết sẵn, giá và chính sách đúng |
+| Bài đăng trên Page | Nội dung, người đọc và mục đích của bài | Kết nối Page Facebook, bài mẫu |
+| Số liệu quảng cáo | File CSV từ Ads Manager, hoặc kết nối quảng cáo Meta | Mục tiêu và số tiền dự định chi |
+| Đơn hàng và hóa đơn | Mã số thuế công ty, hóa đơn XML hoặc ZIP | Bảng đơn hàng, thư mục hóa đơn, người kế toán chịu trách nhiệm |
+
+Danh sách đầy đủ nằm trong `jobs/`. Gõ `/prepare` ở trang **Trò chuyện** để hỏi một việc cần chuẩn bị gì. Khi làm việc thật mà thấy còn thiếu một mục, Trợ lý đề nghị bổ sung, và chỉ ghi vào danh sách riêng của bạn (`knowledge/jobs/`) khi bạn đồng ý.
+
 ### Cách kết nối từng dịch vụ
 
 | Dịch vụ | Cách kết nối | Hướng dẫn |
@@ -205,6 +219,7 @@ File `CLAUDE.md` chứa các quy tắc Trợ lý phải tuân theo trong mọi p
 
 - `/setup`: dẫn bạn đi từng bước cài đặt và kết nối dịch vụ
 - `/learn`: tìm hiểu công việc của bạn, tóm tắt lại và cho biết đã đủ hiểu biết chưa
+- `/prepare`: xem một loại việc cần kết nối, công cụ, tài liệu gì và còn thiếu gì
 - `/doctor`: kiểm tra máy, không hiển thị thông tin bí mật
 - `/gmail`: đọc, soạn, gửi và sắp xếp thư
 - `/language`: học cách viết của bạn từ thư và tin nhắn cũ, hoặc từ câu trả lời của bạn. Bạn xem và xác nhận trước khi Trợ lý lưu
@@ -227,6 +242,7 @@ Sổ việc dùng phông Be Vietnam Pro (giấy phép OFL) và biểu tượng L
 
 ## Tài liệu khác
 
+- `jobs/README.md`: mẫu để viết danh sách chuẩn bị cho một loại việc
 - `docs/external-service-setup.md`: hướng dẫn cài đặt, kết nối Gmail và các dịch vụ khác, và quy định của Meta về tin nhắn
 - `docs/facebook-page.md`: từng bước kết nối Page Facebook, thử và cho tự trả lời
 - `docs/safety-model.md`: Trợ lý chặn được gì và chưa chặn được gì

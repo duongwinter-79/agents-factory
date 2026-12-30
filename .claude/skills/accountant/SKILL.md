@@ -4,7 +4,7 @@ description: Làm phần tính toán và kiểm tra của kế toán khi chủ c
 when_to_use: Khi chủ gửi đơn hàng, hóa đơn, file XML hoặc ZIP hóa đơn điện tử, hỏi về thuế GTGT, tiền bán ra, mua vào, hoặc muốn kiểm tra, đối chiếu, tính tổng.
 user-invocable: true
 argument-hint: "[tháng hoặc thư mục cần kiểm tra]"
-allowed-tools: Bash(.claude/run-factory accounting check *) Bash(.claude/run-factory.cmd accounting check *) Bash(.claude/run-factory read-doc *) Bash(.claude/run-factory.cmd read-doc *) Read
+allowed-tools: Bash(.claude/run-factory prepare *) Bash(.claude/run-factory.cmd prepare *) Bash(.claude/run-factory accounting check *) Bash(.claude/run-factory.cmd accounting check *) Bash(.claude/run-factory read-doc *) Bash(.claude/run-factory.cmd read-doc *) Read
 ---
 
 # Kế toán
@@ -24,7 +24,7 @@ Khi chủ nhờ làm phần của người, hãy chuẩn bị số liệu và n�
 
 ## Các bước
 
-1. **Lấy mã việc.** Nếu đang ở trang Trò chuyện, chạy `.claude/run-factory task add "Kiểm tra hóa đơn tháng ..."` để có mã.
+1. **Xem còn thiếu gì** bằng `.claude/run-factory prepare ke-toan`, rồi báo chủ một lần. Sau đó **lấy mã việc**: nếu đang ở trang Trò chuyện, chạy `.claude/run-factory task add "Kiểm tra hóa đơn tháng ..."` để có mã.
 2. **Tìm mã số thuế công ty** trong `knowledge/work/business.md`. Nếu chưa có, hỏi chủ rồi đề nghị lưu lại bằng `/learn`. Không đoán từ hóa đơn.
 3. **Gom file.** Tốt nhất là hóa đơn dạng XML hoặc file ZIP chứa XML, vì đó là bản gốc. File PDF hay ảnh của hóa đơn chỉ là bản để đọc. Nếu chỉ có PDF, hãy đề nghị chủ xin bên bán file XML.
 4. **Chạy kiểm tra**, một lệnh cho tất cả:

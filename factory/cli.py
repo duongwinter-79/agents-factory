@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from factory import accounting, assistant, connections, dashboard, mail_templates, outward, page_desk, tasks
+from factory import accounting, assistant, connections, dashboard, mail_templates, outward, page_desk, prepare, tasks
 from factory.app import Factory
 from factory.approval_queue import approved_items
 from factory.documents import read_document
@@ -109,6 +109,10 @@ def _accounting(root: Path, args: argparse.Namespace) -> str:
     return accounting.check(root, args.task_id, args.company, args.paths, args.orders, args.invoice_table, side, args.column)
 
 
+def _prepare(root: Path, args: argparse.Namespace) -> str:
+    return prepare.report(root, args.job) if args.job else prepare.listing(root)
+
+
 def _assistant(root: Path, args: argparse.Namespace) -> int:
     if args.serve:
         dashboard.serve(root)
@@ -189,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
     books.add_argument("--invoice-table", action="append", default=[], metavar="FILE", help="bảng hóa đơn, dùng khi không có file XML")
     books.add_argument("--side", choices=["ban", "mua"], default="", help="bảng hóa đơn là hóa đơn bán ra hay mua vào")
     books.add_argument("--column", action="append", default=[], metavar="TÊN=TIÊU ĐỀ", help="chỉ ra cột khi bảng dùng tiêu đề lạ, ví dụ qty=SL thực giao")
+    ready = sub.add_parser("prepare", help="Xem một loại việc cần kết nối, công cụ, tài liệu và thông tin gì; chỉ xem, không thay đổi gì")
+    ready.add_argument("job", nargs="?", default="", metavar="MÃ", help="mã loại việc; bỏ trống để xem danh sách")
     sub.add_parser("guard", help="Hook: hỏi chủ trước mỗi thao tác thật trong dịch vụ đã kết nối")
     sub.add_parser("record-action", help="Hook: ghi nhật ký thao tác thật vừa thực hiện")
     setup_facebook = sub.add_parser("setup-facebook", help="Ghi lại tên Page Facebook mà chủ đã cho biết")
@@ -284,9 +290,9 @@ def main(argv: list[str] | None = None) -> int:
         outward.record(factory.root, _hook_call())
         return 0
 
-    if args.cmd in {"task", "post", "accounting"}:
+    if args.cmd in {"task", "post", "accounting", "prepare"}:
         try:
-            print({"task": _task, "post": _post, "accounting": _accounting}[args.cmd](factory.root, args))
+            print({"task": _task, "post": _post, "accounting": _accounting, "prepare": _prepare}[args.cmd](factory.root, args))
         except (ValueError, OSError) as exc:
             print(said(exc))
             return 2
